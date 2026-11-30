@@ -428,6 +428,39 @@
       "benchmarkDateTime": "2026-11-28T22:36:03.578Z",
       "ciRunId": "46195805121",
       "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/46195805121"
+    },
+    {
+      "sdkVersion": "12.0.100-alpha.1.26578.109",
+      "runtimeGitHash": "ab35cfe23851a889a05179f9637cab4b56571dc9",
+      "aspnetCoreGitHash": "b5afc478ce8ec1cbd659d37222a6463978380b38",
+      "sdkGitHash": "dadf881084cc5e6b5cb0dba8e528f6620dd51542",
+      "vmrGitHash": "4e2a090337c5ac974a209e8910a0edcdf63cbfac",
+      "sdkCommitDateTime": "2026-11-16T17:46:05Z",
+      "vmrCommitDateTime": "2026-11-29T04:11:04Z",
+      "runtimeCommitDateTime": "2026-11-26T22:41:13Z",
+      "runtimeCommitAuthor": "Jakob Botsch Nielsen",
+      "runtimeCommitMessage": "JIT: Skip rejected tail call temps for calls already stored to locals (#138325)",
+      "aspnetCoreCommitDateTime": "2026-11-28T13:12:17Z",
+      "aspnetCoreCommitAuthor": "David Fowler",
+      "aspnetCoreCommitMessage": "Avoid materializing all custom attributes during OpenAPI schema generation (#70171)",
+      "aspnetCoreVersion": "12.0.0-alpha.1.26578.109",
+      "runtimePackVersion": "12.0.0-alpha.1.26578.109",
+      "workloadVersion": "12.0.0-alpha.1.26578.109",
+      "bootstrapSdkVersion": "12.0.100-alpha.1.26571.102",
+      "releaseDate": "2026-11-28",
+      "major": 12,
+      "minor": 0,
+      "patch": 100,
+      "channel": "12.0",
+      "isPrerelease": true,
+      "monoRuntimePackAvailable": false,
+      "readyToRun": {
+        "compilation": "full",
+        "composite": true
+      },
+      "benchmarkDateTime": "2026-11-29T22:34:57.451Z",
+      "ciRunId": "46317117047",
+      "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/46317117047"
     }
   ],
   "apps": {

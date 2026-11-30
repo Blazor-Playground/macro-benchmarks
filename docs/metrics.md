@@ -90,7 +90,7 @@ and [local commands](cli-reference.md#clean-debug).
 | `time-to-runtime-initialized-{cold,warm}` | ms | Navigation to the native/module initialization callback, where observable |
 | `time-to-runtime-ready-{cold,warm}` | ms | Navigation to the runtime API-ready signal; its source is recorded per sample |
 | `first-interaction-{cold,warm}` | ms | App-specific scripted action to a paint opportunity for its rendered response |
-| `time-to-reach-managed-{cold,warm}` | ms | Legacy marker: normally benchmark JS start to app-specific managed initialization (not first render) |
+| `time-to-reach-managed-{cold,warm}` | ms | Normally benchmark JS start to app-specific managed initialization (not first render) |
 | `time-to-create-dotnet-warm` | ms | Warm reload to dotnet runtime creation |
 | `time-to-create-dotnet-cold` | ms | Cold load to dotnet runtime creation |
 | `time-to-exit-warm` | ms | Warm reload to app exit |
@@ -151,7 +151,7 @@ interquartile mean of 3 runs, and each run is the median of several samples.
 3. **Apply throttle profile** — desktop: none; mobile: 3× CPU slowdown, 20 Mbps / 5 Mbps, 70 ms latency
 4. **Track network** — `Network.loadingFinished` events, sum `encodedDataLength` for download size
 5. **Sample memory** — poll `Performance.getMetrics` `JSHeapUsedSize` every 100 ms, record maximum
-6. **Cold loads** — navigate with fresh browser state; collect legacy timing and counters at `bench_complete`, then collect the independent first-render milestone on instrumented apps
+6. **Cold loads** — navigate with fresh browser state; collect app timing and counters at `bench_complete`, then collect the independent first-render milestone on instrumented apps
 7. **Warm loads** — reload in the same context; browser caches may be warm but each reload creates a new runtime. Cold and warm startup times use the interquartile mean (IQM) of their respective samples
 8. **Walkthroughs** — (Chrome/desktop only) run app-specific interactive scenarios, take median
 9. **Collect results** — extract timing markers from `globalThis`
@@ -165,7 +165,7 @@ interquartile mean of 3 runs, and each run is the median of several samples.
 
 ### Startup endpoints and clock origins
 
-`bench_complete` still means the app's legacy benchmark results are available. For most Blazor apps the managed marker is root-component initialization, which can run before the first render. Native apps have their own launch callbacks; BlazorPerf's historical value uses navigation timing and a host/browser lifecycle callback, not managed initialization. These historical series do not change.
+`bench_complete` means the app's benchmark results are available. For most Blazor apps the managed marker is root-component initialization, which can run before the first render. Native apps have their own launch callbacks; BlazorPerf's historical value uses navigation timing and a host/browser lifecycle callback, not managed initialization. These historical series do not change.
 
 The new startup series use navigation-relative `performance.now()`. In raw result JSON, `startupSamples.cold` and `.warm` carry `jsStart`, `contentReady`, `firstRender`, and the available runtime timestamps on that same clock. Subtract `jsStart` for benchmark-JavaScript-start-relative durations. The runtime-ready source distinguishes the dedicated callback, older callback, native-init fallback, `dotnet.create()` resolution, and Uno bootstrap.
 

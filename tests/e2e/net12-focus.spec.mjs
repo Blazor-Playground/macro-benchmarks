@@ -821,7 +821,7 @@ test('focus navigation disposes its charts and Home/Delta keep their behavior', 
     await expect(page.locator('#blazor-error-ui')).toBeHidden();
 });
 
-test('Home shows cold and warm first render above legacy managed timings', async ({ page }) => {
+test('Home shows cold and warm first render above managed timings', async ({ page }) => {
     const fixture = focusFixture();
     const app = 'havit-bootstrap';
     const metrics = ['time-to-first-render-cold', 'time-to-first-render-warm',
@@ -842,6 +842,37 @@ test('Home shows cold and warm first render above legacy managed timings', async
         .toEqual(metrics.map(metric => `chart-${app}-${metric}`));
     await expect.poll(() => canvases.first().evaluate(canvas => Chart.getChart(canvas)?.options.plugins.subtitle.text))
         .toContain('Navigation to first paint opportunity');
+    for (const temperature of ['cold', 'warm']) {
+        const canvas = page.locator(`#chart-${app}-time-to-reach-managed-${temperature}`);
+        await expect.poll(() => canvas.evaluate(element => {
+            const chart = Chart.getChart(element);
+            return { title: chart?.options.plugins.title.text, subtitle: chart?.options.plugins.subtitle.text };
+        })).toEqual({
+            title: `Time to Managed Initialization (${temperature === 'cold' ? 'Cold' : 'Warm'})`,
+            subtitle: 'Benchmark JS start to app-specific managed initialization',
+        });
+    }
+
+    const managedCanvas = page.locator(`#chart-${app}-time-to-reach-managed-cold`);
+    const point = await managedCanvas.evaluate(element => {
+        const chart = Chart.getChart(element);
+        const index = chart.data.datasets.findIndex((dataset, i) =>
+            dataset.rowKey === 'coreclr/no-workload/mobile/chrome' && chart.isDatasetVisible(i));
+        if (index < 0) throw new Error('Expected visible managed initialization dataset');
+        const last = chart.getDatasetMeta(index).data.findLast(candidate => !candidate.skip);
+        if (!last) throw new Error('Expected a managed initialization point');
+        return { x: last.x, y: last.y };
+    });
+    await managedCanvas.click({ position: point });
+    const metricsList = page.locator('.detail-panel .metrics-list').first();
+    await expect(metricsList).toContainText('Time to Managed Initialization (Cold):');
+    await expect(metricsList).toContainText('Time to Managed Initialization (Warm):');
+    await page.locator('.detail-panel-header button').click();
+
+    await page.getByRole('link', { name: 'Blazor Perf', exact: true }).click();
+    const blazorPerfCanvas = page.locator('#chart-blazor-perf-time-to-reach-managed-cold');
+    await expect.poll(() => blazorPerfCanvas.evaluate(element => Chart.getChart(element)?.options.plugins.subtitle.text))
+        .toBe('Navigation-relative host/browser lifecycle marker');
     await page.waitForFunction(() => globalThis.bench_first_render > globalThis.bench_content_ready);
 });
 

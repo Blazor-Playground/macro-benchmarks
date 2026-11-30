@@ -6,7 +6,7 @@ HarfBuzz ship as static libraries, so only the `native-relink` and `aot` presets
 
 ## Startup metrics
 
-The legacy timings are runtime creation and `OnFrameworkInitializationCompleted`. The
+Startup timings include runtime creation and `OnFrameworkInitializationCompleted`. The
 navigation-relative content marker records attachment of the benchmark view, and first render
 records a paint opportunity using two Avalonia frame callbacks. `bench_complete` also waits for
 the scenario exports, so the first-render timestamp does not depend on scenario setup.

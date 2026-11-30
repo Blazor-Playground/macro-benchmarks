@@ -68,8 +68,8 @@ function startupTimingDescription(metric: string, appCanvasId: string): string |
         case 'time-to-runtime-ready': return 'Navigation to the runtime API-ready signal';
         case 'first-interaction': return 'Scripted app action to a paint opportunity for its response';
         case 'time-to-reach-managed': return appCanvasId.startsWith('chart-blazor-perf-')
-            ? 'Legacy navigation-relative host/browser lifecycle marker'
-            : 'Legacy benchmark JS start to app-specific managed initialization';
+            ? 'Navigation-relative host/browser lifecycle marker'
+            : 'Benchmark JS start to app-specific managed initialization';
     }
 }
 

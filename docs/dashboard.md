@@ -13,9 +13,11 @@ SDK12-only.
 
 The main dashboard includes full and profile-guided CoreCLR R2R presets even
 before their first results appear in the published index. Only supported presets
-from the index are shown and duplicates are removed. The default selection is
-**AOT/R2R** (`aot`): Mono AOT or CoreCLR R2R. If the selected preset has no
-measurements, the dashboard does not substitute results from another preset.
+from the index are shown and duplicates are removed. The default selection keeps
+**no-workload** and **native-relink** enabled alongside **AOT/R2R** (`aot`):
+Mono AOT or CoreCLR R2R. **R2R PGO** (`r2r-pgo`) remains opt-in. If a selected
+preset has no measurements, the dashboard does not substitute results from
+another preset.
 
 The R2R presets are `aot` and `r2r-pgo`, which follow the selected SDK's
 composite default. Retired and unknown presets in historical data are ignored

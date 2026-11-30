@@ -10,14 +10,15 @@ test('Havit Bootstrap is the first and initially selected app tab', async ({ pag
     await expect(tabs.locator('.nav-link.active')).toHaveText('Havit Bootstrap');
 });
 
-test('AOT/R2R is selected by default even if the R2R presets are missing from the index', async ({ page }) => {
+test('publish baselines and AOT/R2R are selected by default even if R2R presets are missing from the index', async ({ page }) => {
     const fixture = focusFixture();
-    fixture.index.dimensions.presets = ['no-workload'];
+    fixture.index.dimensions.presets = ['no-workload', 'native-relink'];
     await routeFocusFixture(page, fixture);
     await page.goto('/macro-benchmarks/');
 
     await expect(page.getByRole('checkbox', { name: 'AOT/R2R', exact: true })).toBeChecked();
-    await expect(page.getByRole('checkbox', { name: 'no-workload', exact: true })).not.toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'no-workload', exact: true })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'native-relink', exact: true })).toBeChecked();
     const pgo = page.getByRole('checkbox', { name: 'R2R PGO', exact: true });
     await expect(pgo).not.toBeChecked();
     await pgo.check();
@@ -50,6 +51,7 @@ test('retired and unknown historical presets are ignored in filters and chart da
     for (const bucket of fixture.buckets) {
         for (const metrics of Object.values(bucket.appMetrics)) {
             for (const rows of Object.values(metrics)) {
+                rows['coreclr/native-relink/desktop/chrome'] = bucket.header.columns.map(() => 456);
                 for (const preset of excludedPresets) {
                     rows[`coreclr/${preset}/desktop/chrome`] = bucket.header.columns.map(() => 123);
                 }
@@ -67,7 +69,8 @@ test('retired and unknown historical presets are ignored in filters and chart da
         }));
     });
     expect(datasets.some(dataset => dataset.preset === 'no-workload')).toBe(true);
-    expect([...new Set(datasets.filter(dataset => dataset.visible).map(dataset => dataset.preset))]).toEqual(['aot']);
+    expect([...new Set(datasets.filter(dataset => dataset.visible).map(dataset => dataset.preset))].sort())
+        .toEqual(['aot', 'native-relink', 'no-workload']);
     expect(datasets.some(dataset => excludedPresets.includes(dataset.preset))).toBe(false);
     expect(datasets.flatMap(dataset => dataset.points).some(point => point.bucketType === 'week')).toBe(true);
     expect(datasets.flatMap(dataset => dataset.points).some(point => point.bucketType === 'release')).toBe(true);

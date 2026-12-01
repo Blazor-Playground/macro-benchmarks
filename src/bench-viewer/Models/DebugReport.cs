@@ -29,6 +29,7 @@ public class DebugMeasurement
     public int Successful { get; init; }
     public double? ValueMs { get; init; }
     public string Aggregation { get; init; } = "";
+    public List<string> ExcludedBatchIds { get; init; } = new();
     public Dictionary<string, string> Properties { get; init; } = new();
 }
 
@@ -59,6 +60,7 @@ public sealed class DebugMetricReport
     public bool Smoke { get; init; }
     public bool Controlled { get; init; }
     public bool LocalPaired { get; init; }
+    public bool ReusedMono { get; init; }
     public string? ComparisonNote { get; init; }
     public List<DebugPoint> Points { get; init; } = new();
     public string Format(double? value) => value is null ? "Not available"

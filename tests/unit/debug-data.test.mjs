@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { debugBatch, debugResources, mono11DebugBatch } from '../helpers/debug-fixture.mjs';
+import { debugBatch, debugResources, mono11DebugBatch, monoGaDebugBatch, reusedMonoDebugBatch } from '../helpers/debug-fixture.mjs';
 import { parseDebugIndex, parseDebugPayload, DebugLoader } from '../../src/bench-viewer/wwwroot/chart/debug-loader.js';
 import { buildDebugReport } from '../../src/bench-viewer/wwwroot/chart/debug-data.js';
 import { DebugSession } from '../../src/bench-viewer/wwwroot/chart/debug-interop.js';
@@ -20,6 +20,107 @@ function scaledBatch(day, scale) {
     }
     return batch;
 }
+function monoSources(app = 'havit-bootstrap') {
+    return Array.from({ length: 10 }, (_, i) => monoGaDebugBatch(app, `2026-09-${20 + i}`)).reverse();
+}
+function setMonoValue(batch, key, value) {
+    const metric = batch.runtimes.mono.measurements[key];
+    metric.valueMs = value;
+    for (const attempt of metric.attempts) attempt.valueMs = value;
+}
+test('reused Mono is a ten-run mean with metric-specific outliers and no invented trials', () => {
+    const sources = monoSources(), key = 'debug-first-run-to-first-render';
+    for (const source of sources) source.environment.os = 'Ubuntu 24.04 LTS 7.0.0';
+    sources.forEach((source, i) => setMonoValue(source, key, i === 9 ? 100_000 : 1000 + i));
+    sources.at(-1).environment.os = 'Ubuntu 24.04 LTS 7.1.0';
+    const current = reusedMonoDebugBatch(sources);
+    current.environment.os = 'Current CoreCLR OS';
+    const before = JSON.stringify([current, ...sources]);
+    const metric = buildDebugReport(publication([current, ...sources]), current.app, '14d', now).metrics[0];
+    assert.equal(metric.mono.valueMs, 1004);
+    assert.equal(metric.mono.aggregation, 'mean');
+    assert.equal(metric.mono.requested, 10);
+    assert.equal(metric.mono.successful, 9);
+    assert.deepEqual(current.monoBaseline.runs.map(run => run.id), sources.map(source => source.id));
+    assert.deepEqual(metric.mono.excludedBatchIds, [sources.at(-1).id]);
+    assert.equal(metric.reusedMono, true);
+    assert.equal(metric.latest.monoWindow, null);
+    assert.equal(metric.latest.coreclrWindow.count, 5);
+    assert.match(metric.comparisonNote, /Historical Mono mean: 9\/10 prior runs retained/);
+    assert.match(metric.latest.monoBaselineNote, /Not a same-runner pair/);
+    assert(!metric.latest.environments.mono.some(env => env.os === 'Ubuntu 24.04 LTS 7.1.0' || env.os === current.environment.os));
+    assert.equal(metric.latest.environments.coreclr[0].os, current.environment.os);
+    assert.equal(current.runtimes.mono.measurements[key].valueMs, 1004);
+    assert.equal(current.runtimes.mono.measurements[key].attempts.length, 0);
+    assert.equal(JSON.stringify([current, ...sources]), before);
+    const build = buildDebugReport(publication([current, ...sources]), current.app, '14d', now).metrics.find(m => m.id === 'rebuild');
+    assert.equal(build.buildMono.aggregation, 'mean');
+    assert.equal(build.buildMono.successful, 10);
+    assert.equal(build.buildMonoAverage, null);
+});
+test('outlier filtering leaves ordinary variation alone and handles zero IQR without trimming good runs', () => {
+    const sources = monoSources(), key = 'debug-first-run-to-first-render';
+    const savedMean = () => publication([reusedMonoDebugBatch(sources)]).batches[0].runtimes.mono.measurements[key];
+    sources.forEach((source, i) => setMonoValue(source, key, 1000 + i));
+    assert.equal(savedMean().valueMs, 1004.5);
+    assert.deepEqual(savedMean().excludedBatchIds, []);
+    sources.forEach(source => setMonoValue(source, key, 1000));
+    setMonoValue(sources[0], key, 100_000);
+    const filtered = savedMean();
+    assert.equal(filtered.valueMs, 1000);
+    assert.equal(filtered.successful, 9);
+    assert.deepEqual(filtered.excludedBatchIds, [sources[0].id]);
+});
+test('repeated reuse does not count as another Mono observation or reset CoreCLR averages', () => {
+    const sources = monoSources(), first = reusedMonoDebugBatch(sources);
+    const second = structuredClone(first);
+    first.id = 'earlier-reused-batch';
+    first.measuredAt = '2026-09-30T10:00:00Z';
+    const report = buildDebugReport(publication([...sources, first, second]), first.app, '14d', now);
+    const metric = report.metrics[0];
+    assert.equal(metric.mono.valueMs, 1000);
+    assert.equal(metric.mono.successful, 10);
+    assert.deepEqual(metric.mono.excludedBatchIds, []);
+    assert.equal(metric.latest.coreclrWindow.count, 5);
+    assert.equal(metric.latest.percentWindow.count, 2);
+    assert.equal(metric.latest.monoWindow, null);
+    assert.match(metric.comparisonNote, /10\/10 prior runs retained/);
+});
+test('reused Empty Blazor walkthrough stays unsupported instead of receiving an average', () => {
+    const sources = monoSources('empty-blazor'), current = reusedMonoDebugBatch(sources);
+    const metric = buildDebugReport(publication([...sources, current]), current.app, '14d', now).metrics.at(-1);
+    assert.equal(metric.mono.status, 'unsupported-app');
+    assert.equal(metric.mono.valueMs, null);
+    assert.equal(metric.comparison, null);
+});
+test('wire validation rejects missing, circular, future or tampered historical-mean evidence', () => {
+    for (const modify of [
+        (current, sources) => { delete current.monoBaseline.runs[0].values['debug-first-run-to-first-render']; },
+        (current, sources) => { current.monoBaseline.runs.push(current.monoBaseline.runs[0]); },
+        (current, sources) => { current.monoBaseline.runs.pop(); },
+        (current, sources) => { current.monoBaseline.runs[0].id = current.id; },
+        (current, sources) => { current.monoBaseline.runs[0].measuredAt = '2026-10-01T00:00:00Z'; },
+        (current, sources) => { current.runtimes.mono.measurements['debug-first-run-to-first-render'].valueMs = 123; },
+        (current, sources) => { current.runtimes.mono.measurements['debug-first-run-to-first-render'].excludedBatchIds = ['missing']; },
+        (current, sources) => { current.source.appDigest = 'another-app'; },
+        (current, sources) => { current.environment.arch = 'x64'; },
+        (current, sources) => { current.environment.comparisonScope = 'ci-paired'; },
+        (current, sources) => { current.runtimes.mono.measurements = sources[0].runtimes.mono.measurements; },
+    ]) {
+        const sources = monoSources(), current = reusedMonoDebugBatch(sources);
+        modify(current, sources);
+        assert.throws(() => publication([current]));
+    }
+});
+
+test('historical means load without fetching or copying their original source batches', () => {
+    const current = reusedMonoDebugBatch(monoSources());
+    const metric = buildDebugReport(publication([current]), current.app, '14d', now).metrics[0];
+    assert.equal(metric.mono.valueMs, 1000);
+    assert.equal(metric.mono.successful, 10);
+    assert.equal(metric.reusedMono, true);
+    assert.equal(metric.comparison.value, 25);
+});
 test('clean Debug has four scenarios plus optional walkthrough, never publish metric aliases', () => {
     const report = buildDebugReport(publication(), 'havit-bootstrap', '14d', now);
     assert.deepEqual(report.metrics.map(m => m.id), ['first-run', 'incremental-run', 'hot-reload', 'rebuild', 'walkthrough']);

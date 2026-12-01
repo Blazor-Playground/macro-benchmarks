@@ -57,23 +57,32 @@ The **Metric definitions** link opens and scrolls to the disclosure; its fragmen
 URL also works on direct navigation and reload.
 
 Published results come from `data/views/debug/`; local dev-loop results use
-`data/local-debug/`. These sources never substitute for one another, and publish
+`data/local-debug/`. Loaders do not fall back between these paths, and publish
 or historical tuned DevLoop data never fills missing cells. Malformed resources are errors.
-Graphs show per-batch medians without smoothing; percentages default off.
+Graphs show per-batch medians or labelled historical Mono means; percentages default off.
 When Mono packs are missing, the baseline uses the latest .NET11 GA SDK/net11.0.
-Cards label these cross-version pairs; raw data records both SDKs.
-Rolling summaries reset when entering or leaving this baseline.
+After ten compatible runs for a release, Mono reuses the mean of the latest ten
+run medians. Each metric excludes values outside 1.5 IQR fences before averaging;
+quartiles are medians of the lower and upper five values.
+Compatibility requires matching app source, SDK/runtime, host RID, methodology,
+build settings and measurement policy. Unrelated harness and browser-version
+changes do not restart collection.
+Reused batches retain input medians, source generation/run IDs, environments and
+exclusions. Original runs are unchanged. Reuse is labelled historical, not a
+same-runner pair or new Mono observation. Percentage windows reset on baseline
+changes; CoreCLR's averaging is unchanged.
 Cards separately show latest values and **5 avg** trailing means of up to five
 complete, non-smoke observations, including available counts. Gaps reset each
 runtime's window; unsupported values remain unavailable. Percentage averages
-are means of same-batch percentages, not ratios of means. Build-only averages
+are means of individual percentages, not ratios of means. Build-only averages
 remain inside the rebuild breakdown. Summaries stay visible with graphs off.
 History defaults to 14 days of SDK build dates, not measurement dates.
 Only in-range observations are displayed. As on Focus, rolling averages can use
 the immediately preceding four observations outside the visible window so the
 same endpoint keeps the same average when the date range changes.
 
-Percentages use the latest complete, non-smoke, paired same-runner batch.
+Percentages use the latest complete, non-smoke same-runner pair or explicit
+historical Mono baseline.
 TFMs must match unless the .NET11 fallback is recorded. Positive means longer
 duration. Older pairs and local
 shared-host experiments are labeled; colors do not imply significance.
@@ -85,7 +94,8 @@ without requiring identical recorded environments or source revisions.
 SDK day and measurement UTC are distinct; reruns remain separate observations.
 Raw evidence retains the environment, each runtime's SDK host RID, source
 identity, code-generation settings and individual trials. Runtime comparisons
-still use only complete same-batch pairs, never values from separate runs.
+use same-batch pairs unless the batch carries an explicit historical Mono
+baseline. Reused baselines retain their own recorded environments.
 
 The preview helper reads local dev-loop views directly from `artifacts/debug-views`
 (the `transform-debug-views` output). Set `VIEWER_LOCAL_DEBUG_ROOT` for another

@@ -319,6 +319,7 @@ export async function buildContext(argv?: string[]): Promise<BenchContext> {
         debugMonoDotnet: loaded.debugMonoDotnet,
         debugMonoSdkInfo: loaded.debugMonoSdkInfo,
         debugMonoFallback: loaded.debugMonoFallback,
+        debugMonoBaselines: loaded.debugMonoBaselines,
         debugBrowserChannel: values['debug-browser-channel'] || '',
         debugViewsDir: resolve(values['debug-views-dir'] || resolve(artifactsDir, 'debug-views')),
 

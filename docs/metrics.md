@@ -41,11 +41,16 @@ sample. Runtime capability is probed; CoreCLR support is tracked in
 Failures, unsupported cases and timeouts remain outcomes, never zero timings or
 reload substitutes.
 
-Five predetermined trials alternate runtime order on one runner. Aggregation is
-the median without outlier removal; every outcome is retained, with no automatic
-retry. Fewer trials are smoke-only. Complete local pairs may show descriptive
-comparisons labeled shared-host/non-CI; partial or unclassified local data may not.
+Each measured runtime has five predetermined trials; fresh pairs alternate
+runtime order. Fresh results use the median without outlier removal; all outcomes
+are kept, with no automatic retries. Fewer trials are smoke-only. Complete local
+pairs may show descriptive comparisons labeled shared-host/non-CI; partial or
+unclassified local data may not.
 Watcher mode and logging are recorded.
+
+Reused .NET11 GA Mono results are historical means of ten run medians after
+per-metric 1.5 IQR filtering. Raw trials are unchanged;
+see [baseline rules](dashboard.md#net12-dev-loop).
 
 Raw `debug-dev-loop` records retain methodology `debug-sdk-defaults-v1`,
 SDK/source/browser/runner provenance, the runtime-pack commit timestamp when

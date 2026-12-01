@@ -75,6 +75,55 @@ export function mono11DebugBatch(app = 'havit-bootstrap', day = '2026-09-29') {
     return batch;
 }
 
+export function monoGaDebugBatch(app = 'havit-bootstrap', day = '2026-09-29') {
+    const batch = mono11DebugBatch(app, day), mono = batch.runtimes.mono;
+    Object.assign(mono.sdk, {
+        version: '11.0.100', runtimePackVersion: '11.0.0', day: '2026-09-10',
+        sdkCommitDateTime: '2026-09-09T00:00:00Z', runtimeCommitDateTime: '2026-09-09T00:00:00Z',
+        vmrCommitDateTime: '2026-09-09T00:00:00Z',
+    });
+    mono.properties.NETCoreSdkVersion = mono.sdk.version;
+    for (const metric of Object.values(mono.measurements)) {
+        for (const attempt of metric.attempts) attempt.properties.NETCoreSdkVersion = mono.sdk.version;
+    }
+    return batch;
+}
+
+export function reusedMonoDebugBatch(sources, day = '2026-09-30') {
+    const batch = monoGaDebugBatch(sources[0].app, day);
+    batch.monoBaseline = {
+        generation: 'e'.repeat(64), outlierFilter: 'tukey-1.5-iqr', appDigest: sources[0].source.appDigest,
+        runs: sources.map(source => ({
+            id: source.id, measuredAt: source.measuredAt,
+            environment: { os: source.environment.os, arch: source.environment.arch },
+            values: Object.fromEntries(debugKeys.map(key => [key, source.runtimes.mono.measurements[key].valueMs])),
+        })),
+    };
+    batch.source.harnessDigest = 'd'.repeat(64);
+    batch.environment.comparisonScope = 'historical-baseline';
+    batch.runtimes.mono = {
+        sdk: { ...sources[0].runtimes.mono.sdk }, properties: { ...sources[0].runtimes.mono.properties },
+        measurements: Object.fromEntries(debugKeys.map(key => {
+            const values = sources.map(source => source.runtimes.mono.measurements[key].valueMs);
+            const unavailable = values.every(value => value === null), sorted = [...values].sort((a, b) => a - b);
+            const median = a => (a[Math.floor((a.length - 1) / 2)] + a[Math.floor(a.length / 2)]) / 2;
+            const half = Math.floor(values.length / 2), q1 = median(sorted.slice(0, half)), q3 = median(sorted.slice(-half));
+            const keep = sources.filter((source, i) => !unavailable && (values.length < 4
+                || (values[i] >= q1 - 1.5 * (q3 - q1) && values[i] <= q3 + 1.5 * (q3 - q1))));
+            const excludedBatchIds = unavailable ? [] : sources.filter(source => !keep.includes(source)).map(source => source.id);
+            return [key, {
+                status: unavailable ? 'unsupported-app' : 'ok',
+                reason: unavailable ? sources[0].runtimes.mono.measurements[key].reason
+                    : excludedBatchIds.length ? `${excludedBatchIds.length} outlier run(s) excluded by the 1.5 IQR rule.` : '',
+                requested: sources.length, successful: keep.length, valueMs: unavailable ? null
+                    : keep.reduce((sum, source) => sum + source.runtimes.mono.measurements[key].valueMs, 0) / keep.length,
+                aggregation: 'mean', attempts: [], excludedBatchIds,
+            }];
+        })),
+    };
+    return batch;
+}
+
 export async function routeDebugFixture(page, resources = debugResources(), local = false) {
     await page.clock.setFixedTime(new Date('2026-09-30T12:00:00Z'));
     await routeLocalNavigation(page, { debug: local });

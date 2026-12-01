@@ -7,7 +7,8 @@ export interface DebugMeasurement {
     requested: number;
     successful: number;
     valueMs: number | null;
-    aggregation: 'median';
+    aggregation: 'median' | 'mean';
+    excludedBatchIds?: string[];
     properties: Record<string, string>;
 }
 
@@ -32,17 +33,31 @@ export interface DebugBatch {
     smoke: boolean;
     sdk: DebugSdk;
     monoFallback?: { branch: 'release/11.0'; reason: string };
+    monoBaseline?: DebugMonoBaseline;
     source: { harnessSha: string; harnessDigest: string; appDigest: string };
     environment: {
         os: string; arch: string; cpu: string; cpuCount: number; memoryBytes: number; browser: string;
         browserChannel: string; playwright: string; node: string; headless: boolean;
-        runnerClass: string; runnerId: string; controlled: boolean; comparisonScope?: 'local-paired' | 'ci-paired'; policy: string;
+        runnerClass: string; runnerId: string; controlled: boolean;
+        comparisonScope?: 'local-paired' | 'ci-paired' | 'historical-baseline'; policy: string;
     };
     runtimes: Record<'mono' | 'coreclr', {
         sdk?: DebugSdk;
         properties: Record<string, string>;
         measurements: Record<string, DebugMeasurement>;
     }>;
+}
+
+export interface DebugMonoBaseline {
+    generation: string;
+    outlierFilter: 'tukey-1.5-iqr';
+    appDigest: string;
+    runs: {
+        id: string;
+        measuredAt: string;
+        environment: { os: string; arch: string };
+        values: Record<string, number | null>;
+    }[];
 }
 
 export interface DebugIndex {
@@ -75,6 +90,7 @@ export interface DebugMetricReport extends ComparisonMetric {
     smoke: boolean;
     controlled: boolean;
     localPaired: boolean;
+    reusedMono: boolean;
     comparisonNote: string | null;
 }
 export interface DebugReport {

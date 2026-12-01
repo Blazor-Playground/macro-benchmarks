@@ -164,7 +164,7 @@ requires a clean `gh-pages/` checkout tracking `origin/gh-pages` and changes onl
 `--dry-run` skips publication. Retries pull and recompute the batch union.
 
 Regular **Benchmark** runs include dev-loop jobs for stock SDK12:
-both supported apps, five trials, sequential paired runtimes on a native
+both supported apps, five trials per measured runtime, sequentially on a native
 `ubuntu-24.04-arm` ARM64 runner, and publication on `main`.
 PRs and custom runtime/ASP.NET selections skip this job;
 dry runs collect one-trial smoke without publishing. Scheduling waits for its
@@ -173,9 +173,11 @@ formats and publishes them in one commit/push. Evidence is retained on failure.
 There is no separate Clean Debug workflow or build flavor.
 
 If the matching Mono pack is missing, untimed setup selects the latest .NET11 GA
-SDK/net11.0 for Mono. CoreCLR keeps its selected SDK/TFM. Results record both
-SDKs and label the cross-version comparison. Setup fails on HTTP errors or
-missing GA inputs; it does not select nightlies or older releases.
+SDK/net11.0 for Mono. Mono collects ten compatible runs per release, then reuses
+their filtered mean and skips SDK installation and trials. CoreCLR keeps its
+selected SDK/TFM and is still measured. Reused Mono results record inputs and
+exclusions and are labelled historical.
+HTTP errors or missing GA inputs fail setup; no nightlies or older releases are used.
 
 Local setup needs an installed primary SDK, an owned fallback directory and a
 JSON context with `sdkInfo` from `resolve-sdk`, or `{}` for installed-SDK lookup:
@@ -183,6 +185,7 @@ JSON context with `sdkInfo` from `resolve-sdk`, or `{}` for installed-SDK lookup
 ```bash
 bench/node_modules/.bin/tsx bench/prepare-dev-loop.ts \
   --context /owned/path/dev-loop-context.json \
+  --app empty-blazor,havit-bootstrap \
   --dotnet /owned/path/sdk12/dotnet \
   --install-script /owned/path/dotnet-install.sh \
   --mono-sdk-dir /owned/path/mono11-sdk

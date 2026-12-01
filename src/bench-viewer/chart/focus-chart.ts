@@ -20,6 +20,7 @@ export interface ComparisonObservation {
 }
 export type ComparisonPoint = Omit<FocusPoint, 'observation'> & {
     observation: ComparisonObservation;
+    monoBaselineNote?: string;
 };
 export function baselineSourceTooltip(
     point: Pick<ComparisonPoint, 'baselineSources' | 'coreclrBefore'>,
@@ -530,7 +531,11 @@ export class FocusCharts {
                                     const point = metric.points[item.dataIndex];
                                     const raw = rawValue(point, series.key);
                                     const format = (value: number) => series.key === 'percent' ? signedPercent(value) : formatFocusValue(value, metric);
-                                    const lines = [`${model.series[item.datasetIndex].label} raw: ${raw === null ? 'Not available' : format(raw)}`];
+                                    const label = point.monoBaselineNote && series.key === 'mono' ? 'baseline' : 'raw';
+                                    const lines = [`${model.series[item.datasetIndex].label} ${label}: ${raw === null ? 'Not available' : format(raw)}`];
+                                    if (point.monoBaselineNote && (series.key === 'mono' || series.key === 'percent')) {
+                                        lines.push(point.monoBaselineNote);
+                                    }
                                     if (point.monoBaseline && (series.key === 'mono' || series.key === 'percent')) {
                                         lines.push(`Mono .NET11 GA SDK ${point.monoBaseline.sdkVersion} (${point.monoBaseline.day})`);
                                     }

@@ -235,17 +235,18 @@ jobs:
           }
           fs.writeFileSync('artifacts/dev-loop-context.json', JSON.stringify({ sdkInfo: source.sdkInfo }, null, 2));
           NODE
-      - name: Prepare release/11.0 Mono fallback when the selected Mono pack is unavailable
+      - name: Prepare or reuse the .NET11 GA Mono baseline
         shell: bash
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           bench/node_modules/.bin/tsx bench/prepare-dev-loop.ts \
             --context artifacts/dev-loop-context.json \
+            --app "$DEV_LOOP_APPS" \
             --dotnet "$RUNNER_TEMP/dev-loop-dotnet/dotnet" \
             --install-script "$RUNNER_TEMP/dev-loop-dotnet-install.sh" \
             --mono-sdk-dir "$RUNNER_TEMP/dev-loop-mono11-dotnet"
-      - name: Measure paired dev-loop runtimes
+      - name: Measure dev-loop runtimes
         run: |
           bench/node_modules/.bin/tsx bench/src/main.ts --stages measure-dev-loop \
             --context artifacts/dev-loop-context.json \

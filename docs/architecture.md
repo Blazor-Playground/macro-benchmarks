@@ -66,7 +66,7 @@ The CLI executes stages in the order specified by `--stages`:
 | Stage | Purpose |
 |-------|---------|
 | `measure` | For each (app × preset × engine × profile): start HTTP server, launch browser/CLI, collect all metrics, write result JSON |
-| `measure-dev-loop` | Live clean-Debug build/run/edit/render measurements with isolated source copies and paired runtimes |
+| `measure-dev-loop` | Live clean-Debug build/run/edit/render with isolated copies and optional historical Mono baselines |
 | `transform-debug-views` | Local, provenance-preserving clean-Debug static views without tracking or Git updates |
 | `publish-debug-views` | Explicit Debug publication; recompute the merge against the latest gh-pages state on every retry |
 | `transform-views` | Load result JSON, generate weekly/release view grids for the dashboard |
@@ -104,16 +104,18 @@ render/update evidence. `transform-debug-views` writes immutable generations
 under `data/views/debug/`, separate from scalar publish grids.
 `publish-debug-views` requires a clean dedicated `gh-pages` checkout and uses
 `commitAndPushWithRetry`: each retry pulls and recomputes the batch union.
-The Benchmark workflow pairs both runtimes on one `ubuntu-24.04-arm` runner,
+The Benchmark workflow measures runtimes on one `ubuntu-24.04-arm` runner,
 with native ARM64 SDKs and Chromium. Each app has five trials; `main` publishes
 the results. Dry runs are unpublished smoke; PR/custom-runtime jobs skip it.
 This pins the CI image, not local OS support: the harness runs on Linux and macOS.
 
 Before timing, `bench/prepare-dev-loop.ts` checks for the selected Mono pack.
 If missing, Mono uses the latest .NET11 GA SDK targeting net11.0; CoreCLR keeps
-its selected SDK/TFM. Both SDKs are recorded and the comparison is labelled
-cross-version. HTTP errors fail setup. Ordinary SDK12 publish jobs skip missing
-Mono packs; they do not substitute the SDK11 baseline.
+its selected SDK/TFM. With ten compatible runs for the release, setup reuses
+Mono's baseline and skips its SDK installation and trials. Reused batches store
+the inputs and exclusions; reuse is labelled historical.
+HTTP errors fail setup. Ordinary SDK12 publish jobs skip missing Mono packs;
+they do not substitute the SDK11 baseline.
 
 One aggregate job waits for both collectors, prepares their separate view
 formats, and commits/pushes all result views once. Scheduling waits for it.
@@ -179,7 +181,7 @@ rather than being reported as another scheduler winning the lock.
 ### benchmark.yml job flow
 
 1. **resolve** — enumerate SDK packs, pick target SDK, upload `bench-context.json`
-2. **measure-dev-loop** — stock SDK12 paired live metrics and retained artifacts
+2. **measure-dev-loop** — stock SDK12 live metrics, Mono baseline reuse and retained artifacts
 3. **build** — download SDK, build all apps, generate measurement matrix
 4. **measure** — parallel jobs (one per app × preset), each collects all engines/profiles
 5. **aggregate** — merge publish and dev-loop views, commit and push once to gh-pages

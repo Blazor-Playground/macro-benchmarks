@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { sortedMedian } from './stats.js';
+import { median, sortedMedian } from './stats.js';
 
 export const DEBUG_METHOD = 'debug-sdk-defaults-v1';
 export const DEBUG_APPS = ['empty-blazor', 'havit-bootstrap'] as const;
@@ -55,7 +55,8 @@ export interface DebugMeasurement {
     requested: number;
     successful: number;
     valueMs: number | null;
-    aggregation: 'median';
+    aggregation: 'median' | 'mean';
+    excludedBatchIds?: string[];
     attempts: DebugAttempt[];
 }
 
@@ -85,6 +86,7 @@ export interface DebugBatch {
     smoke: boolean;
     sdk: DebugSdk;
     monoFallback?: { branch: 'release/11.0'; reason: string };
+    monoBaseline?: DebugMonoBaseline;
     source: { harnessSha: string; harnessDigest: string; appDigest: string };
     environment: {
         os: string;
@@ -100,7 +102,7 @@ export interface DebugBatch {
         runnerClass: string;
         runnerId: string;
         controlled: boolean;
-        comparisonScope?: 'local-paired' | 'ci-paired';
+        comparisonScope?: 'local-paired' | 'ci-paired' | 'historical-baseline';
         policy: string;
     };
     runtimes: Record<DebugRuntime, {
@@ -108,6 +110,46 @@ export interface DebugBatch {
         properties: Record<string, string>;
         measurements: Record<DebugKey, DebugMeasurement>;
     }>;
+}
+
+export interface DebugMonoBaseline {
+    generation: string;
+    outlierFilter: 'tukey-1.5-iqr';
+    appDigest: string;
+    runs: {
+        id: string;
+        measuredAt: string;
+        environment: Pick<DebugBatch['environment'], 'os' | 'arch'>;
+        values: Record<DebugKey, number | null>;
+    }[];
+}
+
+export interface DebugMonoBaselineRuntime {
+    sdk: DebugSdk;
+    properties: Record<string, string>;
+    measurements: Record<DebugKey, DebugMeasurement>;
+    baseline: DebugMonoBaseline;
+}
+
+export function summarizeMonoBaseline(baseline: DebugMonoBaseline, key: DebugKey,
+    unsupportedReason = 'This app has no elapsed-time walkthrough'): DebugMeasurement {
+    if (baseline.runs.length !== 10) throw new Error('A Mono baseline requires ten actual source runs');
+    const values = baseline.runs.map(run => run.values[key]);
+    if (values.every(value => value === null)) {
+        return { status: 'unsupported-app', reason: unsupportedReason, requested: values.length,
+            successful: 0, valueMs: null, aggregation: 'mean', attempts: [], excludedBatchIds: [] };
+    }
+    const sorted = values.map(value => value!).sort((a, b) => a - b);
+    const q1 = median(sorted.slice(0, 5)), q3 = median(sorted.slice(5));
+    const lower = q1 - 1.5 * (q3 - q1), upper = q3 + 1.5 * (q3 - q1);
+    const retained = baseline.runs.filter(run => run.values[key]! >= lower && run.values[key]! <= upper);
+    const excludedBatchIds = baseline.runs.filter(run => !retained.includes(run)).map(run => run.id);
+    return {
+        status: 'ok', reason: excludedBatchIds.length ? `${excludedBatchIds.length} outlier run(s) excluded by the 1.5 IQR rule.` : '',
+        requested: values.length, successful: retained.length,
+        valueMs: retained.reduce((sum, run) => sum + run.values[key]!, 0) / retained.length,
+        aggregation: 'mean', attempts: [], excludedBatchIds,
+    };
 }
 
 export function digest(value: string | Uint8Array): string {
@@ -166,8 +208,27 @@ export function validateDebugBatch(value: unknown): asserts value is DebugBatch 
         || !b.environment || typeof b.environment.runnerId !== 'string' || !b.environment.runnerId
         || typeof b.environment.controlled !== 'boolean' || !b.runtimes
         || (b.environment.comparisonScope !== undefined
-            && !['local-paired', 'ci-paired'].includes(b.environment.comparisonScope))
+            && !['local-paired', 'ci-paired', 'historical-baseline'].includes(b.environment.comparisonScope))
         || (b.environment.comparisonScope === 'local-paired' && b.environment.controlled)) return fail();
+    if (b.monoBaseline !== undefined) {
+        const baseline = b.monoBaseline;
+        if (!b.monoFallback || !baseline || !/^[a-f0-9]{64}$/.test(baseline.generation)
+            || baseline.outlierFilter !== 'tukey-1.5-iqr'
+            || baseline.appDigest !== b.source.appDigest
+            || !Array.isArray(baseline.runs) || baseline.runs.length !== 10
+            || new Set(baseline.runs.map(run => run.id)).size !== baseline.runs.length
+            || baseline.runs.some(run => !run || typeof run.id !== 'string' || !run.id || run.id === b.id
+                || !Number.isFinite(Date.parse(run.measuredAt)) || Date.parse(run.measuredAt) > Date.parse(b.measuredAt)
+                || !run.environment || typeof run.environment.os !== 'string' || !run.environment.os
+                || run.environment.arch !== b.environment.arch || !run.values
+                || DEBUG_KEYS.some(key => b.app === 'empty-blazor' && key === 'havit-walkthrough'
+                    ? run.values[key] !== null : !Number.isFinite(run.values[key]) || run.values[key]! <= 0))
+            || b.environment.comparisonScope !== 'historical-baseline'
+            || !/^11\.0\.\d+$/.test(b.runtimes.mono?.sdk?.version ?? '')
+            || !/^11\.0\.\d+$/.test(b.runtimes.mono?.sdk?.runtimePackVersion ?? '')
+            || b.runtimes.mono.properties.Configuration !== 'Debug' || b.runtimes.mono.properties.TargetFramework !== 'net11.0'
+            || b.runtimes.mono.properties.NETCoreSdkVersion !== b.runtimes.mono.sdk?.version) return fail();
+    } else if (b.environment.comparisonScope === 'historical-baseline') return fail();
     if (b.monoFallback && (b.monoFallback.branch !== 'release/11.0'
         || typeof b.monoFallback.reason !== 'string' || !b.monoFallback.reason
         || !b.runtimes.mono?.sdk?.version.startsWith('11.') || Number(b.sdk.version.split('.')[0]) < 12)) return fail();
@@ -179,7 +240,15 @@ export function validateDebugBatch(value: unknown): asserts value is DebugBatch 
         for (const key of DEBUG_KEYS) {
             const m = r.measurements[key];
             if (!m || !Number.isInteger(m.requested) || m.requested < 1 || !Array.isArray(m.attempts)
-                || m.attempts.length > m.requested) return fail();
+                || m.attempts.length > m.requested || (runtime === 'mono' && b.monoBaseline && m.attempts.length)) return fail();
+            if (runtime === 'mono' && b.monoBaseline) {
+                const expected = summarizeMonoBaseline(b.monoBaseline, key, m.reason);
+                if (typeof m.reason !== 'string' || (expected.status !== 'ok' && !m.reason)
+                    || m.status !== expected.status || m.successful !== expected.successful || m.requested !== expected.requested
+                    || m.valueMs !== expected.valueMs || m.aggregation !== 'mean' || m.reason !== expected.reason
+                    || JSON.stringify(m.excludedBatchIds) !== JSON.stringify(expected.excludedBatchIds)) return fail();
+                continue;
+            }
             const trials = new Set<number>();
             for (const a of m.attempts) {
                 if (!DEBUG_OUTCOMES.includes(a.status) || !Number.isInteger(a.trial) || a.trial < 1 || a.trial > m.requested

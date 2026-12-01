@@ -1,5 +1,5 @@
 import { test, expect } from 'playwright/test';
-import { debugBatch, debugResources, routeDebugFixture } from '../helpers/debug-fixture.mjs';
+import { debugBatch, debugResources, routeDebugFixture, monoGaDebugBatch, reusedMonoDebugBatch } from '../helpers/debug-fixture.mjs';
 
 test('clean Debug renders real cards, values, capability gaps and reusable Chart.js curves', async ({ page }) => {
     await routeDebugFixture(page);
@@ -126,6 +126,40 @@ test('full local paired values and percentages are labeled as local experiments,
     await expect(first.locator('.debug-result-status').last()).toContainText('Full local paired run');
     await expect(first.locator('.debug-result-status').last()).toContainText('not CI');
     await expect(first).not.toContainText('Smoke run');
+});
+
+test('historical Mono uses a filtered ten-run mean without claiming new trials or a same-runner pair', async ({ page }) => {
+    const sources = Array.from({ length: 10 }, (_, i) => monoGaDebugBatch('havit-bootstrap', `2026-09-${20 + i}`));
+    for (const source of sources) source.environment.os = 'Mono baseline OS';
+    const outlier = sources.at(-1).runtimes.mono.measurements['debug-first-run-to-first-render'];
+    outlier.valueMs = 100_000;
+    for (const attempt of outlier.attempts) attempt.valueMs = outlier.valueMs;
+    const current = reusedMonoDebugBatch(sources);
+    current.environment.os = 'CoreCLR runner OS';
+    await routeDebugFixture(page, debugResources([...sources, current]));
+    await page.goto('/macro-benchmarks/net12-debug');
+    const card = page.locator('[data-metric="first-run"]');
+    await expect(card).toHaveAttribute('data-status', 'ready');
+    await expect(card.locator('.focus-values dd')).toHaveText(['1.25 s', '1.00 s']);
+    await expect(card.locator('.focus-summary-note')).toContainText('Historical Mono mean: 9/10 prior runs retained');
+    await expect(card.locator('.focus-summary-note')).toContainText('Not a same-runner pair');
+    await expect(card).toContainText('9/10 previous runs retained');
+    await expect(card.locator('.debug-average-values [data-runtime="mono"]')).toHaveCount(0);
+    const canvas = card.locator('canvas');
+    const point = await canvas.evaluate(element => {
+        const point = Chart.getChart(element).getDatasetMeta(1).data.at(-1);
+        return { x: point.x, y: point.y };
+    });
+    await canvas.hover({ position: point });
+    await expect.poll(() => canvas.evaluate(element => Chart.getChart(element).tooltip.opacity)).toBe(1);
+    const tooltip = await canvas.evaluate(element => Chart.getChart(element).tooltip.body.flatMap(item => item.lines).join(' '));
+    expect(tooltip).toContain('Mono Debug baseline');
+    expect(tooltip).toContain('Historical Mono mean: 9/10');
+    await canvas.click({ position: point });
+    const detail = page.getByRole('dialog', { name: 'First dotnet run' });
+    await expect(detail).toContainText('Not a same-runner pair');
+    await expect(detail).toContainText('Mono baseline OS');
+    await expect(detail).toContainText('CoreCLR runner OS');
 });
 
 test('latest and 5 avg summaries remain distinct and visible with graphs off', async ({ page }) => {

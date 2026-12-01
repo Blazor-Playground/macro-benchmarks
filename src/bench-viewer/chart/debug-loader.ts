@@ -1,4 +1,4 @@
-import type { DebugBatch, DebugIndex, DebugMeasurement, DebugPublication, DebugSdk } from './debug-types.js';
+import type { DebugBatch, DebugIndex, DebugMeasurement, DebugMonoBaseline, DebugPublication, DebugSdk } from './debug-types.js';
 
 function record(value: unknown): Record<string, unknown> {
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid Debug publication: expected object');
@@ -123,6 +123,25 @@ function measurement(raw: unknown, expectedSdk?: string, expectedTfm?: string): 
     return { status, reason: m.reason, successful, requested, valueMs: value as number | null, aggregation: 'median', properties };
 }
 
+function baselineMeasurement(raw: unknown, baseline: DebugMonoBaseline, key: string, properties: Record<string, string>): DebugMeasurement {
+    const m = record(raw), values = baseline.runs.map(run => run.values[key]), unavailable = values.every(value => value === null);
+    if (values.some(value => value !== null && (typeof value !== 'number' || !Number.isFinite(value) || value <= 0))) {
+        throw new Error('Invalid Mono baseline duration');
+    }
+    const sorted = values.map(value => value!).sort((a, b) => a - b);
+    const q1 = sorted[2], q3 = sorted[7], lower = q1 - 1.5 * (q3 - q1), upper = q3 + 1.5 * (q3 - q1);
+    const retained = baseline.runs.filter(run => run.values[key] !== null && run.values[key]! >= lower && run.values[key]! <= upper);
+    const excludedBatchIds = unavailable ? [] : baseline.runs.filter(run => !retained.includes(run)).map(run => run.id);
+    const valueMs = unavailable ? null : retained.reduce((sum, run) => sum + run.values[key]!, 0) / retained.length;
+    const reason = unavailable ? text(m.reason) : excludedBatchIds.length ? `${excludedBatchIds.length} outlier run(s) excluded by the 1.5 IQR rule.` : '';
+    if (m.aggregation !== 'mean' || !Array.isArray(m.attempts) || m.attempts.length
+        || m.status !== (unavailable ? 'unsupported-app' : 'ok') || m.requested !== values.length
+        || m.successful !== retained.length || m.valueMs !== valueMs || m.reason !== reason
+        || JSON.stringify(m.excludedBatchIds) !== JSON.stringify(excludedBatchIds)) throw new Error('Invalid saved Mono baseline mean');
+    return { status: text(m.status), reason, requested: values.length, successful: retained.length,
+        valueMs, aggregation: 'mean', excludedBatchIds, properties };
+}
+
 export function parseDebugPayload(value: unknown, index: DebugIndex, app: string): DebugBatch[] {
     const payload = record(value);
     if (payload.schemaVersion !== 1 || payload.generation !== index.generation || payload.app !== app || !Array.isArray(payload.batches)) {
@@ -136,7 +155,8 @@ export function parseDebugPayload(value: unknown, index: DebugIndex, app: string
         if (ids.has(id)) throw new Error('Duplicate Debug batch');
         ids.add(id);
         const comparisonScope = environment.comparisonScope;
-        if (comparisonScope !== undefined && comparisonScope !== 'local-paired' && comparisonScope !== 'ci-paired') {
+        if (comparisonScope !== undefined && comparisonScope !== 'local-paired'
+            && comparisonScope !== 'ci-paired' && comparisonScope !== 'historical-baseline') {
             throw new Error('Invalid Debug comparison scope');
         }
         if (comparisonScope === 'local-paired' && environment.controlled !== false) {
@@ -145,6 +165,33 @@ export function parseDebugPayload(value: unknown, index: DebugIndex, app: string
         if (b.kind !== 'debug-dev-loop' || b.schemaVersion !== 1 || b.app !== app
             || (b.preset !== 'dev-loop' && b.preset !== 'debug') || b.configuration !== 'Debug'
             || b.methodology !== 'debug-sdk-defaults-v1') throw new Error('Not a supported clean-Debug cohort');
+        let monoBaseline: DebugMonoBaseline | undefined;
+        if (b.monoBaseline !== undefined) {
+            const baseline = record(b.monoBaseline);
+            const generation = text(baseline.generation);
+            if (!b.monoFallback || baseline.outlierFilter !== 'tukey-1.5-iqr' || !/^[a-f0-9]{64}$/.test(generation)
+                || !Array.isArray(baseline.runs) || baseline.runs.length !== 10
+                || baseline.appDigest !== source.appDigest || comparisonScope !== 'historical-baseline') {
+                throw new Error('Invalid reused Mono baseline');
+            }
+            const runs = baseline.runs.map(raw => {
+                const run = record(raw), env = record(run.environment), rawValues = record(run.values);
+                const measuredAt = timestamp(run.measuredAt), values: Record<string, number | null> = {};
+                if (Date.parse(measuredAt) > Date.parse(timestamp(b.measuredAt)) || env.arch !== environment.arch) {
+                    throw new Error('Mono baseline source is from the future or another architecture');
+                }
+                for (const [key, value] of Object.entries(rawValues)) {
+                    if (app === 'empty-blazor' && key === 'havit-walkthrough' ? value !== null
+                        : typeof value !== 'number' || !Number.isFinite(value) || value <= 0) throw new Error('Invalid Mono baseline source value');
+                    values[key] = value as number | null;
+                }
+                return { id: text(run.id), measuredAt, environment: { os: text(env.os), arch: text(env.arch) }, values };
+            });
+            if (runs.some(run => run.id === id) || new Set(runs.map(run => run.id)).size !== runs.length) {
+                throw new Error('Invalid Mono baseline source IDs');
+            }
+            monoBaseline = { generation, outlierFilter: 'tukey-1.5-iqr', appDigest: text(baseline.appDigest), runs };
+        } else if (comparisonScope === 'historical-baseline') throw new Error('Missing historical Mono baseline');
         const runtime = (name: string) => {
             const r = record(runtimes[name]), rawProps = record(r.properties);
             const runtimeSdk = r.sdk === undefined ? undefined : sdkInfo(r.sdk);
@@ -157,7 +204,8 @@ export function parseDebugPayload(value: unknown, index: DebugIndex, app: string
                 properties[key] = value;
             }
             const measurements = Object.fromEntries(Object.entries(record(r.measurements))
-                .map(([key, value]) => [key, measurement(value, runtimeSdk?.version,
+                .map(([key, value]) => [key, name === 'mono' && monoBaseline ? baselineMeasurement(value, monoBaseline, key, properties)
+                    : measurement(value, runtimeSdk?.version,
                     b.monoFallback !== undefined ? name === 'mono' ? 'net11.0' : `net${sdk.version.split('.')[0]}.0` : undefined)]));
             for (const key of ['debug-first-run-to-first-render', 'debug-incremental-run-to-first-render', 'debug-hot-reload-edit-to-render',
                 'debug-rebuild-edit-to-render', 'debug-incremental-build', 'havit-walkthrough']) {
@@ -187,10 +235,14 @@ export function parseDebugPayload(value: unknown, index: DebugIndex, app: string
             }
             monoFallback = { branch: 'release/11.0', reason: text(fallback.reason) };
         }
+        if (monoBaseline && (!/^11\.0\.\d+$/.test(mono.sdk?.version ?? '') || !/^11\.0\.\d+$/.test(mono.sdk?.runtimePackVersion ?? '')
+            || mono.properties.Configuration !== 'Debug' || mono.properties.TargetFramework !== 'net11.0'
+            || mono.properties.NETCoreSdkVersion !== mono.sdk?.version)) throw new Error('Invalid Mono baseline SDK settings');
         return {
             id, app, preset: b.preset, methodology: b.methodology, measuredAt: timestamp(b.measuredAt), smoke: flag(b.smoke),
             sdk,
             ...(monoFallback ? { monoFallback } : {}),
+            ...(monoBaseline ? { monoBaseline } : {}),
             source: { harnessSha: text(source.harnessSha), harnessDigest: text(source.harnessDigest), appDigest: text(source.appDigest) },
             environment: {
                 os: text(environment.os), arch: text(environment.arch), cpu: text(environment.cpu), cpuCount: count(environment.cpuCount),

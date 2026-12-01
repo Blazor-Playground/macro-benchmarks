@@ -1,6 +1,6 @@
-import { cp, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join, basename, dirname, resolve } from 'node:path';
-import { randomUUID, createHash } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { cpus, arch, platform, release, totalmem } from 'node:os';
 import { createServer } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -11,6 +11,7 @@ import { execCapture } from '../exec.js';
 import { buildSettings, msbuildArgs } from '../lib/build-settings.js';
 import { info, err } from '../log.js';
 import { installedDebugSdk } from '../lib/debug-sdk.js';
+import { hashDebugSource as hashTree, isStagedBrowserAsset, SHARED_SOURCE_FILES } from '../lib/debug-source.js';
 import { measurementEnvironment } from '../lib/environment.js';
 import { runHavitWalkthrough } from '../lib/havit-walkthrough.js';
 import { DebugProcess, DebugProcessError } from '../lib/debug-process.js';
@@ -25,11 +26,6 @@ import {
 const PROJECTS: Record<string, string> = {
     'empty-blazor': 'EmptyBlazor.csproj', 'havit-bootstrap': 'HavitBootstrap.csproj',
 };
-const STAGED_BROWSER_ASSETS = ['runtime-ready.mjs', 'startup-metrics.mjs'];
-const SHARED_SOURCE_FILES = [
-    'Directory.Build.props', 'Directory.Build.targets', 'versions.props', 'presets.props', 'runtimes.props',
-    ...STAGED_BROWSER_ASSETS,
-];
 const PROPERTY_NAMES = [
     'NETCoreSdkVersion', 'NETCoreSdkRuntimeIdentifier', 'TargetFramework', 'Configuration', 'BenchmarkPreset', 'RuntimeFlavor', 'UseMonoRuntime',
     'RuntimeIdentifier', 'RuntimeFrameworkVersion', 'BundledNETCoreAppPackageVersion',
@@ -50,26 +46,6 @@ export function debugBuildArgs(runtime: DebugRuntime): string[] {
 
 export function debugEntryHtml(html: string): string {
     return html.replaceAll('#[.{fingerprint}]', '').replace('<script type="importmap"></script>', '');
-}
-
-function isStagedBrowserAsset(directory: string, name: string): boolean {
-    return STAGED_BROWSER_ASSETS.includes(name) && basename(directory) === 'wwwroot';
-}
-
-async function hashTree(root: string): Promise<string> {
-    const hash = createHash('sha256');
-    async function walk(dir: string, prefix: string): Promise<void> {
-        for (const entry of (await readdir(dir, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
-            if (['bin', 'obj', 'node_modules', 'artifacts', '.git'].includes(entry.name)) continue;
-            if (isStagedBrowserAsset(dir, entry.name)) continue;
-            if (entry.isSymbolicLink()) throw new Error(`Source snapshot cannot contain symlinks: ${join(dir, entry.name)}`);
-            const path = join(dir, entry.name);
-            if (entry.isDirectory()) await walk(path, `${prefix}${entry.name}/`);
-            else if (entry.isFile()) { hash.update(`${prefix}${entry.name}\0`); hash.update(await readFile(path)); }
-        }
-    }
-    await walk(root, '');
-    return hash.digest('hex');
 }
 
 async function availablePort(): Promise<number> {
@@ -357,13 +333,33 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
     if (ctx.sdkVersion && ctx.sdkVersion !== primary.sdk.version) {
         throw new Error(`Selected dotnet runs SDK ${primary.sdk.version}, not requested ${ctx.sdkVersion}`);
     }
-    if ((ctx.debugMonoDotnet || ctx.debugMonoFallback || ctx.debugMonoSdkInfo)
-        && (!ctx.debugMonoFallback || !ctx.debugMonoSdkInfo || !ctx.debugMonoDotnet)) {
+    if ((ctx.debugMonoDotnet || ctx.debugMonoFallback || ctx.debugMonoSdkInfo || ctx.debugMonoBaselines)
+        && (!ctx.debugMonoFallback || !ctx.debugMonoSdkInfo)) {
         throw new Error('A separate Mono SDK requires the explicit release/11.0 fallback context from bench/prepare-dev-loop.ts');
     }
-    const mono = ctx.debugMonoFallback
+    const appDigests = new Map(await Promise.all(ctx.apps.map(async app => [app,
+        (DEBUG_APPS as readonly string[]).includes(app) ? await hashTree(join(ctx.repoRoot, 'src', app)) : 'unsupported',
+    ] as const)));
+    const baselines = ctx.debugMonoBaselines ?? {};
+    for (const app of ctx.apps) {
+        const baseline = baselines[app];
+        if (!baseline) continue;
+        if (baseline.baseline.appDigest !== appDigests.get(app)
+            || baseline.sdk.version !== ctx.debugMonoSdkInfo?.sdkVersion
+            || baseline.sdk.runtimePackVersion !== ctx.debugMonoSdkInfo.runtimePackVersion
+            || baseline.sdk.runtimeHash !== ctx.debugMonoSdkInfo.runtimeGitHash
+            || baseline.sdk.sdkHash !== ctx.debugMonoSdkInfo.sdkGitHash
+            || baseline.properties.NETCoreSdkRuntimeIdentifier !== primary.rid) {
+            throw new Error(`Prepared Mono baseline no longer matches ${app}; rerun untimed preparation`);
+        }
+    }
+    const needsMonoSdk = ctx.apps.some(app => !baselines[app]);
+    if (ctx.debugMonoFallback && needsMonoSdk && !ctx.debugMonoDotnet) {
+        throw new Error('A new Mono release requires its installed SDK from bench/prepare-dev-loop.ts');
+    }
+    const mono = ctx.debugMonoFallback && needsMonoSdk
         ? await installedDebugSdk(ctx.debugMonoDotnet!, ctx.debugMonoSdkInfo) : primary;
-    if (ctx.debugMonoFallback && (!mono.sdk.version.startsWith('11.') || mono.rid !== primary.rid)) {
+    if (ctx.debugMonoFallback && needsMonoSdk && (!mono.sdk.version.startsWith('11.') || mono.rid !== primary.rid)) {
         throw new Error('Mono fallback requires a native SDK11 matching the primary SDK host architecture');
     }
     const sdks = { mono, coreclr: primary };
@@ -402,29 +398,35 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
         const playwrightPackage = JSON.parse(await readFile(join(ctx.repoRoot, 'node_modules', 'playwright', 'package.json'), 'utf8'));
         for (const app of ctx.apps) {
             const supported = (DEBUG_APPS as readonly string[]).includes(app);
+            const baseline = ctx.runtimes.includes(Runtime.Mono) ? baselines[app] : undefined;
             const batch: DebugBatch = {
                 kind: 'debug-dev-loop', schemaVersion: 1, methodology: DEBUG_METHOD, id: `${runId}-${app}`,
                 app, preset: 'dev-loop', configuration: 'Debug', measuredAt: new Date().toISOString(), smoke: runs < 5,
                 sdk: primary.sdk,
                 ...(ctx.debugMonoFallback ? { monoFallback: ctx.debugMonoFallback } : {}),
-                source: { harnessSha: sha, harnessDigest, appDigest: supported ? await hashTree(join(ctx.repoRoot, 'src', app)) : 'unsupported' },
+                ...(baseline ? { monoBaseline: baseline.baseline } : {}),
+                source: { harnessSha: sha, harnessDigest, appDigest: appDigests.get(app)! },
                 environment: {
                     os: `${measurementEnvironment().os} ${release()}`, arch: arch(), cpu: cpus()[0]?.model || 'unknown',
                     cpuCount: cpus().length, memoryBytes: totalmem(), browser: browserVersion,
                     browserChannel: browserChannel || 'chromium', playwright: playwrightPackage.version, node: process.version,
                     headless: ctx.headless, runnerClass: process.env.RUNNER_ENVIRONMENT || 'local-shared-host',
                     runnerId: `${process.env.RUNNER_NAME || 'local'}:${runId}`, controlled: ctx.isCI,
-                    ...(ctx.runtimes.includes(Runtime.Mono) && ctx.runtimes.includes(Runtime.CoreCLR)
+                    ...(baseline ? { comparisonScope: 'historical-baseline' as const }
+                        : ctx.runtimes.includes(Runtime.Mono) && ctx.runtimes.includes(Runtime.CoreCLR)
                         ? { comparisonScope: ctx.isCI ? 'ci-paired' as const : 'local-paired' as const } : {}),
                     policy: `${POLICY};watcher=${process.env.DOTNET_USE_POLLING_FILE_WATCHER || 'native'};verbose=${ctx.verbose}`,
                 },
                 runtimes: {
-                    mono: { sdk: mono.sdk, properties: {}, measurements: emptyDebugMeasurements(runs) },
+                    mono: baseline ? {
+                        sdk: baseline.sdk, properties: { ...baseline.properties }, measurements: structuredClone(baseline.measurements),
+                    } : { sdk: baselines[app]?.sdk ?? mono.sdk, properties: {}, measurements: emptyDebugMeasurements(runs) },
                     coreclr: { sdk: primary.sdk, properties: {}, measurements: emptyDebugMeasurements(runs) },
                 },
             };
             const save = async () => {
                 for (const rt of ['mono', 'coreclr'] as const) for (const key of Object.keys(batch.runtimes[rt].measurements)) {
+                    if (rt === 'mono' && baseline) continue;
                     const metric = batch.runtimes[rt].measurements[key as keyof typeof batch.runtimes.mono.measurements];
                     Object.assign(metric, summarizeDebug(metric.attempts, runs));
                 }
@@ -437,7 +439,7 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
             for (const scenario of scenarios) {
                 for (let trial = 1; trial <= runs; trial++) {
                     for (const runtime of (trial % 2 ? ['mono', 'coreclr'] : ['coreclr', 'mono']) as DebugRuntime[]) {
-                        if (!ctx.runtimes.some(value => value === runtime)) continue;
+                        if (!ctx.runtimes.some(value => value === runtime) || (runtime === 'mono' && baseline)) continue;
                         const { dotnet, sdk: runtimeSdk } = sdks[runtime];
                         const sdk = runtimeSdk.version;
                         const unsupported = !supported ? `No clean-Debug render/edit adapter for ${app}`

@@ -1,6 +1,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { type App, type Engine, type Preset, type Profile, type Runtime, type Stage } from './enums.js';
+import type { DebugMonoBaselineRuntime } from './lib/debug-results.js';
 
 // ── SDK Info (populated by resolve-sdk stage) ───────────────────────────────
 
@@ -150,6 +151,7 @@ export interface BenchContext {
     debugMonoDotnet?: string;
     debugMonoSdkInfo?: SdkInfo;
     debugMonoFallback?: { branch: 'release/11.0'; reason: string };
+    debugMonoBaselines?: Record<string, DebugMonoBaselineRuntime>;
     debugBrowserChannel?: string;
     debugViewsDir?: string;
 

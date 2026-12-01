@@ -5,15 +5,19 @@ import type { FocusRange } from './focus-types.js';
 function measurementWindows(batches: readonly DebugBatch[], runtime: 'mono' | 'coreclr', key: string) {
     return comparisonWindows(batches, batches.map(batch => {
         const metric = batch.runtimes[runtime].measurements[key];
-        return !batch.smoke && metric?.status === 'ok' && isPositive(metric.valueMs) ? metric.valueMs : null;
-    }));
+        return !batch.smoke && !(runtime === 'mono' && batch.monoBaseline)
+            && metric?.status === 'ok' && isPositive(metric.valueMs) ? metric.valueMs : null;
+    }), runtime !== 'coreclr');
 }
 
-function comparisonWindows(batches: readonly DebugBatch[], values: (number | null)[]) {
+function comparisonWindows(batches: readonly DebugBatch[], values: (number | null)[], resetBaseline = true) {
+    const source = (batch: DebugBatch) => !resetBaseline ? !!batch.monoFallback
+        : batch.monoBaseline ? batch.monoBaseline.runs.map(run => run.id).join(',')
+            : batch.monoFallback ? batch.runtimes.mono.sdk!.version : 'paired';
     const result = [];
     for (let start = 0; start < batches.length;) {
         let end = start + 1;
-        while (end < batches.length && !!batches[end].monoFallback === !!batches[start].monoFallback) end++;
+        while (end < batches.length && source(batches[end]) === source(batches[start])) end++;
         result.push(...rollingWindows(values.slice(start, end),
             batches.slice(start, end).map(batch => ({ sdkVersion: batch.sdk.version, day: batch.sdk.day! }))));
         start = end;
@@ -21,10 +25,15 @@ function comparisonWindows(batches: readonly DebugBatch[], values: (number | nul
     return result;
 }
 
-function fallbackNote(batch: DebugBatch): string | null {
-    return batch.monoFallback
+function fallbackNote(batch: DebugBatch, key: string): string | null {
+    const fallback = batch.monoFallback
         ? `Mono/net11 (SDK ${batch.runtimes.mono.sdk!.version}) vs CoreCLR ${batch.runtimes.coreclr.properties.TargetFramework || '(not collected)'} (SDK ${batch.sdk.version}). Cross-version comparison.`
         : null;
+    if (!batch.monoBaseline) return fallback;
+    const metric = batch.runtimes.mono.measurements[key];
+    const days = batch.monoBaseline.runs.map(source => source.measuredAt.slice(0, 10)).sort();
+    if (metric.valueMs === null) return `${fallback} Historical Mono baseline: ${metric.reason}`;
+    return `${fallback} Historical Mono mean: ${metric.successful}/${metric.requested} prior runs retained (${days[0]} to ${days.at(-1)} UTC). ${metric.reason} Not a same-runner pair.`;
 }
 
 export function buildDebugReport(publication: DebugPublication, app: string, range: FocusRange,
@@ -38,7 +47,8 @@ export function buildDebugReport(publication: DebugPublication, app: string, ran
         const allPoints: DebugMetricReport['points'] = allBatches.map((batch, position) => {
             const mono = batch.runtimes.mono.measurements[definition.key];
             const coreclr = batch.runtimes.coreclr.measurements[definition.key];
-            const paired = batch.environment.controlled || batch.environment.comparisonScope === 'local-paired';
+            const note = fallbackNote(batch, definition.key);
+            const paired = batch.environment.controlled || batch.environment.comparisonScope === 'local-paired' || !!batch.monoBaseline;
             const match = !batch.smoke && paired && mono?.status === 'ok' && coreclr?.status === 'ok'
                 && (batch.runtimes.mono.properties.TargetFramework === batch.runtimes.coreclr.properties.TargetFramework
                     || !!batch.monoFallback);
@@ -59,11 +69,13 @@ export function buildDebugReport(publication: DebugPublication, app: string, ran
                     sourceId: batch.id,
                 }, position,
                 environments: {
-                    mono: [{ os: batch.environment.os, arch: batch.environment.arch }],
+                    mono: batch.monoBaseline ? batch.monoBaseline.runs.filter(source => !mono.excludedBatchIds?.includes(source.id)).map(source => source.environment)
+                        : [{ os: batch.environment.os, arch: batch.environment.arch }],
                     coreclr: [{ os: batch.environment.os, arch: batch.environment.arch }],
                 },
                 mono: mono?.valueMs ?? null, coreclr: coreclr?.valueMs ?? null, percent,
-                issue: match ? fallbackNote(batch) : 'No complete same-batch paired measurement',
+                issue: match || batch.monoBaseline ? note : 'No complete same-batch paired measurement',
+                ...(batch.monoBaseline ? { monoBaselineNote: note! } : {}),
                 monoWindow: null, coreclrWindow: null, percentWindow: null,
             };
         });
@@ -85,7 +97,7 @@ export function buildDebugReport(publication: DebugPublication, app: string, ran
         return {
             ...definition, coreclrLabel: 'CoreCLR Debug', monoLabel: 'Mono Debug', points, latest,
             status: pairIndex >= 0 ? 'ready' : anyData ? 'incomplete-pair' : 'unavailable',
-            message: batches.length ? 'Only complete, non-smoke, explicitly paired same-runner batches produce a comparison. Local experiments do not imply CI or hardware isolation. Unsupported and failed results remain gaps.'
+            message: batches.length ? 'Comparisons require complete, non-smoke same-runner pairs or a labelled historical Mono baseline. Local experiments do not imply CI or hardware isolation. Unsupported and failed results remain gaps.'
                 : 'No SDK12 Debug observations in this SDK date window. Tuned DevLoop history and publish measurements are not substitutes.',
             comparison: pairIndex >= 0 ? comparisonLabel(points[pairIndex].percent!, definition.unit) : null,
             averageComparison: latest?.percentWindow ? comparisonLabel(latest.percentWindow.mean, definition.unit) : null,
@@ -99,7 +111,8 @@ export function buildDebugReport(publication: DebugPublication, app: string, ran
             olderPair: pairIndex >= 0 && pairIndex < batches.length - 1,
             smoke: batch?.smoke ?? false, controlled: batch?.environment.controlled ?? false,
             localPaired: batch?.environment.comparisonScope === 'local-paired',
-            comparisonNote: batch ? fallbackNote(batch) : null,
+            reusedMono: !!batch?.monoBaseline,
+            comparisonNote: batch ? fallbackNote(batch, definition.key) : null,
         };
     });
     return {

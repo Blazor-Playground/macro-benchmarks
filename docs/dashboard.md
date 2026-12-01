@@ -13,13 +13,19 @@ SDK12-only.
 
 The main dashboard includes full and profile-guided CoreCLR R2R presets even
 before their first results appear in the published index. Only supported presets
-from the index are shown and duplicates are removed. `no-workload` remains the
-default selection; selecting an R2R preset does not substitute other results when
-that preset has no measurements.
+from the index are shown and duplicates are removed. The default selection keeps
+**no-workload** and **native-relink** enabled alongside **AOT/R2R** (`aot`):
+Mono AOT or CoreCLR R2R. **R2R PGO** (`r2r-pgo`) remains opt-in. If a selected
+preset has no measurements, the dashboard does not substitute results from
+another preset.
 
 The R2R presets are `aot` and `r2r-pgo`, which follow the selected SDK's
-composite default. Unknown presets in historical data are ignored by filters
-and charts.
+composite default. Retired and unknown presets in historical data are ignored
+by filters and charts.
+
+The Radzen walkthrough is measured only on desktop Chrome. Its chart uses
+those measurements even when the profile filter is set to mobile. Runtime and
+preset filters still apply.
 
 Byte-valued charts and detail panels use binary units: MiB is 1,048,576 bytes
 and KiB is 1,024 bytes. OpenTelemetry heap, working-set, and allocation-rate
@@ -87,9 +93,10 @@ output directory; no copy into the viewer is needed. `VIEWER_DATA_URL` selects
 published data independently. Test fixtures are synthetic, not measurements.
 
 The Blazor viewer is in `src/bench-viewer`. Home and `/net12-focus` share
-branding and mode links at the top of their left pane. Home keeps its app tabs,
-filters and update links. Delta reports remain accessible through point details
-or their existing route, not a mode tab.
+branding and mode links at the top of their left pane. On Home, Havit Bootstrap
+is the first app tab and opens by default when its data is available. Delta
+reports remain accessible through point details or their existing route, not a
+mode tab.
 
 ## Focus selections
 
@@ -130,7 +137,7 @@ Download measurements are not assumed to be profile-independent.
 
 | Card | Published key | Display and boundary |
 |---|---|---|
-| Cold startup / Time to managed (cold) | `time-to-reach-managed-cold` | Milliseconds from JS bootstrap to managed-ready, not runtime creation or navigation-to-LCP |
+| Cold first render | `time-to-first-render-cold` | Milliseconds from navigation to the first paint opportunity for required app content; not confirmed pixel presentation or time to interactive |
 | Walkthrough | App-specific, e.g. `havit-walkthrough` | Scenario milliseconds converted to seconds; initial load excluded |
 | Cold download size | `download-size-cold` | First cold-load encoded bytes in binary MiB (1,048,576 bytes) |
 | Build time | `compile-time` | Clean publish milliseconds converted to seconds; preceding restore excluded |
@@ -242,7 +249,8 @@ or immutable per-cell provenance.
 
 ## Build and preview
 
-Run from the repository root with a compatible .NET SDK and Node 24+.
+Run from the repository root with a .NET SDK that supports CoreCLR WebAssembly
+(.NET 11 GA or later) and Node 24+.
 No benchmark stages, Docker or wasm-tools installation are needed.
 On macOS with Homebrew, include `/opt/homebrew/bin` in `PATH`.
 
@@ -252,7 +260,12 @@ npm run build:viewer
 node --experimental-strip-types tests/helpers/serve-viewer.mjs
 ```
 
-`build:viewer` publishes only `BenchViewer.csproj` to `artifacts/bench-viewer`.
+`build:viewer` publishes only `BenchViewer.csproj` to `artifacts/bench-viewer`
+using CoreCLR and the `no-workload` preset. The Pages deployment copies this
+viewer to the site root. Static sample apps deploy with CoreCLR starting
+with .NET 12. Older sample app deployments and Uno Gallery still use Mono.
+If the selected SDK has no Mono runtime pack and no custom pack is supplied,
+the existing Uno Gallery snapshot stays in place.
 The project restores locked viewer npm dependencies, compiles TypeScript before
 static-asset discovery, and copies Bootstrap CSS/map/license. Generated assets
 are ignored; the first publish includes fingerprinted modules and an import map.

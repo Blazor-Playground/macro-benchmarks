@@ -47,7 +47,7 @@ public static class DashboardConfig
     // Preferred app display order
     public static readonly List<string> AppOrder = new()
     {
-        "blazing-pizza", "havit-bootstrap", "mud-blazor", "igniteui-light", "radzen-blazor", "blazor-perf", "empty-blazor",
+        "havit-bootstrap", "blazing-pizza", "mud-blazor", "igniteui-light", "radzen-blazor", "blazor-perf", "empty-blazor",
         "semi-avalonia", "avalonia-bench", "uno-gallery",
         "empty-browser", "empty-browser",
         "micro-benchmarks", "blazor-perf",
@@ -71,7 +71,12 @@ public static class DashboardConfig
         "avalonia-property-set-get-ops", "avalonia-property-inheritance-ops",
         "avalonia-styles-class-toggle-ops", "avalonia-styles-attach-ops", "avalonia-hit-test-ops",
         "avalonia-dispatcher-post-ops",
+        "time-to-first-render-cold", "time-to-first-render-warm",
         "time-to-reach-managed-cold", "time-to-reach-managed-warm",
+        "time-to-content-ready-cold", "time-to-content-ready-warm",
+        "time-to-runtime-initialized-cold", "time-to-runtime-initialized-warm",
+        "time-to-runtime-ready-cold", "time-to-runtime-ready-warm",
+        "first-interaction-cold", "first-interaction-warm",
         "time-to-create-dotnet-cold", "time-to-create-dotnet-warm",
         "download-size-cold", "download-size-warm",
         "server-requests-cold", "server-requests-warm",

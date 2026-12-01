@@ -39,14 +39,13 @@ Default: `resolve-sdk,download-sdk,build,measure,transform-views`
 | native-relink | Release | ✓ | Native WASM via Emscripten, no AOT |
 | aot | Release | Mono | Full Mono AOT or full CoreCLR R2R (SDK-default composite mode) |
 | r2r-pgo | Release | App-dependent | CoreCLR profile-guided partial R2R |
-| invariant | Release | ✓ | Invariant globalization (no ICU data) |
 
 ## Metrics collected
 
 - **Compile time** — wall-clock `dotnet publish` duration
 - **Disk size** — native `.wasm` and managed `.dll` sizes
 - **Download size** — compressed bytes over the wire (Chrome CDP)
-- **Time to managed** — cold (first load) and warm (min of reloads) to `dotnet_managed_ready`
+- **Time to first render** — cold and warm navigation to the first paint opportunity after initial app content is ready; shown above the separate managed-initialization timings
 - **Memory peak** — max JS heap observed during load
 - **Walkthrough timing** — interactive navigation scenarios (pizza, havit, mud, Radzen and other galleries)
 - **Microbenchmark ops/sec** — JS interop, JSON parse, exception handling

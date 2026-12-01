@@ -2,11 +2,11 @@ import { test, expect } from 'playwright/test';
 import { expectedComparison, focusFixture, monoGaFixture, FOCUS_FIXTURE_TIME, routeFocusFixture } from '../helpers/focus-fixture.mjs';
 
 const path = '/macro-benchmarks/net12-focus';
-const titles = ['Cold startup', 'Walkthrough', 'Cold download size', 'Build time'];
+const titles = ['Cold first render', 'Walkthrough', 'Cold download size', 'Build time'];
 
 test('GA baseline and recorded environments appear in the point side pane', async ({ page }) => {
     const fixture = monoGaFixture();
-    const latest = fixture.buckets[1], ga = fixture.buckets.at(-1), key = 'time-to-reach-managed-cold';
+    const latest = fixture.buckets[1], ga = fixture.buckets.at(-1), key = 'time-to-first-render-cold';
     for (const rows of Object.values(latest.appMetrics['havit-bootstrap'])) rows['mono/no-workload/desktop/chrome'][14] = null;
     latest.header.environments = { 'havit-bootstrap': [key] };
     latest.environments = { 'havit-bootstrap': { [key]: {
@@ -27,7 +27,7 @@ test('GA baseline and recorded environments appear in the point side pane', asyn
         return { x: last.x, y: last.y };
     });
     await canvas.click({ position: point });
-    const detail = page.getByRole('dialog', { name: 'Cold startup' });
+    const detail = page.getByRole('dialog', { name: 'Cold first render' });
     await expect(detail).toContainText('Mono .NET11 GA baseline');
     await expect(detail).toContainText('11.0.100');
     await expect(detail).toContainText('Ubuntu 24.04');
@@ -98,7 +98,7 @@ function boundaryPublication(columns, coreclr, mono) {
     const fixture = focusFixture();
     const app = 'havit-bootstrap';
     const path = '2026-07-06';
-    const keys = ['time-to-reach-managed-cold', 'havit-walkthrough', 'download-size-cold', 'compile-time'];
+    const keys = ['time-to-first-render-cold', 'havit-walkthrough', 'download-size-cold', 'compile-time'];
     const template = fixture.buckets[0].header.columns[0];
     const header = {
         week: path,
@@ -283,7 +283,7 @@ for (const oneSided of [false, true]) {
         for (const bucket of fixture.buckets) {
             const metrics = bucket.appMetrics['semi-avalonia'];
             if (oneSided) {
-                metrics['time-to-reach-managed-cold']['mono/no-workload/mobile/chrome'] = bucket.header.columns.map(() => 26031);
+                metrics['time-to-first-render-cold']['mono/no-workload/mobile/chrome'] = bucket.header.columns.map(() => 26031);
             } else {
                 metrics['compile-time']['mono/no-workload/desktop/firefox'] = bucket.header.columns.map(() => null);
             }
@@ -349,7 +349,7 @@ test('no-workload holes stay gaps in actual Chart.js even when native rows could
         }
         delete bucket.appMetrics['havit-bootstrap']['compile-time']['coreclr/no-workload/desktop/chrome'];
     }
-    const rows = fixture.buckets[1].appMetrics['havit-bootstrap']['time-to-reach-managed-cold'];
+    const rows = fixture.buckets[1].appMetrics['havit-bootstrap']['time-to-first-render-cold'];
     rows['coreclr/no-workload/mobile/chrome'][14] = null;
     rows['mono/no-workload/mobile/chrome'][13] = null;
     await open(page, fixture, { flavor: 'release-release', startupProfile: 'mobile' });
@@ -440,7 +440,7 @@ test('real Blazor deep-link preserves the explicit publish/desktop comparison an
     await expect(page.locator('.focus-provenance')).toContainText('not a controlled same-runner result');
     await expect(page.locator('[data-metric="startup"] .focus-measurement')).toContainText('Time to managed (cold)');
     await expect(page.locator('[data-metric="startup"] .focus-measurement')).toContainText('Desktop');
-    await expect(page.locator('[data-metric="startup"] .focus-measurement')).toHaveAttribute('title', /time-to-reach-managed-cold.*desktop\/Chromium.*no CPU or network throttling/);
+    await expect(page.locator('[data-metric="startup"] .focus-measurement')).toHaveAttribute('title', /time-to-first-render-cold.*desktop\/Chromium.*no CPU or network throttling/);
     await expect(page.locator('.focus-card h2')).toHaveText(titles);
     await expect(page.locator('.focus-card-number')).toHaveCount(0);
     expect(await page.locator('.focus-card-summary').evaluateAll(summaries =>
@@ -635,7 +635,7 @@ test('all calendar ranges retain overlap values and expose short history, not em
 
 test('short rolling counts and independent colors end at the latest valid SDK', async ({ page }) => {
     const fixture = focusFixture();
-    const rows = fixture.buckets[1].appMetrics['havit-bootstrap']['time-to-reach-managed-cold'];
+    const rows = fixture.buckets[1].appMetrics['havit-bootstrap']['time-to-first-render-cold'];
     for (let i = 10; i <= 14; i++) {
         rows['mono/no-workload/desktop/chrome'][i] = 100;
         rows['coreclr/no-workload/desktop/chrome'][i] = i === 14 ? 112 : 50;
@@ -689,7 +689,7 @@ test('loading and unsupported metrics do not acquire a cohort-gap explanation', 
 test('gaps reset each window, older complete pairs are labeled and no caption is fabricated', async ({ page }) => {
     const fixture = focusFixture();
     const metrics = fixture.buckets[1].appMetrics['havit-bootstrap'];
-    metrics['time-to-reach-managed-cold']['coreclr/no-workload/desktop/chrome'][12] = null;
+    metrics['time-to-first-render-cold']['coreclr/no-workload/desktop/chrome'][12] = null;
     metrics['havit-walkthrough']['coreclr/no-workload/desktop/chrome'][14] = null;
     for (const bucket of fixture.buckets) bucket.appMetrics['havit-bootstrap']['compile-time']['mono/no-workload/desktop/chrome'].fill(0);
     await open(page, fixture);
@@ -703,7 +703,7 @@ test('gaps reset each window, older complete pairs are labeled and no caption is
     expect(chart.values[0].at(-3).y).toBeNull();
     expect(chart.values[2].at(-3).y).toBeNull();
     expect(chart.values[1].at(-3).y).not.toBeNull();
-    const sharedBuild = page.locator('.focus-latest-build').filter({ hasText: 'Cold startup, Cold download size:' });
+    const sharedBuild = page.locator('.focus-latest-build').filter({ hasText: 'Cold first render, Cold download size:' });
     const olderBuild = page.locator('.focus-latest-build').filter({ hasText: 'Walkthrough:' });
     await expect(page.locator('.focus-latest-build')).toHaveCount(2);
     await expect(sharedBuild).toHaveAttribute('data-sdk', fixture.buckets[1].header.columns[14].sdkVersion);
@@ -821,6 +821,61 @@ test('focus navigation disposes its charts and Home/Delta keep their behavior', 
     await expect(page.locator('#blazor-error-ui')).toBeHidden();
 });
 
+test('Home shows cold and warm first render above managed timings', async ({ page }) => {
+    const fixture = focusFixture();
+    const app = 'havit-bootstrap';
+    const metrics = ['time-to-first-render-cold', 'time-to-first-render-warm',
+        'time-to-reach-managed-cold', 'time-to-reach-managed-warm'];
+    fixture.index.metrics[app] = [...metrics].reverse();
+    for (const bucket of fixture.buckets) {
+        const rows = bucket.appMetrics[app];
+        if (!rows) continue;
+        rows['time-to-first-render-warm'] = rows['time-to-first-render-cold'];
+        rows['time-to-reach-managed-warm'] = rows['time-to-reach-managed-cold'];
+        bucket.header.apps[app] = metrics;
+    }
+    await routeFocusFixture(page, fixture);
+    await page.goto('/macro-benchmarks/');
+    const canvases = page.locator('.charts-area canvas');
+    await expect(canvases).toHaveCount(metrics.length);
+    await expect.poll(() => canvases.evaluateAll(elements => elements.map(element => element.id)))
+        .toEqual(metrics.map(metric => `chart-${app}-${metric}`));
+    await expect.poll(() => canvases.first().evaluate(canvas => Chart.getChart(canvas)?.options.plugins.subtitle.text))
+        .toContain('Navigation to first paint opportunity');
+    for (const temperature of ['cold', 'warm']) {
+        const canvas = page.locator(`#chart-${app}-time-to-reach-managed-${temperature}`);
+        await expect.poll(() => canvas.evaluate(element => {
+            const chart = Chart.getChart(element);
+            return { title: chart?.options.plugins.title.text, subtitle: chart?.options.plugins.subtitle.text };
+        })).toEqual({
+            title: `Time to Managed Initialization (${temperature === 'cold' ? 'Cold' : 'Warm'})`,
+            subtitle: 'Benchmark JS start to app-specific managed initialization',
+        });
+    }
+
+    const managedCanvas = page.locator(`#chart-${app}-time-to-reach-managed-cold`);
+    const point = await managedCanvas.evaluate(element => {
+        const chart = Chart.getChart(element);
+        const index = chart.data.datasets.findIndex((dataset, i) =>
+            dataset.rowKey === 'coreclr/no-workload/mobile/chrome' && chart.isDatasetVisible(i));
+        if (index < 0) throw new Error('Expected visible managed initialization dataset');
+        const last = chart.getDatasetMeta(index).data.findLast(candidate => !candidate.skip);
+        if (!last) throw new Error('Expected a managed initialization point');
+        return { x: last.x, y: last.y };
+    });
+    await managedCanvas.click({ position: point });
+    const metricsList = page.locator('.detail-panel .metrics-list').first();
+    await expect(metricsList).toContainText('Time to Managed Initialization (Cold):');
+    await expect(metricsList).toContainText('Time to Managed Initialization (Warm):');
+    await page.locator('.detail-panel-header button').click();
+
+    await page.getByRole('link', { name: 'Blazor Perf', exact: true }).click();
+    const blazorPerfCanvas = page.locator('#chart-blazor-perf-time-to-reach-managed-cold');
+    await expect.poll(() => blazorPerfCanvas.evaluate(element => Chart.getChart(element)?.options.plugins.subtitle.text))
+        .toBe('Navigation-relative host/browser lifecycle marker');
+    await page.waitForFunction(() => globalThis.bench_first_render > globalThis.bench_content_ready);
+});
+
 test('Home and Focus keep one shared brand/navigation at the top of the left pane across route switches', async ({ page }) => {
     const dataOrigins = new Set();
     page.on('request', request => {
@@ -830,7 +885,7 @@ test('Home and Focus keep one shared brand/navigation at the top of the left pan
     await routeFocusFixture(page);
     await page.goto('/macro-benchmarks/');
     for (let visit = 0; visit < 2; visit++) {
-        await expect(page.locator('.nav-tabs .nav-link.active')).toHaveText('Blazing Pizza');
+        await expect(page.locator('.nav-tabs .nav-link.active')).toHaveText('Havit Bootstrap');
         const sidebar = page.getByRole('complementary', { name: 'Benchmark filters' });
         await expect(page.locator('.dashboard-sidebar-heading')).toHaveCount(1);
         await expect(sidebar.getByRole('link', { name: 'All benchmarks', exact: true })).toHaveAttribute('aria-current', 'page');
@@ -839,7 +894,7 @@ test('Home and Focus keep one shared brand/navigation at the top of the left pan
         await expect(page.locator('.main-content .dashboard-brand')).toHaveCount(0);
         await expect(sidebar.locator('#filter-profiles-mobile')).toBeChecked();
         await expect(sidebar.locator('#filter-profiles-desktop')).not.toBeChecked();
-        await expect(sidebar.locator('#filter-presets-no-workload')).toBeChecked();
+        await expect(sidebar.locator('#filter-presets-aot')).toBeChecked();
         await expect(sidebar.locator('#filter-engines-chrome')).toBeChecked();
         await expect(sidebar.locator('.sidebar-updated a')).toContainText('Updated');
         await expect(sidebar.getByTitle('GitHub Repository')).toHaveAttribute('href', /github\.com/);
@@ -850,8 +905,8 @@ test('Home and Focus keep one shared brand/navigation at the top of the left pan
             const filters = element.querySelector('.sidebar-body').getBoundingClientRect();
             return nav.top >= brand.bottom && nav.bottom <= filters.top && nav.left >= side.left && nav.right <= side.right;
         })).toBeTruthy();
-        await page.locator('.nav-tabs .nav-link', { hasText: 'Havit Bootstrap' }).click();
-        await expect(page.locator('.nav-tabs .nav-link.active')).toHaveText('Havit Bootstrap');
+        await page.locator('.nav-tabs .nav-link', { hasText: 'Blazing Pizza' }).click();
+        await expect(page.locator('.nav-tabs .nav-link.active')).toHaveText('Blazing Pizza');
         await expect(sidebar.locator('#filter-profiles-mobile')).toBeChecked();
         await sidebar.getByRole('link', { name: 'NET12 focus', exact: true }).click();
         await expect(page.locator('#focus-flavor')).toHaveValue('r2r-release');

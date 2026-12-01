@@ -15,9 +15,6 @@ export enum Preset {
     Aot = 'aot',
     R2RPgo = 'r2r-pgo',
     NativeRelink = 'native-relink',
-    NoJiterp = 'no-jiterp',
-    Invariant = 'invariant',
-    NoReflectionEmit = 'no-reflection-emit',
 }
 
 export enum Engine {
@@ -101,6 +98,16 @@ export enum MetricKey {
     DownloadSizeWarm = 'download-size-warm',
     ServerRequestsCold = 'server-requests-cold',
     ServerRequestsWarm = 'server-requests-warm',
+    TimeToFirstRenderCold = 'time-to-first-render-cold',
+    TimeToFirstRenderWarm = 'time-to-first-render-warm',
+    TimeToContentReadyCold = 'time-to-content-ready-cold',
+    TimeToContentReadyWarm = 'time-to-content-ready-warm',
+    TimeToRuntimeInitializedCold = 'time-to-runtime-initialized-cold',
+    TimeToRuntimeInitializedWarm = 'time-to-runtime-initialized-warm',
+    TimeToRuntimeReadyCold = 'time-to-runtime-ready-cold',
+    TimeToRuntimeReadyWarm = 'time-to-runtime-ready-warm',
+    FirstInteractionCold = 'first-interaction-cold',
+    FirstInteractionWarm = 'first-interaction-warm',
     TimeToReachManagedWarm = 'time-to-reach-managed-warm',
     TimeToReachManagedCold = 'time-to-reach-managed-cold',
     TimeToCreateDotnetWarm = 'time-to-create-dotnet-warm',
@@ -164,6 +171,8 @@ export interface AppConfig {
     internal: boolean;
     /** Only runs with Mono runtime (no CoreCLR support) */
     monoOnly: boolean;
+    /** Reports initial content and paint-opportunity milestones in browser runs. */
+    initialRender?: boolean;
     /**
      * App hosts its own ASP.NET Core Kestrel server instead of being served as a static site.
      * Effects:
@@ -184,21 +193,21 @@ export interface AppConfig {
 export const APP_CONFIG: Record<App, AppConfig> = {
     [App.EmptyBrowser]: { browserOnly: false, internal: false, monoOnly: false },
     [App.MicroBenchmarks]: { browserOnly: false, internal: true, monoOnly: false },
-    [App.EmptyBlazor]: { browserOnly: true, internal: false, monoOnly: false },
+    [App.EmptyBlazor]: { browserOnly: true, internal: false, monoOnly: false, initialRender: true },
     [App.BlazorPerf]: { browserOnly: true, internal: false, monoOnly: false, kestrelHosted: true, projectPath: 'BlazorPerf/BlazorPerf.csproj' },
-    [App.BlazingPizza]: { browserOnly: true, internal: false, monoOnly: false },
-    [App.HavitBootstrap]: { browserOnly: true, internal: false, monoOnly: false },
-    [App.MudBlazor]: { browserOnly: true, internal: false, monoOnly: false },
-    [App.IgniteUILight]: { browserOnly: true, internal: false, monoOnly: false },
-    [App.RadzenBlazor]: { browserOnly: true, internal: false, monoOnly: false },
+    [App.BlazingPizza]: { browserOnly: true, internal: false, monoOnly: false, initialRender: true },
+    [App.HavitBootstrap]: { browserOnly: true, internal: false, monoOnly: false, initialRender: true },
+    [App.MudBlazor]: { browserOnly: true, internal: false, monoOnly: false, initialRender: true },
+    [App.IgniteUILight]: { browserOnly: true, internal: false, monoOnly: false, initialRender: true },
+    [App.RadzenBlazor]: { browserOnly: true, internal: false, monoOnly: false, initialRender: true },
 
-    // bench-viewer and uno-gallery only run on Mono (Uno's WASM bootstrap isn't CoreCLR-compatible).
-    [App.BenchViewer]: { browserOnly: true, internal: false, monoOnly: true },
-    [App.UnoGallery]: { browserOnly: true, internal: false, monoOnly: true },
+    [App.BenchViewer]: { browserOnly: true, internal: false, monoOnly: false, initialRender: true },
+    // Uno's WASM bootstrap isn't CoreCLR-compatible.
+    [App.UnoGallery]: { browserOnly: true, internal: false, monoOnly: true, initialRender: true },
     // semi-avalonia gains CoreCLR from .NET 12 (gated in shouldSkipBuild).
-    [App.SemiAvalonia]: { browserOnly: true, internal: false, monoOnly: false },
+    [App.SemiAvalonia]: { browserOnly: true, internal: false, monoOnly: false, initialRender: true },
     // avalonia-bench: minimal Avalonia.Browser app for startup + Avalonia scenario benchmarks.
-    [App.AvaloniaBench]: { browserOnly: true, internal: false, monoOnly: false },
+    [App.AvaloniaBench]: { browserOnly: true, internal: false, monoOnly: false, initialRender: true },
 };
 
 // ── Preset Constraints ───────────────────────────────────────────────────────
@@ -207,11 +216,6 @@ export const APP_CONFIG: Record<App, AppConfig> = {
 export const NON_WORKLOAD_PRESETS = new Set<Preset>([
     Preset.DevLoop,
     Preset.NoWorkload,
-]);
-
-/** Presets only valid for Mono runtime (error with CoreCLR) */
-export const MONO_ONLY_PRESETS = new Set<Preset>([
-    Preset.NoJiterp,
 ]);
 
 /** Apps that use Blazor (DOM-dependent, no CLI engine support). */
@@ -236,6 +240,13 @@ export const NON_BLAZOR_REDUCED_PRESETS = new Set<Preset>([Preset.NativeRelink, 
 export const NATIVE_COMPONENT_APPS = new Set<App>([App.UnoGallery, App.SemiAvalonia, App.AvaloniaBench]);
 
 
+export function deploymentRuntimeFor(app: App, sdkMajor: number): Runtime {
+    if (app === App.BenchViewer || (sdkMajor >= 12 && !APP_CONFIG[app].monoOnly)) {
+        return Runtime.CoreCLR;
+    }
+    return Runtime.Mono;
+}
+
 export function shouldSkipDeployment(runtime: Runtime, app: App, preset: Preset, ctx: BenchContext): string | null {
     const build = shouldSkipBuild(runtime, app, preset, ctx);
     if (build) {
@@ -244,8 +255,9 @@ export function shouldSkipDeployment(runtime: Runtime, app: App, preset: Preset,
     if (APP_CONFIG[app].kestrelHosted) {
         return `Kestrel-hosted app '${app}' cannot be deployed as static site`;
     }
-    if (runtime === Runtime.CoreCLR) {
-        return `We deploy only Mono for now`;
+    const deploymentRuntime = deploymentRuntimeFor(app, ctx.sdkInfo.major);
+    if (runtime !== deploymentRuntime) {
+        return `App '${app}' deploys only with '${deploymentRuntime}'`;
     }
     if (BLAZOR_APPS.has(app) && preset !== Preset.NoWorkload) {
         return `Blazor app '${app}' deploy with no-workload preset only`;
@@ -311,9 +323,6 @@ export function shouldSkipBuild(runtime: Runtime, app: App, preset: Preset, ctx:
     if (runtime === Runtime.NativeAOTLLVM && preset !== Preset.Aot) {
         return `NativeAOTLLVM runtime does not build with preset '${preset}'`;
     }
-    if (MONO_ONLY_PRESETS.has(preset) && runtime === Runtime.CoreCLR) {
-        return `Preset '${preset}' is mono-only and cannot be used with runtime '${runtime}'`;
-    }
     if (CORECLR_R2R_PRESETS.has(preset) && preset !== Preset.Aot && runtime !== Runtime.CoreCLR) {
         return `Preset '${preset}' requires CoreCLR`;
     }
@@ -329,15 +338,6 @@ export function shouldSkipBuild(runtime: Runtime, app: App, preset: Preset, ctx:
     // from-source runtime is not required.
     if (runtime === Runtime.CoreCLR && preset === Preset.NativeRelink && ctx.sdkInfo.major < 12) {
         return `CoreCLR native-relink requires .NET 12 or later (crossgen2 via SDK, dotnet/runtime#133413)`;
-    }
-    if (runtime === Runtime.CoreCLR && (preset !== Preset.DevLoop && preset !== Preset.NoWorkload && !CORECLR_R2R_PRESETS.has(preset) && preset !== Preset.NativeRelink)) {
-        return `Preset '${preset}' requires native rebuild which is not supported with CoreCLR`;
-    }
-    if (BLAZOR_APPS.has(app) && preset === Preset.NoReflectionEmit) {
-        return `Blazor app '${app}' is not supported with preset '${preset}'`;
-    }
-    if (BLAZOR_APPS.has(app) && preset === Preset.Invariant) {
-        return `Blazor app '${app}' is not supported with preset '${preset}'`;
     }
     if (BLAZOR_APPS.has(app) && !BLAZOR_REDUCED_PRESETS.has(preset)) {
         return `Blazor app '${app}' with '${preset}' is in reduced matrix `;
@@ -375,9 +375,6 @@ export const PRESET_MAP: Record<Preset, string> = {
     [Preset.Aot]: 'Aot',
     [Preset.R2RPgo]: 'R2RPgo',
     [Preset.NativeRelink]: 'NativeRelink',
-    [Preset.NoJiterp]: 'NoJiterp',
-    [Preset.Invariant]: 'Invariant',
-    [Preset.NoReflectionEmit]: 'NoReflectionEmit',
 };
 
 /** Maps CLI preset to MSBuild Configuration value */
@@ -387,9 +384,6 @@ export const PRESET_CONFIG: Record<Preset, string> = {
     [Preset.Aot]: 'Release',
     [Preset.R2RPgo]: 'Release',
     [Preset.NativeRelink]: 'Release',
-    [Preset.NoJiterp]: 'Release',
-    [Preset.Invariant]: 'Release',
-    [Preset.NoReflectionEmit]: 'Release',
 };
 
 // ── Engine / Profile Constraints ─────────────────────────────────────────────
@@ -441,13 +435,6 @@ export function parseApp(value: string): App {
 
 export function parseStage(value: string): Stage {
     return parseEnum(value, ALL_STAGES, 'stage');
-}
-
-/** Validate that a preset is compatible with a runtime */
-export function validatePresetRuntime(preset: Preset, runtime: Runtime): void {
-    if (MONO_ONLY_PRESETS.has(preset) && runtime === Runtime.CoreCLR) {
-        throw new Error(`Preset '${preset}' is only valid for mono runtime, got '${runtime}'`);
-    }
 }
 
 export function getRuntimesForApp(app: App, filter?: Runtime[]): Runtime[] {

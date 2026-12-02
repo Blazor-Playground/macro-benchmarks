@@ -6,29 +6,29 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>.NET WASM Benchmark Dashboard</title>
     <base href="/" />
-    <link href="_framework/dotnet.sn0ksz274l.js" rel="preload" as="script" fetchpriority="high" crossorigin="anonymous" integrity="sha256-WCja25el1jMuJ07UsVpIJjlnlNWTe17Uz8BmJCFG/sk=" />
+    <link href="_framework/dotnet.nqznaagx2c.js" rel="preload" as="script" fetchpriority="high" crossorigin="anonymous" integrity="sha256-Ufn6QYTCKQP0O2Q3UtBKRCoGF6PKAbEuYZZ7tZ7SgHk=" />
     <link rel="stylesheet" href="lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="css/app.css" />
     <link rel="icon" type="image/png" href="favicon.png" />
-    <script src="lib/chartjs/chart.umd.min.das71ax69g.js"></script>
-    <script src="lib/chartjs/chartjs-adapter-date-fns.bundle.min.3fzizwo9jc.js"></script>
-    <script src="lib/chartjs/chartjs-plugin-zoom.min.uqvkc91v5r.js"></script>
-    <script src="lib/chartjs/hammer.min.4uqs2me7ef.js"></script>
+    <script src="lib/chartjs/chart.umd.min.gef3zaap5m.js"></script>
+    <script src="lib/chartjs/chartjs-adapter-date-fns.bundle.min.2ejb0df8xn.js"></script>
+    <script src="lib/chartjs/chartjs-plugin-zoom.min.0jz977yt5g.js"></script>
+    <script src="lib/chartjs/hammer.min.tzvmcv6hdj.js"></script>
     <script type="importmap">{
   "imports": {
     "./_framework/dotnet.native.js": "./_framework/dotnet.native.dmqvp1z5b6.js",
+    "./_framework/dotnet.js": "./_framework/dotnet.nqznaagx2c.js",
     "./_framework/dotnet.runtime.js": "./_framework/dotnet.runtime.uvi6mn7e8c.js",
-    "./_framework/dotnet.js": "./_framework/dotnet.sn0ksz274l.js",
-    "./chart/chart-factory.js": "./chart/chart-factory.1au2cc3mz1.js",
+    "./chart/chart-factory.js": "./chart/chart-factory.p5ro5k28vi.js",
     "./chart/chart-interop.js": "./chart/chart-interop.ej6sfw4gy6.js",
-    "./chart/constants.js": "./chart/constants.duso02o5fg.js",
+    "./chart/constants.js": "./chart/constants.yxsfhbiafi.js",
     "./chart/data-fetcher.js": "./chart/data-fetcher.wuf8yj6b1v.js",
     "./chart/dataset-builder.js": "./chart/dataset-builder.ruewr7fqpv.js",
-    "./chart/debug-data.js": "./chart/debug-data.pbouvgmint.js",
-    "./chart/debug-interop.js": "./chart/debug-interop.n31okt8p63.js",
-    "./chart/debug-loader.js": "./chart/debug-loader.kmu6quc5u1.js",
+    "./chart/debug-data.js": "./chart/debug-data.kzehgis7tj.js",
+    "./chart/debug-interop.js": "./chart/debug-interop.ntxh1yrwbc.js",
+    "./chart/debug-loader.js": "./chart/debug-loader.e6i87woack.js",
     "./chart/debug-types.js": "./chart/debug-types.ih7wveipk6.js",
-    "./chart/focus-chart.js": "./chart/focus-chart.ncy68fhpqk.js",
+    "./chart/focus-chart.js": "./chart/focus-chart.bh17ymad5e.js",
     "./chart/focus-data.js": "./chart/focus-data.ghqd4fx5wy.js",
     "./chart/focus-interop.js": "./chart/focus-interop.0fh519cakb.js",
     "./chart/focus-loader.js": "./chart/focus-loader.wuf16nbwkr.js",
@@ -36,49 +36,43 @@
     "./chart/focus-types.js": "./chart/focus-types.snkbmmy1c8.js",
     "./chart/local-focus.js": "./chart/local-focus.i1kizqsa1f.js",
     "./chart/tick-layout.js": "./chart/tick-layout.k9clcfhy0u.js",
-    "./lib/bootstrap/dist/js/bootstrap.bundle.js": "./lib/bootstrap/dist/js/bootstrap.bundle.c2gs0umjsq.js",
-    "./lib/bootstrap/dist/js/bootstrap.bundle.min.js": "./lib/bootstrap/dist/js/bootstrap.bundle.min.hd3gran6i8.js",
-    "./lib/bootstrap/dist/js/bootstrap.esm.min.js": "./lib/bootstrap/dist/js/bootstrap.esm.min.8vyfqsqgz1.js",
-    "./lib/bootstrap/dist/js/bootstrap.esm.js": "./lib/bootstrap/dist/js/bootstrap.esm.z6kamik3hy.js",
-    "./lib/bootstrap/dist/js/bootstrap.min.js": "./lib/bootstrap/dist/js/bootstrap.min.4d85u1mtcx.js",
-    "./lib/bootstrap/dist/js/bootstrap.js": "./lib/bootstrap/dist/js/bootstrap.ne8a8kgik2.js",
-    "./lib/chartjs/chart.umd.min.js": "./lib/chartjs/chart.umd.min.das71ax69g.js",
-    "./lib/chartjs/chartjs-adapter-date-fns.bundle.min.js": "./lib/chartjs/chartjs-adapter-date-fns.bundle.min.3fzizwo9jc.js",
-    "./lib/chartjs/chartjs-plugin-zoom.min.js": "./lib/chartjs/chartjs-plugin-zoom.min.uqvkc91v5r.js",
-    "./lib/chartjs/hammer.min.js": "./lib/chartjs/hammer.min.4uqs2me7ef.js",
-    "./main.mjs": "./main.rseh4a6rl1.mjs",
-    "./pages-navigation.mjs": "./pages-navigation.4nf4ou2den.mjs",
-    "./runtime-ready.mjs": "./runtime-ready.4j1bfepg70.mjs",
-    "./startup-metrics.mjs": "./startup-metrics.rv27bgk2pg.mjs"
+    "./lib/chartjs/chart.umd.min.js": "./lib/chartjs/chart.umd.min.gef3zaap5m.js",
+    "./lib/chartjs/chartjs-adapter-date-fns.bundle.min.js": "./lib/chartjs/chartjs-adapter-date-fns.bundle.min.2ejb0df8xn.js",
+    "./lib/chartjs/chartjs-plugin-zoom.min.js": "./lib/chartjs/chartjs-plugin-zoom.min.0jz977yt5g.js",
+    "./lib/chartjs/hammer.min.js": "./lib/chartjs/hammer.min.tzvmcv6hdj.js",
+    "./main.mjs": "./main.qwslz8zjzh.mjs",
+    "./pages-navigation.mjs": "./pages-navigation.nhnmb55wco.mjs",
+    "./runtime-ready.mjs": "./runtime-ready.1s3h5oscfv.mjs",
+    "./startup-metrics.mjs": "./startup-metrics.yssi5hdyxn.mjs"
   },
   "scopes": {},
   "integrity": {
-    "./_framework/dotnet.js": "sha256-WCja25el1jMuJ07UsVpIJjlnlNWTe17Uz8BmJCFG/sk=",
+    "./_framework/dotnet.js": "sha256-Ufn6QYTCKQP0O2Q3UtBKRCoGF6PKAbEuYZZ7tZ7SgHk=",
     "./_framework/dotnet.native.dmqvp1z5b6.js": "sha256-hWWb0lTcGHgQQpJfn4Zpr25Lcsgh97hwJiqPNghLh2o=",
     "./_framework/dotnet.native.js": "sha256-hWWb0lTcGHgQQpJfn4Zpr25Lcsgh97hwJiqPNghLh2o=",
+    "./_framework/dotnet.nqznaagx2c.js": "sha256-Ufn6QYTCKQP0O2Q3UtBKRCoGF6PKAbEuYZZ7tZ7SgHk=",
     "./_framework/dotnet.runtime.js": "sha256-5tgZ32yboNr9WYFuMZTPQXtI+RU53lBT8lkv+xku1k0=",
     "./_framework/dotnet.runtime.uvi6mn7e8c.js": "sha256-5tgZ32yboNr9WYFuMZTPQXtI+RU53lBT8lkv+xku1k0=",
-    "./_framework/dotnet.sn0ksz274l.js": "sha256-WCja25el1jMuJ07UsVpIJjlnlNWTe17Uz8BmJCFG/sk=",
-    "./chart/chart-factory.1au2cc3mz1.js": "sha256-Nw59nM2HDvPobxt2aOXE95UHfT6B3AoiZBldW9ki4AE=",
-    "./chart/chart-factory.js": "sha256-Nw59nM2HDvPobxt2aOXE95UHfT6B3AoiZBldW9ki4AE=",
+    "./chart/chart-factory.js": "sha256-fbQ9bA6gMyYRLTWYmhLtidIe5B7lMXCJ9NwtKaorUFc=",
+    "./chart/chart-factory.p5ro5k28vi.js": "sha256-fbQ9bA6gMyYRLTWYmhLtidIe5B7lMXCJ9NwtKaorUFc=",
     "./chart/chart-interop.ej6sfw4gy6.js": "sha256-5sBsPd0yjNiPnjxtX2Udb4Yj1NcerEknzevzxnPMdr4=",
     "./chart/chart-interop.js": "sha256-5sBsPd0yjNiPnjxtX2Udb4Yj1NcerEknzevzxnPMdr4=",
-    "./chart/constants.duso02o5fg.js": "sha256-+0/ZvHWTMxWWBVOCwkkAcqbiXOtDnKjQaCJf4AfOOaI=",
-    "./chart/constants.js": "sha256-+0/ZvHWTMxWWBVOCwkkAcqbiXOtDnKjQaCJf4AfOOaI=",
+    "./chart/constants.js": "sha256-umIn5syeqGW4mMt1DaK1Xj9GXEN80rwTVOIzWvGyaFg=",
+    "./chart/constants.yxsfhbiafi.js": "sha256-umIn5syeqGW4mMt1DaK1Xj9GXEN80rwTVOIzWvGyaFg=",
     "./chart/data-fetcher.js": "sha256-SLBrY4GTcvckFbBLgBxcm6D2i5ktPHR5J1pfaq24lBA=",
     "./chart/data-fetcher.wuf8yj6b1v.js": "sha256-SLBrY4GTcvckFbBLgBxcm6D2i5ktPHR5J1pfaq24lBA=",
     "./chart/dataset-builder.js": "sha256-zQWRF1mrmDPDCdwMoQSgG59Au+PnmMW6dDDuDBjeRFc=",
     "./chart/dataset-builder.ruewr7fqpv.js": "sha256-zQWRF1mrmDPDCdwMoQSgG59Au+PnmMW6dDDuDBjeRFc=",
-    "./chart/debug-data.js": "sha256-W4puEOke5iXVkkg8EF0QVIyLlfZqrnmRBa5h3B4v7nc=",
-    "./chart/debug-data.pbouvgmint.js": "sha256-W4puEOke5iXVkkg8EF0QVIyLlfZqrnmRBa5h3B4v7nc=",
-    "./chart/debug-interop.js": "sha256-kwMFSsIJNRgA4MvGAg1gtRqGqi9BKFAgGdugjNZDfko=",
-    "./chart/debug-interop.n31okt8p63.js": "sha256-kwMFSsIJNRgA4MvGAg1gtRqGqi9BKFAgGdugjNZDfko=",
-    "./chart/debug-loader.js": "sha256-dI0zbNMyIAeBCH1UKKjiKIme9B+p/zZsYeOTr+//cII=",
-    "./chart/debug-loader.kmu6quc5u1.js": "sha256-dI0zbNMyIAeBCH1UKKjiKIme9B+p/zZsYeOTr+//cII=",
+    "./chart/debug-data.js": "sha256-IH4oYm6gaCNr51Cpa/SshJIA19w4ptpb9q5Y3XAaxU8=",
+    "./chart/debug-data.kzehgis7tj.js": "sha256-IH4oYm6gaCNr51Cpa/SshJIA19w4ptpb9q5Y3XAaxU8=",
+    "./chart/debug-interop.js": "sha256-e94JeKtaktBr3TI0PHqWJrJ8KDB46EDOFsF3J3iF/5I=",
+    "./chart/debug-interop.ntxh1yrwbc.js": "sha256-e94JeKtaktBr3TI0PHqWJrJ8KDB46EDOFsF3J3iF/5I=",
+    "./chart/debug-loader.e6i87woack.js": "sha256-+gp+sJM01r//OjNArYkfyiFgrui8u0MPfVRBO8UqWUk=",
+    "./chart/debug-loader.js": "sha256-+gp+sJM01r//OjNArYkfyiFgrui8u0MPfVRBO8UqWUk=",
     "./chart/debug-types.ih7wveipk6.js": "sha256-5sQlAeNHvORnq81oHLWx8DWJOsSp3wgWxMbRhp9bgJ8=",
     "./chart/debug-types.js": "sha256-5sQlAeNHvORnq81oHLWx8DWJOsSp3wgWxMbRhp9bgJ8=",
-    "./chart/focus-chart.js": "sha256-Z+dfqK2r+M4gsNO7z+WWUb6DUNBFJCKc56Wq6ehonEI=",
-    "./chart/focus-chart.ncy68fhpqk.js": "sha256-Z+dfqK2r+M4gsNO7z+WWUb6DUNBFJCKc56Wq6ehonEI=",
+    "./chart/focus-chart.bh17ymad5e.js": "sha256-P12DB4KLAkI3syKPcATC4QLCVxQ6iy3CQ1oV1IOWD5A=",
+    "./chart/focus-chart.js": "sha256-P12DB4KLAkI3syKPcATC4QLCVxQ6iy3CQ1oV1IOWD5A=",
     "./chart/focus-data.ghqd4fx5wy.js": "sha256-rMjfRGJ+zu3saM0LUPZzrrFNuwQkGMvvF+iKFbPHEC4=",
     "./chart/focus-data.js": "sha256-rMjfRGJ+zu3saM0LUPZzrrFNuwQkGMvvF+iKFbPHEC4=",
     "./chart/focus-interop.0fh519cakb.js": "sha256-bIyQkSNE1NIVUSwPU/dVqReCE2AwVtUC11dJ122dsPM=",
@@ -93,34 +87,22 @@
     "./chart/local-focus.js": "sha256-Ct/LKVSfHOizX6bzm6ndaS2R/xkTjnrPQ6Yg05TMiJg=",
     "./chart/tick-layout.js": "sha256-WOkO9dJ8sJQ8gntN+coH7U8xZ/BKSbcuJ9gffaSmcH0=",
     "./chart/tick-layout.k9clcfhy0u.js": "sha256-WOkO9dJ8sJQ8gntN+coH7U8xZ/BKSbcuJ9gffaSmcH0=",
-    "./lib/bootstrap/dist/js/bootstrap.bundle.c2gs0umjsq.js": "sha256-VJjRA1MaZxAgC39Druy1Iw9M5lIMcrv0irI3gwEW4tE=",
-    "./lib/bootstrap/dist/js/bootstrap.bundle.js": "sha256-VJjRA1MaZxAgC39Druy1Iw9M5lIMcrv0irI3gwEW4tE=",
-    "./lib/bootstrap/dist/js/bootstrap.bundle.min.hd3gran6i8.js": "sha256-6zfk2L8R3wCgRbZzpkEi7UYC2bc6fYGIgFfNeqyOWnQ=",
-    "./lib/bootstrap/dist/js/bootstrap.bundle.min.js": "sha256-6zfk2L8R3wCgRbZzpkEi7UYC2bc6fYGIgFfNeqyOWnQ=",
-    "./lib/bootstrap/dist/js/bootstrap.esm.js": "sha256-u+JrJdVbIjxho/CG63MmQaZtCnizmViwAYz4vVsLUhk=",
-    "./lib/bootstrap/dist/js/bootstrap.esm.min.8vyfqsqgz1.js": "sha256-REjSeieVKd00nAKwd6dv7MMhuVKvKctPmLI4iDRs/cc=",
-    "./lib/bootstrap/dist/js/bootstrap.esm.min.js": "sha256-REjSeieVKd00nAKwd6dv7MMhuVKvKctPmLI4iDRs/cc=",
-    "./lib/bootstrap/dist/js/bootstrap.esm.z6kamik3hy.js": "sha256-u+JrJdVbIjxho/CG63MmQaZtCnizmViwAYz4vVsLUhk=",
-    "./lib/bootstrap/dist/js/bootstrap.js": "sha256-D6Hma+IGpHoAnTfpE09VZuxs6Xxr26PSbU1JWYW1u10=",
-    "./lib/bootstrap/dist/js/bootstrap.min.4d85u1mtcx.js": "sha256-aCTIqw9op0XQGYnNe1649V7fnihACD48OP3M8BP2xVM=",
-    "./lib/bootstrap/dist/js/bootstrap.min.js": "sha256-aCTIqw9op0XQGYnNe1649V7fnihACD48OP3M8BP2xVM=",
-    "./lib/bootstrap/dist/js/bootstrap.ne8a8kgik2.js": "sha256-D6Hma+IGpHoAnTfpE09VZuxs6Xxr26PSbU1JWYW1u10=",
-    "./lib/chartjs/chart.umd.min.das71ax69g.js": "sha256-9SOZg1WI6tp7wqn3ICmNXxL+pjwB1qWcNL7sicyqZw8=",
-    "./lib/chartjs/chart.umd.min.js": "sha256-9SOZg1WI6tp7wqn3ICmNXxL+pjwB1qWcNL7sicyqZw8=",
-    "./lib/chartjs/chartjs-adapter-date-fns.bundle.min.3fzizwo9jc.js": "sha256-MTkQot8m9/yFsE61yxXxr1aqfrI77PoPBllUUmm6KcE=",
-    "./lib/chartjs/chartjs-adapter-date-fns.bundle.min.js": "sha256-MTkQot8m9/yFsE61yxXxr1aqfrI77PoPBllUUmm6KcE=",
-    "./lib/chartjs/chartjs-plugin-zoom.min.js": "sha256-tv2LCZ11b3ZRARYonNt57j5KpHRbn81Mis4TTLVWVEA=",
-    "./lib/chartjs/chartjs-plugin-zoom.min.uqvkc91v5r.js": "sha256-tv2LCZ11b3ZRARYonNt57j5KpHRbn81Mis4TTLVWVEA=",
-    "./lib/chartjs/hammer.min.4uqs2me7ef.js": "sha256-3HDSH0r/gwYSX4FTdgIFq3LSz1bVN9d7MaK1xG8fSmw=",
-    "./lib/chartjs/hammer.min.js": "sha256-3HDSH0r/gwYSX4FTdgIFq3LSz1bVN9d7MaK1xG8fSmw=",
-    "./main.mjs": "sha256-1Y4e/btn373C8vJa1K+qYDgqKRkACo/We5rnbUtuRYk=",
-    "./main.rseh4a6rl1.mjs": "sha256-1Y4e/btn373C8vJa1K+qYDgqKRkACo/We5rnbUtuRYk=",
-    "./pages-navigation.4nf4ou2den.mjs": "sha256-0CcV7DiPvmaLAgwtymx7NlvttcpBKnwZHOS+Ustba9Q=",
-    "./pages-navigation.mjs": "sha256-0CcV7DiPvmaLAgwtymx7NlvttcpBKnwZHOS+Ustba9Q=",
-    "./runtime-ready.4j1bfepg70.mjs": "sha256-gCxfrexjfrqYyY/QMs8yuy9jdcGbgLGGedIit8CPp7E=",
-    "./runtime-ready.mjs": "sha256-gCxfrexjfrqYyY/QMs8yuy9jdcGbgLGGedIit8CPp7E=",
-    "./startup-metrics.mjs": "sha256-V/VLCuoXtG0qqu3kWZHmQ1czAy9nhUUSwwniUnksngE=",
-    "./startup-metrics.rv27bgk2pg.mjs": "sha256-V/VLCuoXtG0qqu3kWZHmQ1czAy9nhUUSwwniUnksngE="
+    "./lib/chartjs/chart.umd.min.gef3zaap5m.js": "sha256-SERKgtTty1vsDxll+qzd4Y2cF9swY9BCq62i9wXJ9Uo=",
+    "./lib/chartjs/chart.umd.min.js": "sha256-SERKgtTty1vsDxll+qzd4Y2cF9swY9BCq62i9wXJ9Uo=",
+    "./lib/chartjs/chartjs-adapter-date-fns.bundle.min.2ejb0df8xn.js": "sha256-6nqzDSbDjc8fLSa7Q+c6lFN7WPGQb1XhpUbdCTIbVhU=",
+    "./lib/chartjs/chartjs-adapter-date-fns.bundle.min.js": "sha256-6nqzDSbDjc8fLSa7Q+c6lFN7WPGQb1XhpUbdCTIbVhU=",
+    "./lib/chartjs/chartjs-plugin-zoom.min.0jz977yt5g.js": "sha256-5KCI5bq5O+buR8k57rnrqoDgs5FW1L39GvnIRL6BtsQ=",
+    "./lib/chartjs/chartjs-plugin-zoom.min.js": "sha256-5KCI5bq5O+buR8k57rnrqoDgs5FW1L39GvnIRL6BtsQ=",
+    "./lib/chartjs/hammer.min.js": "sha256-eVNjHw5UeU0jUqPPpZHAkU1z4U+QFBBY488WvueTm88=",
+    "./lib/chartjs/hammer.min.tzvmcv6hdj.js": "sha256-eVNjHw5UeU0jUqPPpZHAkU1z4U+QFBBY488WvueTm88=",
+    "./main.mjs": "sha256-mpi6SADMHA1amAQBoCPHlbu5OyJ7YtVAKb6WOA/VUEo=",
+    "./main.qwslz8zjzh.mjs": "sha256-mpi6SADMHA1amAQBoCPHlbu5OyJ7YtVAKb6WOA/VUEo=",
+    "./pages-navigation.mjs": "sha256-lXCB3S4V1WjDcRFLEjlIT23ys6tnmUAfxyu5RpWTELA=",
+    "./pages-navigation.nhnmb55wco.mjs": "sha256-lXCB3S4V1WjDcRFLEjlIT23ys6tnmUAfxyu5RpWTELA=",
+    "./runtime-ready.1s3h5oscfv.mjs": "sha256-YXJHCiDc4lJqJQfAUsGq/poOcV1E/QLQxt/GHs5jy5k=",
+    "./runtime-ready.mjs": "sha256-YXJHCiDc4lJqJQfAUsGq/poOcV1E/QLQxt/GHs5jy5k=",
+    "./startup-metrics.mjs": "sha256-rkTodJR8voGsY5dst2A2UG52kN5a6pX2pvZsuy2roiY=",
+    "./startup-metrics.yssi5hdyxn.mjs": "sha256-rkTodJR8voGsY5dst2A2UG52kN5a6pX2pvZsuy2roiY="
   }
 }</script>
 </head>
@@ -140,7 +122,7 @@
         <span class="dismiss">🗙</span>
     </div>
     <script src="_framework/blazor.webassembly.js" autostart="false"></script>
-    <script src="main.rseh4a6rl1.mjs" type="module"></script>
+    <script src="main.qwslz8zjzh.mjs" type="module"></script>
 </body>
 
 </html>

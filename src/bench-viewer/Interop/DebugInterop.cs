@@ -10,7 +10,7 @@ internal static partial class DebugInterop
     [JSImport("loadDebugReport", ModuleName)]
     internal static partial Task<string> Load(string id, string app, string range, bool force);
     [JSImport("renderDebugCharts", ModuleName)]
-    internal static partial void Render(string id, bool measurements, bool percentage);
+    internal static partial void Render(string id, bool averaged, bool bands, bool percentage, bool measurements);
     [JSImport("disposeDebugSession", ModuleName)]
     internal static partial void Dispose(string id);
     [JSImport("revealDebugMethodology", ModuleName)]

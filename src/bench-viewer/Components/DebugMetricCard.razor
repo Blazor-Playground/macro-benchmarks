@@ -87,7 +87,7 @@
             @if (Metric.Points.Any(p => (Measurements && (p.Mono > 0 || p.Coreclr > 0)) || (Percentage && p.Percent != null)))
             {
                 <div class="focus-plot"><canvas id="@($"focus-{Owner}-{Metric.Id}")" role="img"
-                    aria-label="@($"{Metric.Title}. Per-run medians and labelled historical Mono means in {Metric.Unit}; SDK observation order, not elapsed time.")"></canvas></div>
+                    aria-label="@($"{Metric.Title}. {(Averaged ? "Up-to-five-point means" : "Recorded values")}; historical Mono baselines stay fixed. SDK observation order, not elapsed time.")"></canvas></div>
             }
             else { <div class="focus-empty"><strong>No comparable history</strong><p>@Metric.Message</p></div> }
         </div>
@@ -99,6 +99,7 @@
     [Parameter] public string Owner { get; set; } = "";
     [Parameter] public bool Measurements { get; set; }
     [Parameter] public bool Percentage { get; set; }
+    [Parameter] public bool Averaged { get; set; }
     private bool GraphsEnabled => Measurements || Percentage;
     private static string AverageDescription(FocusWindow? window, bool percentage = false) => window == null
         ? "No complete non-smoke observations for a rolling average."

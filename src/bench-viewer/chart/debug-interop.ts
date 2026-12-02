@@ -2,7 +2,7 @@ import { FocusCharts } from './focus-chart.js';
 import { DebugLoader } from './debug-loader.js';
 import { buildDebugReport } from './debug-data.js';
 import type { DebugPublication, DebugReport } from './debug-types.js';
-import type { FocusRange } from './focus-types.js';
+import type { FocusGraphVisibility, FocusRange } from './focus-types.js';
 
 export class DebugSession {
     private controller: AbortController | null = null;
@@ -32,9 +32,9 @@ export class DebugSession {
             throw error;
         }
     }
-    render(owner: string, measurements: boolean, percentage: boolean): void {
+    render(owner: string, averaged: boolean, bands: boolean, visibility: FocusGraphVisibility): void {
         if (!this.report || this.disposed) return;
-        try { this.charts.render(owner, this.report, false, false, { measurements, percentage }); }
+        try { this.charts.render(owner, this.report, averaged, bands, visibility); }
         catch (error) { this.charts.dispose(); throw error; }
     }
     dispose(): void {
@@ -56,8 +56,8 @@ export function createDebugSession(base: string, local = false): string {
 export function loadDebugReport(id: string, app: string, range: FocusRange, force: boolean): Promise<string> {
     return session(id).load(app, range, force);
 }
-export function renderDebugCharts(id: string, measurements: boolean, percentage: boolean): void {
-    session(id).render(id, measurements, percentage);
+export function renderDebugCharts(id: string, averaged: boolean, bands: boolean, percentage: boolean, measurements: boolean): void {
+    session(id).render(id, averaged, bands, { percentage, measurements });
 }
 export function disposeDebugSession(id: string): void { sessions.get(id)?.dispose(); sessions.delete(id); }
 

@@ -21,6 +21,7 @@ export interface ComparisonObservation {
 export type ComparisonPoint = Omit<FocusPoint, 'observation'> & {
     observation: ComparisonObservation;
     monoBaselineNote?: string;
+    monoFixed?: boolean;
 };
 export function baselineSourceTooltip(
     point: Pick<ComparisonPoint, 'baselineSources' | 'coreclrBefore'>,
@@ -201,7 +202,8 @@ export function focusChartModel(metric: ComparisonMetric, averaged: boolean, sho
             : config.key === 'percent' ? metric.comparisonLabel ?? config.label : config.label,
         data: metric.points.map(point => {
             const raw = rawValue(point, config.key);
-            const value = averaged ? windowFor(point, config.key)?.mean ?? null : raw;
+            const value = averaged && !(config.key === 'mono' && point.monoFixed)
+                ? windowFor(point, config.key)?.mean ?? null : raw;
             return { x: point.position, y: value === null ? null : value / (config.key === 'percent' ? 1 : metric.divisor) };
         }),
         windows: metric.points.map(point => windowFor(point, config.key)),

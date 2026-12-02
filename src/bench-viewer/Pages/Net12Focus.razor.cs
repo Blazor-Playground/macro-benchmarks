@@ -219,9 +219,9 @@ public partial class Net12Focus
         renderCharts = report != null && error == null;
     }
 
-    private void ChangeBands(ChangeEventArgs args)
+    private void SetBands(bool value)
     {
-        showBands = args.Value is true;
+        showBands = value;
         renderCharts = report != null && error == null;
     }
 

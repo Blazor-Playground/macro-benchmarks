@@ -59,7 +59,11 @@ URL also works on direct navigation and reload.
 Published results come from `data/views/debug/`; local dev-loop results use
 `data/local-debug/`. Loaders do not fall back between these paths, and publish
 or historical tuned DevLoop data never fills missing cells. Malformed resources are errors.
-Graphs show per-batch medians or labelled historical Mono means; percentages default off.
+Graphs default to per-batch medians or labelled historical Mono means; percentages
+default off. **5-point average** and **Show min-max bands** use Focus's
+trailing-window renderer. Bands show observed extrema at 20% opacity, not
+confidence intervals. Historical Mono
+baselines stay fixed. These controls do not change card summaries.
 When Mono packs are missing, the baseline uses the latest .NET11 GA SDK/net11.0.
 After ten compatible runs for a release, Mono reuses the mean of the latest ten
 run medians. Each metric excludes values outside 1.5 IQR fences before averaging;

@@ -29,7 +29,9 @@
                 <legend>Graph settings</legend>
                 <label class="focus-curve-toggle"><input id="debug-measurements" type="checkbox" checked="@measurements" @onchange="ChangeMeasurements" />Actual measurements</label>
                 <label class="focus-curve-toggle"><input id="debug-percentage" type="checkbox" checked="@percentage" @onchange="ChangePercentage" />Percentage curve</label>
-                <p class="focus-setting-hint">Charts show per-run medians or labelled historical Mono means. Summaries stay visible with graphs off.</p>
+                <GraphSmoothingControls Averaged="@averaged" AveragedChanged="SetAverage"
+                    ShowBands="@showBands" ShowBandsChanged="SetBands" Disabled="@(!GraphsEnabled)" />
+                <p class="focus-setting-hint">Smoothing and observed min-max bands affect charts only. Historical Mono baselines stay fixed; summaries are unchanged.</p>
             </fieldset>
             <div class="focus-cohort">
                 <p class="focus-eyebrow">COMPARISON CONTEXT</p>
@@ -72,7 +74,7 @@
                         <div class="focus-metrics">
                             @foreach (var metric in report.Metrics.Where(metric => group.MetricIds.Contains(metric.Id)))
                             {
-                                <DebugMetricCard @key="metric.Id" Metric="@metric" Owner="@owner" Measurements="@measurements" Percentage="@percentage" />
+                                <DebugMetricCard @key="metric.Id" Metric="@metric" Owner="@owner" Measurements="@measurements" Percentage="@percentage" Averaged="@averaged" />
                             }
                         </div>
                     </section>

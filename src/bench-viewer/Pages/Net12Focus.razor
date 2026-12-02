@@ -69,11 +69,8 @@ else
                     disabled="@(configuration == null)" @onchange="ChangePercentage" />Percentage curve</label>
                 <label class="focus-curve-toggle"><input id="focus-measurements" type="checkbox" checked="@showMeasurements"
                     disabled="@(configuration == null)" @onchange="ChangeMeasurements" />Actual measurements</label>
-                <div class="focus-average-buttons">
-                    <button type="button" aria-pressed="@(averaged ? "true" : "false")" disabled="@(!GraphsEnabled)" @onclick="() => SetAverage(true)">5-point average</button>
-                    <button type="button" aria-pressed="@(!averaged ? "true" : "false")" disabled="@(!GraphsEnabled)" @onclick="() => SetAverage(false)">No average</button>
-                </div>
-                <label class="focus-band-toggle"><input type="checkbox" checked="@showBands" disabled="@(!averaged || !GraphsEnabled)" @onchange="ChangeBands" />Show min-max bands</label>
+                <GraphSmoothingControls Averaged="@averaged" AveragedChanged="SetAverage"
+                    ShowBands="@showBands" ShowBandsChanged="SetBands" Disabled="@(!GraphsEnabled)" />
                 <p class="focus-setting-hint">Actual measurements shows both runtime curves; smoothing still applies. Bands: observed min-max, 20% fill. Summaries unchanged.</p>
             </fieldset>
             <div class="focus-cohort">

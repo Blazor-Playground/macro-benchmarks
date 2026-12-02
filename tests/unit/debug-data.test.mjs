@@ -4,7 +4,7 @@ import { debugBatch, debugResources, mono11DebugBatch, monoGaDebugBatch, reusedM
 import { parseDebugIndex, parseDebugPayload, DebugLoader } from '../../src/bench-viewer/wwwroot/chart/debug-loader.js';
 import { buildDebugReport } from '../../src/bench-viewer/wwwroot/chart/debug-data.js';
 import { DebugSession } from '../../src/bench-viewer/wwwroot/chart/debug-interop.js';
-import { focusPointDetail } from '../../src/bench-viewer/wwwroot/chart/focus-chart.js';
+import { focusChartModel, focusPointDetail } from '../../src/bench-viewer/wwwroot/chart/focus-chart.js';
 
 const now = new Date('2026-09-30T12:00:00Z');
 function publication(batches = [debugBatch()]) {
@@ -45,6 +45,9 @@ test('reused Mono is a ten-run mean with metric-specific outliers and no invente
     assert.deepEqual(metric.mono.excludedBatchIds, [sources.at(-1).id]);
     assert.equal(metric.reusedMono, true);
     assert.equal(metric.latest.monoWindow, null);
+    const averaged = focusChartModel(metric, true, true);
+    assert.equal(averaged.series.find(series => series.key === 'mono').data.at(-1).y, 1.004);
+    assert.equal(averaged.series.find(series => series.key === 'mono').windows.at(-1), null);
     assert.equal(metric.latest.coreclrWindow.count, 5);
     assert.match(metric.comparisonNote, /Historical Mono mean: 9\/10 prior runs retained/);
     assert.match(metric.latest.monoBaselineNote, /Not a same-runner pair/);
@@ -386,7 +389,16 @@ test('5 avg uses up to five consecutive batch medians, separately from latest va
     assert.equal(first.latest.coreclrWindow.count, 5);
     assert.equal(first.latest.coreclrWindow.firstDay, '2026-09-25');
     assert.equal(first.latest.coreclrWindow.lastDay, '2026-09-29');
-    assert.ok(first.points.every(point => point.coreclrWindow === null));
+    assert.deepEqual(first.points.map(point => point.coreclr), [1250, 2500, 3750, 5000, 6250, 7500]);
+    assert.deepEqual(first.points.map(point => point.coreclrWindow.mean), [1250, 1875, 2500, 3125, 3750, 5000]);
+    const raw = focusChartModel(first, false, true), averaged = focusChartModel(first, true, true);
+    assert.equal(raw.series.find(series => series.key === 'coreclr').data.at(-1).y, 7.5);
+    assert.equal(averaged.series.find(series => series.key === 'coreclr').data.at(-1).y, 5);
+    assert.equal(averaged.bands, true);
+    assert.equal(raw.bands, false);
+    assert.equal(focusChartModel(first, true, false).bands, false);
+    assert.equal(averaged.series[0].windows.at(-1).min, 2500);
+    assert.equal(averaged.series[0].windows.at(-1).max, 7500);
     const short = buildDebugReport(publication(batches.slice(0, 2)), 'havit-bootstrap', '14d', now).metrics[0];
     assert.equal(short.latest.coreclrWindow.count, 2);
     assert.equal(short.latest.coreclrWindow.mean, 1875);
@@ -412,7 +424,13 @@ test('5 avg resets at failed, partial and smoke observations without hiding vali
                 attempt.status = metric.status; attempt.reason = metric.reason; attempt.valueMs = null;
             }
         }
-        const latest = buildDebugReport(publication(batches), gap.app, '14d', now).metrics[0].latest;
+        const report = buildDebugReport(publication(batches), gap.app, '14d', now).metrics[0];
+        const latest = report.latest;
+        assert.equal(report.points[4].coreclrWindow, null, mode);
+        assert.equal(report.points[4].percentWindow, null, mode);
+        const averaged = focusChartModel(report, true, true, { measurements: true, percentage: true });
+        assert.equal(averaged.series.find(series => series.key === 'coreclr').data[4].y, null, mode);
+        assert.equal(averaged.series.find(series => series.key === 'percent').data[4].y, null, mode);
         assert.equal(latest.coreclrWindow.count, 1, mode);
         assert.equal(latest.percentWindow.count, 1, mode);
         assert.equal(latest.monoWindow.count, mode === 'smoke' ? 1 : 5, mode);
@@ -448,6 +466,12 @@ test('5 avg keeps its pre-crop lookback but never creates a summary outside the 
     assert.equal(narrow.points.length, 4);
     assert.equal(wide.points.length, 6);
     assert.deepEqual(narrow.latest.coreclrWindow, wide.latest.coreclrWindow);
+    for (const point of narrow.points) {
+        const other = wide.points.find(candidate => candidate.observation.sourceId === point.observation.sourceId);
+        assert.deepEqual(point.coreclrWindow, other.coreclrWindow);
+        assert.deepEqual(point.monoWindow, other.monoWindow);
+        assert.deepEqual(point.percentWindow, other.percentWindow);
+    }
     assert.equal(narrow.latest.coreclrWindow.count, 5);
     const empty = buildDebugReport(pub, 'havit-bootstrap', '14d', new Date('2027-01-01')).metrics[0];
     assert.equal(empty.latest, null);
@@ -476,4 +500,25 @@ test('Debug ownership ignores late responses and disposes charts on navigation',
     session.dispose(); resolve(publication());
     assert.equal(JSON.parse(await pending).status, 'cancelled');
     assert.ok(destroyed >= 2);
+});
+
+test('Debug graph settings reuse Focus rendering without reloading data or changing summaries', async () => {
+    let loads = 0;
+    const calls = [];
+    const session = new DebugSession({ root: new URL('https://example.test/data/views/debug/'),
+        load: async () => { loads++; return publication(); } }, {
+        render(...args) { calls.push(args); }, dispose() {},
+    }, () => now);
+    const report = JSON.parse(await session.load('havit-bootstrap', '14d', false)).report;
+    const visibility = { measurements: true, percentage: true };
+    session.render('debug-graphs', false, true, visibility);
+    session.render('debug-graphs', true, true, visibility);
+    session.render('debug-graphs', true, false, visibility);
+    assert.deepEqual(calls.map(args => args.slice(2)), [
+        [false, true, visibility], [true, true, visibility], [true, false, visibility],
+    ]);
+    assert.equal(loads, 1);
+    assert.deepEqual(calls[0][1].metrics, report.metrics);
+    assert(calls.every(args => args[1] === calls[0][1]));
+    session.dispose();
 });

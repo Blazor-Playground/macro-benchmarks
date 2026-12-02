@@ -26,10 +26,12 @@ public partial class Net12Debug
     ];
     private string owner = "", app = "havit-bootstrap", range = "14d";
     private bool loading = true, measurements = true, percentage, renderCharts, disposed, sessionLocal;
+    private bool averaged, showBands = true;
     private bool methodologyRequested;
     private long generation;
     private string? error;
     private DebugReport? report;
+    private bool GraphsEnabled => measurements || percentage;
 
     protected override void OnInitialized()
     {
@@ -66,7 +68,7 @@ public partial class Net12Debug
         if (renderCharts && !loading && error == null && report != null)
         {
             renderCharts = false;
-            try { DebugInterop.Render(owner, measurements, percentage); }
+            try { DebugInterop.Render(owner, averaged, showBands, percentage, measurements); }
             catch (JSException exception) { ShowError(exception); StateHasChanged(); }
         }
         if (methodologyRequested)
@@ -118,6 +120,8 @@ public partial class Net12Debug
     private async Task ChangeRange(string value) { range = value; await Load(false); }
     private void ChangeMeasurements(ChangeEventArgs args) { measurements = args.Value is true; renderCharts = report != null; }
     private void ChangePercentage(ChangeEventArgs args) { percentage = args.Value is true; renderCharts = report != null; }
+    private void SetAverage(bool value) { averaged = value; renderCharts = report != null; }
+    private void SetBands(bool value) { showBands = value; renderCharts = report != null; }
     private Task Refresh() => Load(true);
     public void Dispose()
     {

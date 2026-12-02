@@ -1,0 +1,19 @@
+<div class="focus-average-buttons" role="group" aria-label="Graph averaging">
+    <button type="button" aria-pressed="@(Averaged ? "true" : "false")" disabled="@Disabled"
+        @onclick="() => AveragedChanged.InvokeAsync(true)">5-point average</button>
+    <button type="button" aria-pressed="@(!Averaged ? "true" : "false")" disabled="@Disabled"
+        @onclick="() => AveragedChanged.InvokeAsync(false)">No average</button>
+</div>
+<label class="focus-band-toggle">
+    <input type="checkbox" checked="@ShowBands" disabled="@(Disabled || !Averaged)" @onchange="ChangeBands" />Show min-max bands
+</label>
+
+@code {
+    [Parameter] public bool Averaged { get; set; }
+    [Parameter] public EventCallback<bool> AveragedChanged { get; set; }
+    [Parameter] public bool ShowBands { get; set; }
+    [Parameter] public EventCallback<bool> ShowBandsChanged { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+
+    private Task ChangeBands(ChangeEventArgs args) => ShowBandsChanged.InvokeAsync(args.Value is true);
+}

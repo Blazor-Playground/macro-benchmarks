@@ -75,9 +75,17 @@ export function buildDebugReport(publication: DebugPublication, app: string, ran
                 },
                 mono: mono?.valueMs ?? null, coreclr: coreclr?.valueMs ?? null, percent,
                 issue: match || batch.monoBaseline ? note : 'No complete same-batch paired measurement',
-                ...(batch.monoBaseline ? { monoBaselineNote: note! } : {}),
+                ...(batch.monoBaseline ? { monoBaselineNote: note!, monoFixed: true } : {}),
                 monoWindow: null, coreclrWindow: null, percentWindow: null,
             };
+        });
+        const monoWindows = measurementWindows(allBatches, 'mono', definition.key);
+        const coreclrWindows = measurementWindows(allBatches, 'coreclr', definition.key);
+        const percentWindows = comparisonWindows(allBatches, allPoints.map(point => point.percent));
+        allPoints.forEach((point, index) => {
+            point.monoWindow = monoWindows[index] ?? null;
+            point.coreclrWindow = coreclrWindows[index] ?? null;
+            point.percentWindow = percentWindows[index] ?? null;
         });
         const points = allPoints.filter(point => point.observation.day >= bounds.startDay && point.observation.day <= bounds.endDay);
         points.forEach((point, position) => { point.position = position; });
@@ -85,13 +93,7 @@ export function buildDebugReport(publication: DebugPublication, app: string, ran
         const displayIndex = pairIndex >= 0 ? pairIndex : batches.length - 1;
         const batch = batches[displayIndex];
         const fullIndex = batch ? allBatches.indexOf(batch) : -1;
-        // Keep the same pre-crop lookback as Focus without changing the raw chart series.
-        const latest = points[displayIndex] ? {
-            ...points[displayIndex],
-            monoWindow: measurementWindows(allBatches, 'mono', definition.key)[fullIndex] ?? null,
-            coreclrWindow: measurementWindows(allBatches, 'coreclr', definition.key)[fullIndex] ?? null,
-            percentWindow: comparisonWindows(allBatches, allPoints.map(point => point.percent))[fullIndex] ?? null,
-        } : null;
+        const latest = points[displayIndex] ?? null;
         const mono = batch?.runtimes.mono.measurements[definition.key], coreclr = batch?.runtimes.coreclr.measurements[definition.key];
         const anyData = points.some(p => isPositive(p.mono) || isPositive(p.coreclr));
         return {

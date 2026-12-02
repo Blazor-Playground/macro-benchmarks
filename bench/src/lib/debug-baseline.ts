@@ -52,10 +52,12 @@ export function isMonoBaselineSource(batch: DebugBatch): boolean {
 }
 
 export function monoBaselineCohort(batch: DebugBatch): string {
-    const properties = Object.fromEntries(Object.entries(batch.runtimes.mono.properties)
+    const mono = batch.runtimes.mono, sdk = mono.sdk;
+    const properties = Object.fromEntries(Object.entries(mono.properties)
         .filter(([key]) => !['RunCommand', 'RunArguments', 'RuntimePackDir'].includes(key))
         .sort(([a], [b]) => a.localeCompare(b)));
     return JSON.stringify([
+        batch.app, batch.source.appDigest, sdk?.version, sdk?.runtimePackVersion, sdk?.runtimeHash, sdk?.sdkHash, batch.environment.arch,
         properties, batch.environment.policy, batch.environment.headless, batch.environment.browserChannel,
     ]);
 }
@@ -77,9 +79,14 @@ export function selectMonoBaseline(batches: readonly DebugBatch[], app: string, 
 
 export function createMonoBaseline(sources: readonly DebugBatch[], generation: string): DebugMonoBaselineRuntime {
     if (sources.length !== 10) throw new Error('A Mono baseline requires ten actual source runs');
+    const cohort = monoBaselineCohort(sources[0]);
+    if (new Set(sources.map(source => source.id)).size !== sources.length
+        || sources.some(source => !isMonoBaselineSource(source) || monoBaselineCohort(source) !== cohort)) {
+        throw new Error('A Mono baseline requires distinct, compatible current-policy source runs');
+    }
     const mono = sources[0].runtimes.mono;
     const baseline: DebugMonoBaselineRuntime['baseline'] = {
-        generation, outlierFilter: 'tukey-1.5-iqr', appDigest: sources[0].source.appDigest,
+        generation, outlierFilter: 'tukey-1.5-iqr', appDigest: sources[0].source.appDigest, methodology: DEBUG_METHOD,
         runs: sources.map(source => ({
             id: source.id, measuredAt: source.measuredAt,
             environment: { os: source.environment.os, arch: source.environment.arch },

@@ -1,4 +1,5 @@
-import type { DebugBatch, DebugIndex, DebugMeasurement, DebugMonoBaseline, DebugPublication, DebugSdk } from './debug-types.js';
+import { DEBUG_METHOD, LEGACY_DEBUG_METHOD, type DebugBatch, type DebugIndex, type DebugMeasurement, type DebugMonoBaseline,
+    type DebugPublication, type DebugSdk } from './debug-types.js';
 
 function record(value: unknown): Record<string, unknown> {
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid Debug publication: expected object');
@@ -164,13 +165,14 @@ export function parseDebugPayload(value: unknown, index: DebugIndex, app: string
         }
         if (b.kind !== 'debug-dev-loop' || b.schemaVersion !== 1 || b.app !== app
             || (b.preset !== 'dev-loop' && b.preset !== 'debug') || b.configuration !== 'Debug'
-            || b.methodology !== 'debug-sdk-defaults-v1') throw new Error('Not a supported clean-Debug cohort');
+            || (b.methodology !== DEBUG_METHOD && b.methodology !== LEGACY_DEBUG_METHOD)) throw new Error('Not a supported clean-Debug cohort');
         let monoBaseline: DebugMonoBaseline | undefined;
         if (b.monoBaseline !== undefined) {
             const baseline = record(b.monoBaseline);
             const generation = text(baseline.generation);
             if (!b.monoFallback || baseline.outlierFilter !== 'tukey-1.5-iqr' || !/^[a-f0-9]{64}$/.test(generation)
                 || !Array.isArray(baseline.runs) || baseline.runs.length !== 10
+                || baseline.methodology !== (b.methodology === DEBUG_METHOD ? DEBUG_METHOD : undefined)
                 || baseline.appDigest !== source.appDigest || comparisonScope !== 'historical-baseline') {
                 throw new Error('Invalid reused Mono baseline');
             }
@@ -190,7 +192,8 @@ export function parseDebugPayload(value: unknown, index: DebugIndex, app: string
             if (runs.some(run => run.id === id) || new Set(runs.map(run => run.id)).size !== runs.length) {
                 throw new Error('Invalid Mono baseline source IDs');
             }
-            monoBaseline = { generation, outlierFilter: 'tukey-1.5-iqr', appDigest: text(baseline.appDigest), runs };
+            monoBaseline = { generation, outlierFilter: 'tukey-1.5-iqr', appDigest: text(baseline.appDigest), runs,
+                ...(b.methodology === DEBUG_METHOD ? { methodology: DEBUG_METHOD } : {}) };
         } else if (comparisonScope === 'historical-baseline') throw new Error('Missing historical Mono baseline');
         const runtime = (name: string) => {
             const r = record(runtimes[name]), rawProps = record(r.properties);

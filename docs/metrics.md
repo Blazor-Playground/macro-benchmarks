@@ -32,6 +32,18 @@ managed debugger is attached. First render means the real initial route and
 the probe's DOM commit plus two animation-frame callbacks, **not LCP or physical
 display presentation**. Host and browser clocks are never subtracted.
 
+Compiler policy v2 starts each trial with a cold private Roslyn pipe and leaves
+SDK-default shared compilation enabled. It deliberately overrides MSBuild
+server and node reuse, including on SDK 12 where the CLI enables its server by
+default. Each command starts with fresh MSBuild state, so this is not a timing
+of an unmodified SDK 12 dev loop with a warm MSBuild server.
+The first launch starts with clean project outputs and no compiler on that pipe.
+Edited build timings require the same compiler PID/birth as the initial build,
+and another completed server compilation. Trial evidence records the pipe,
+identities and completion counts. The trial's compiler stops after its clients;
+other build servers stay untouched. Each SDK command has a private process group
+so cleanup can find adopted children without signalling the whole group.
+
 Hot reload waits for watch's `Waiting for changes` readiness before editing;
 watch startup is untimed. A method-body edit must advance the applied-delta
 generation, change rendered output, preserve component state and retain
@@ -52,7 +64,10 @@ Reused .NET11 GA Mono results are historical means of ten run medians after
 per-metric 1.5 IQR filtering. Raw trials are unchanged;
 see [baseline rules](dashboard.md#net12-dev-loop).
 
-Raw `debug-dev-loop` records retain methodology `debug-sdk-defaults-v1`,
+Raw `debug-dev-loop` records use the methodology
+`debug-sdk-defaults-v2` for this isolated compiler policy, not to imply all
+build-server settings are defaults. Legacy `debug-sdk-defaults-v1` records remain readable but
+cannot seed v2 baselines or share their rolling averages. Raw records include
 SDK/source/browser/runner provenance, the runtime-pack commit timestamp when
 available, evaluated settings, phase offsets and per-attempt evidence. Missing
 hashes and dates stay unknown. Local pairs record

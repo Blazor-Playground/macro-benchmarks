@@ -1,6 +1,9 @@
 import type { ComparisonMetric, ComparisonPoint } from './focus-chart.js';
 import type { FocusComparison, FocusRange, FocusWindow } from './focus-types.js';
 
+export const LEGACY_DEBUG_METHOD = 'debug-sdk-defaults-v1';
+export const DEBUG_METHOD = 'debug-sdk-defaults-v2';
+
 export interface DebugMeasurement {
     status: string;
     reason: string;
@@ -52,6 +55,7 @@ export interface DebugMonoBaseline {
     generation: string;
     outlierFilter: 'tukey-1.5-iqr';
     appDigest: string;
+    methodology?: typeof DEBUG_METHOD;
     runs: {
         id: string;
         measuredAt: string;

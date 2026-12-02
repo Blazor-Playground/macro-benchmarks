@@ -3,7 +3,7 @@ import test from 'node:test';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { debugBatch, mono11DebugBatch } from '../../tests/helpers/debug-fixture.mjs';
+import { debugBatch, mono11DebugBatch, withPrivateDebugCompiler } from '../../tests/helpers/debug-fixture.mjs';
 import { validateDebugBatch, type DebugBatch } from '../src/lib/debug-results.js';
 import { writeDebugViews } from '../src/lib/debug-views.js';
 
@@ -33,6 +33,23 @@ test('failed hot reload cannot masquerade as an applied in-place update', () => 
     const attempt = batch.runtimes.mono.measurements['debug-hot-reload-edit-to-render'].attempts[0];
     attempt.navigations = 1;
     assert.throws(() => validateDebugBatch(batch), /Invalid/);
+});
+
+test('corrected incremental samples require cold launch, the same active compiler, and cleanup', () => {
+    const batch: DebugBatch = withPrivateDebugCompiler(debugBatch());
+    validateDebugBatch(batch);
+    for (const change of [
+        (b: DebugBatch) => { delete b.runtimes.mono.measurements['debug-first-run-to-first-render'].attempts[0].compiler; },
+        (b: DebugBatch) => { b.runtimes.mono.measurements['debug-first-run-to-first-render'].attempts[0].properties!.UseSharedCompilation = 'false'; },
+        (b: DebugBatch) => { b.runtimes.mono.measurements['debug-incremental-build'].attempts[0].compiler!.beforeLaunch!.completed = 1; },
+        (b: DebugBatch) => { b.runtimes.mono.measurements['debug-rebuild-edit-to-render'].attempts[0].compiler!.afterEdit!.server!.birth = 'reused PID'; },
+        (b: DebugBatch) => { b.runtimes.mono.measurements['debug-incremental-run-to-first-render'].attempts[0].compiler!.afterEdit!.completed = 1; },
+        (b: DebugBatch) => { b.runtimes.mono.measurements['debug-first-run-to-first-render'].attempts[0].compiler!.stopped = false; },
+    ]) {
+        const invalid = structuredClone(batch);
+        change(invalid);
+        assert.throws(() => validateDebugBatch(invalid), /Invalid/);
+    }
 });
 
 test('raw validation accepts current DevLoop and earlier clean-Debug identity without accepting tuned records', () => {

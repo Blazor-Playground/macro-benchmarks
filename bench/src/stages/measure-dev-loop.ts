@@ -14,13 +14,13 @@ import { installedDebugSdk } from '../lib/debug-sdk.js';
 import { hashDebugSource as hashTree, isStagedBrowserAsset, SHARED_SOURCE_FILES } from '../lib/debug-source.js';
 import { measurementEnvironment } from '../lib/environment.js';
 import { runHavitWalkthrough } from '../lib/havit-walkthrough.js';
-import { DebugProcess, DebugProcessError } from '../lib/debug-process.js';
+import { DebugProcess, DebugProcessError, prepareDebugCompiler } from '../lib/debug-process.js';
 import { DEBUG_BROWSER_SIGNAL_OPTIONS, installDebugCancellation, waitForDebugOperation } from '../lib/debug-cancellation.js';
 import { DebugProbe, type ObservedRender } from '../lib/debug-probe.js';
 import {
-    DEBUG_APPS, DEBUG_METHOD, DEBUG_SCENARIOS, emptyDebugMeasurements, digest, hotReloadFailure,
-    scenarioKeys, summarizeDebug, validateDebugBatch,
-    type DebugAttempt, type DebugBatch, type DebugOutcome, type DebugRuntime, type DebugScenario,
+    DEBUG_APPS, DEBUG_METHOD, DEBUG_SCENARIOS, allowsSharedCompilation, compilerReused, emptyDebugMeasurements, digest, hotReloadFailure,
+    sameDebugProcess, scenarioKeys, summarizeDebug, validateDebugBatch,
+    type DebugAttempt, type DebugBatch, type DebugCompilerEvidence, type DebugOutcome, type DebugRuntime, type DebugScenario,
 } from '../lib/debug-results.js';
 
 const PROJECTS: Record<string, string> = {
@@ -37,8 +37,9 @@ const PROPERTY_NAMES = [
     'WasmFingerprintAssets', 'BlazorFingerprintBlazorJs', 'WasmEnableHotReload', 'WasmEmitSymbolMap', 'EnableAggressiveTrimming',
     'DisableParallelEmccCompile', 'DisableParallelAot', 'AssemblyName', 'BlazorWebAssemblyLoadAllGlobalizationData',
     'NoDefaultLaunchSettingsFile', 'StaticWebAssetProjectMode', 'RuntimePackDir', 'WasmR2RPackVersion', 'Crossgen2InBuildDir',
+    'SharedCompilationId', 'UseSharedCompilation',
 ];
-const POLICY = 'prepared-dependencies;clean-first-build;edited-incremental;warm-stable-origin;service-workers-blocked;desktop;debugger-detached;sdk-default-build-servers';
+const POLICY = 'prepared-dependencies;clean-first-build;edited-incremental;warm-stable-origin;service-workers-blocked;desktop;debugger-detached;trial-private-roslyn;msbuild-reuse-off';
 
 export function debugBuildArgs(runtime: DebugRuntime): string[] {
     return msbuildArgs(buildSettings(Preset.DevLoop, parseRuntime(runtime)));
@@ -106,7 +107,14 @@ interface TrialOptions {
     signal: AbortSignal;
 }
 
-async function runTrial(options: TrialOptions): Promise<{ attempt: DebugAttempt; buildMs: number | null; properties: Record<string, string> }> {
+interface TrialResult {
+    attempt: DebugAttempt;
+    buildMs: number | null;
+    properties: Record<string, string>;
+    cleanupFailed?: boolean;
+}
+
+async function runTrial(options: TrialOptions): Promise<TrialResult> {
     const { ctx, app, runtime, scenario, trial, root, sdk, dotnet, browser, signal } = options;
     const attempt: DebugAttempt = {
         trial, status: 'not-run', reason: '', startedAt: new Date().toISOString(), valueMs: null,
@@ -114,7 +122,7 @@ async function runTrial(options: TrialOptions): Promise<{ attempt: DebugAttempt;
     };
     let properties: Record<string, string> = {};
     let buildMs: number | null = null;
-    const running: { host: DebugProcess | null } = { host: null };
+    const active: { command: DebugProcess | null } = { command: null };
     let context: BrowserContext | null = null;
     let phase = 'restore';
     let logs = '';
@@ -125,7 +133,8 @@ async function runTrial(options: TrialOptions): Promise<{ attempt: DebugAttempt;
     attempt.sourceBefore = digest(source);
     const port = await availablePort();
     const url = `http://127.0.0.1:${port}/`;
-    const env = {
+    let compiler: Awaited<ReturnType<typeof prepareDebugCompiler>> | undefined;
+    const env: NodeJS.ProcessEnv = {
         ...process.env, DOTNET_ROOT: dirname(dotnet), PATH: `${dirname(dotnet)}:${process.env.PATH}`,
         DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1', DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1',
         DOTNET_CLI_UI_LANGUAGE: 'en-US',
@@ -135,22 +144,29 @@ async function runTrial(options: TrialOptions): Promise<{ attempt: DebugAttempt;
     const args = debugBuildArgs(runtime);
     const start = (commandArgs: string[]) => {
         signal.throwIfAborted();
+        if (active.command) throw new Error('Previous Debug command has not stopped');
         attempt.commands.push([dotnet, ...commandArgs]);
-        return new DebugProcess(dotnet, commandArgs, root, env);
+        return active.command = new DebugProcess(dotnet, commandArgs, root, env);
+    };
+    const stop = async () => {
+        const proc = active.command;
+        if (!proc) return;
+        await proc.close();
+        logs += proc.output;
+        active.command = null;
     };
     const short = async (commandArgs: string[]) => {
         const proc = start(commandArgs);
         try {
             const output = await proc.wait(ctx.timeout, signal);
             return { output, duration: proc.ended - proc.started };
-        } finally { logs += proc.output; await proc.close(); }
+        } finally { await stop(); }
     };
     const launch = (watch: boolean, noBuild = false) => {
         phase = 'launch';
-        running.host = start(watch
+        return start(watch
             ? ['watch', '--non-interactive', '--verbose', '--project', project]
             : ['run', '--project', project, '--no-launch-profile', ...args, ...(noBuild ? ['--no-build'] : [])]);
-        return running.host;
     };
     const navigate = async (page: Page, probe: DebugProbe, proc: DebugProcess, expected: string): Promise<ObservedRender> => {
         const deadline = performance.now() + ctx.timeout;
@@ -181,12 +197,20 @@ async function runTrial(options: TrialOptions): Promise<{ attempt: DebugAttempt;
         }
         return rendered;
     };
+    const cleanupFailures: string[] = [];
     try {
+        compiler = await prepareDebugCompiler(root);
+        Object.assign(env, compiler.env);
+        const evidence: DebugCompilerEvidence = attempt.compiler = { pipe: compiler.pipe };
         await short(['restore', project, ...args]);
         const evaluated = await short(['msbuild', project, ...args, `-getProperty:${PROPERTY_NAMES.join(',')}`]);
         const parsed: { Properties: Record<string, string> } = JSON.parse(evaluated.output);
-        properties = parsed.Properties;
+        const { SharedCompilationId, ...stableProperties } = parsed.Properties;
+        properties = stableProperties;
         attempt.properties = properties;
+        if (SharedCompilationId !== compiler.pipe || !allowsSharedCompilation(properties.UseSharedCompilation)) {
+            throw new Error('SDK did not select the private shared compiler for this trial');
+        }
         if (properties.RuntimePackDir || properties.WasmR2RPackVersion || properties.Crossgen2InBuildDir) {
             throw new Error('Custom runtime/SDK pack overrides are not clean Debug');
         }
@@ -209,10 +233,16 @@ async function runTrial(options: TrialOptions): Promise<{ attempt: DebugAttempt;
         const probe = new DebugProbe();
         await waitForDebugOperation(signal, () => probe.install(page, app));
         page.on('pageerror', error => { logs += `\n[page] ${error.message}`; });
+        evidence.beforeLaunch = await compiler.sample();
+        if (evidence.beforeLaunch.server) throw new Error('Trial compiler was not cold before launch');
         attempt.phases.preparation = performance.now() - preparationStarted;
 
         const proc = launch(scenario === 'hot-reload');
         const initial = await navigate(page, probe, proc, 'before-0001');
+        evidence.afterLaunch = await compiler.sample();
+        if (scenario !== 'hot-reload' && (!evidence.afterLaunch.server || !evidence.afterLaunch.completed)) {
+            throw new Error('Initial build did not complete compilation on the private Roslyn server');
+        }
         if (payload.response) {
             const response = payload.response;
             properties.RuntimePayloadDigest = digest(await waitForDebugOperation(signal, () => response.body()));
@@ -227,12 +257,10 @@ async function runTrial(options: TrialOptions): Promise<{ attempt: DebugAttempt;
             attempt.valueMs = await waitForDebugOperation(signal,
                 () => runHavitWalkthrough({ page, url, timeout: ctx.timeout, verbose: ctx.verbose }));
             attempt.after = initial.evidence;
+        } else if (scenario === 'hot-reload' && !initial.evidence.metadataUpdates) {
+            attempt.status = 'unsupported-runtime';
+            attempt.reason = `${runtime} MetadataUpdater.IsSupported=false in SDK ${sdk}. CoreCLR WASM enablement: https://github.com/dotnet/runtime/issues/134337`;
         } else {
-            if (scenario === 'hot-reload' && !initial.evidence.metadataUpdates) {
-                attempt.status = 'unsupported-runtime';
-                attempt.reason = `${runtime} MetadataUpdater.IsSupported=false in SDK ${sdk}. CoreCLR WASM enablement: https://github.com/dotnet/runtime/issues/134337`;
-                return { attempt, buildMs, properties };
-            }
             if (scenario === 'hot-reload') {
                 // Watch builds its Roslyn workspace after the browser connects. An earlier edit
                 // can become its baseline instead of an update, even though the app has rendered.
@@ -250,8 +278,9 @@ async function runTrial(options: TrialOptions): Promise<{ attempt: DebugAttempt;
             attempt.phases.baseline = settled.at - proc.started;
             const beforeNavigation = probe.navigations;
             const beforeReset = probe.contextResets;
-            attempt.hostPidsBefore = await proc.hostPids();
-            if (scenario === 'incremental-run') { await proc.close(); running.host = null; }
+            const hostsBefore = await proc.hosts();
+            attempt.hostPidsBefore = hostsBefore.map(host => host.pid);
+            if (scenario === 'incremental-run') await stop();
             const edited = source.replace('"before-0001"', '"after--0001"');
             if (edited === source) throw new Error('Controlled edit did not change its source');
             const pendingEdit = `${sourceFile}.pending`;
@@ -269,21 +298,23 @@ async function runTrial(options: TrialOptions): Promise<{ attempt: DebugAttempt;
                 proc.check();
                 attempt.navigations = probe.navigations - beforeNavigation;
                 attempt.contextResets = probe.contextResets - beforeReset;
-                attempt.hostPidsAfter = await proc.hostPids();
+                const hostsAfter = await proc.hosts();
+                attempt.hostPidsAfter = hostsAfter.map(host => host.pid);
                 const failure = hotReloadFailure(settled.evidence, after.evidence, attempt.navigations,
-                    attempt.contextResets, attempt.hostPidsBefore, attempt.hostPidsAfter);
+                    attempt.contextResets, attempt.hostPidsBefore, attempt.hostPidsAfter)
+                    ?? (hostsBefore.some((host, i) => !sameDebugProcess(host, hostsAfter[i])) ? 'unexpected-restart' : null);
                 if (failure) {
                     attempt.status = failure;
                     attempt.reason = 'An applied edit did not preserve document/runtime/host identity and component state';
-                    return { attempt, buildMs, properties };
+                } else {
+                    const delta = probe.deltas.find(delta => delta.at >= editAt && delta.generation === after.evidence.generation);
+                    if (!delta) throw new Error('Rendered update has no applied-delta acknowledgement');
+                    attempt.phases.deltaApplied = delta.at - editAt;
+                    attempt.valueMs = after.at - editAt;
                 }
-                const delta = probe.deltas.find(delta => delta.at >= editAt && delta.generation === after.evidence.generation);
-                if (!delta) throw new Error('Rendered update has no applied-delta acknowledgement');
-                attempt.phases.deltaApplied = delta.at - editAt;
-                attempt.valueMs = after.at - editAt;
             } else {
                 if (scenario === 'rebuild') {
-                    await proc.close(); running.host = null;
+                    await stop();
                     phase = 'build';
                     buildMs = (await short(['build', project, ...args])).duration;
                     attempt.phases.build = buildMs;
@@ -295,29 +326,48 @@ async function runTrial(options: TrialOptions): Promise<{ attempt: DebugAttempt;
                 }
                 attempt.after = after.evidence;
                 attempt.valueMs = after.at - (scenario === 'rebuild' ? editAt : next.started);
+                evidence.afterEdit = await compiler.sample();
+                if (!compilerReused(evidence.afterLaunch, evidence.afterEdit)) {
+                    throw new Error('Incremental build did not complete another compilation on the same Roslyn server');
+                }
             }
         }
         signal.throwIfAborted();
-        attempt.status = 'ok';
+        if (attempt.status === 'not-run') attempt.status = 'ok';
     } catch (error) {
-        if (running.host) logs += running.host.output;
-        const output = error instanceof DebugProcessError ? error.output : logs;
+        const output = error instanceof DebugProcessError ? error.output : logs + (active.command?.output ?? '');
         attempt.status = signal.aborted ? 'cancelled' : failureOutcome(error, phase, output);
         attempt.reason = `${phase}: ${error instanceof Error ? error.message : error}${properties.SdkTargetingWarning ? ` ${properties.SdkTargetingWarning}` : ''}`;
         attempt.valueMs = null;
         err(`${app}/${runtime}/${scenario}: ${attempt.status}: ${attempt.reason}\n${sanitizeDebugLog(output).slice(-4000)}`);
     } finally {
-        try { if (running.host) { logs += running.host.output; await running.host.close(); } }
-        finally {
-            try { if (context) await context.close(); }
-            finally {
-                await writeFile(sourceFile, source);
-                if (digest(await readFile(sourceFile)) !== attempt.sourceBefore) throw new Error('Source restoration failed');
-                await writeFile(join(root, 'trial.log'), sanitizeDebugLog(logs));
-            }
+        const clean = async (label: string, action: () => Promise<unknown>) => {
+            try { await action(); }
+            catch (error) { cleanupFailures.push(`${label}: ${error instanceof Error ? error.message : error}`); }
+        };
+        await clean('stop SDK command', stop);
+        const browserContext = context;
+        if (browserContext) await clean('close browser context', () => browserContext.close());
+        // A client still running could restart the compiler after shutdown.
+        const ownedCompiler = compiler, evidence = attempt.compiler;
+        if (ownedCompiler && evidence && !active.command) await clean('stop private compiler', async () => {
+            await ownedCompiler.close();
+            evidence.stopped = true;
+        });
+        await clean('restore source', async () => {
+            await writeFile(sourceFile, source);
+            if (digest(await readFile(sourceFile)) !== attempt.sourceBefore) throw new Error('Source restoration failed');
+        });
+        await clean('write trial log', () => writeFile(join(root, 'trial.log'), sanitizeDebugLog(logs + (active.command?.output ?? ''))));
+        if (cleanupFailures.length) {
+            const reason = `Trial cleanup failed: ${cleanupFailures.join('; ')}`;
+            err(reason);
+            attempt.status = signal.aborted ? 'cancelled' : 'invalid-sample';
+            attempt.reason = [attempt.reason, reason].filter(Boolean).join('; ');
+            attempt.valueMs = null;
         }
     }
-    return { attempt, buildMs, properties };
+    return { attempt, buildMs, properties, cleanupFailed: cleanupFailures.length > 0 };
 }
 
 export async function run(ctx: BenchContext): Promise<BenchContext> {
@@ -344,7 +394,7 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
     for (const app of ctx.apps) {
         const baseline = baselines[app];
         if (!baseline) continue;
-        if (baseline.baseline.appDigest !== appDigests.get(app)
+        if (baseline.baseline.methodology !== DEBUG_METHOD || baseline.baseline.appDigest !== appDigests.get(app)
             || baseline.sdk.version !== ctx.debugMonoSdkInfo?.sdkVersion
             || baseline.sdk.runtimePackVersion !== ctx.debugMonoSdkInfo.runtimePackVersion
             || baseline.sdk.runtimeHash !== ctx.debugMonoSdkInfo.runtimeGitHash
@@ -447,7 +497,7 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
                                 : runtime === 'coreclr' && Number(sdk.split('.')[0]) < 11 ? 'CoreCLR browser runtime requires SDK 11 or later' : null;
                         info(`Clean Debug ${app}/${runtime}/${scenario} ${trial}/${runs}`);
                         const root = join(runRoot, `${app}-${runtime}-${scenario}-${trial}`);
-                        let result;
+                        let result: TrialResult;
                         if (unsupported || signal.aborted) {
                             const attempt: DebugAttempt = {
                                 trial, status: signal.aborted ? 'cancelled' : !supported || scenario === 'walkthrough' ? 'unsupported-app' : 'unsupported-runtime',
@@ -478,6 +528,7 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
                         info(`  ${result.attempt.status}${result.attempt.valueMs !== null ? `: ${result.attempt.valueMs.toFixed(1)} ms` : `: ${result.attempt.reason}`}`);
                         if (!['ok', 'unsupported-app', 'unsupported-runtime', 'not-run'].includes(result.attempt.status)) failed = true;
                         await save();
+                        if (result.cleanupFailed) throw new Error(`Clean-Debug trial cleanup failed; partial evidence is in ${batchesDir}`);
                         // Logs and records remain; bulky sandbox outputs are never needed to interpret a successful trial.
                         if (result.attempt.status === 'ok') await rm(join(root, 'artifacts'), { recursive: true, force: true });
                         if (signal.aborted) break;

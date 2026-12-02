@@ -4,7 +4,13 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DebugProcess } from '../src/lib/debug-process.js';
+import { DebugProcess, prepareDebugCompiler } from '../src/lib/debug-process.js';
+
+function controlledChild(cwd: string): DebugProcess {
+    return new DebugProcess(process.execPath, ['-e',
+        'const fs = require("node:fs"); const timer = setInterval(() => { if (fs.existsSync("exit")) clearInterval(timer); }, 20)'],
+    cwd, process.env);
+}
 
 for (const outcome of ['zombie', 'delayed-exit', 'kill-zombie', 'survivor', 'reused-pid']) {
     test(`owned process cleanup handles ${outcome}`, { skip: process.platform === 'win32' }, async t => {
@@ -37,14 +43,14 @@ if [ "$phase" = SIGKILL ]; then
         kill-zombie) state=Z ;;
     esac
 fi
-printf '%s %s %s %s %s\\n' "$pid" '${process.pid}' "$birth" "$state" 'node blazor-devserver.dll'
+printf '%s %s %s %s %s %s %s\\n' "$pid" '${process.pid}' "$pid" "$birth" "$state" 'dotnet' 'dotnet blazor-devserver.dll'
 `, { mode: 0o755 });
             process.env.PATH = `${cwd}:${previousPath ?? ''}`;
-            proc = new DebugProcess(process.execPath, ['-e', 'setTimeout(() => {}, 100)'], cwd, process.env);
+            proc = controlledChild(cwd);
             assert.ok(proc.child.pid);
             const pid = proc.child.pid;
             await writeFile(join(cwd, 'pid'), String(pid));
-            assert.deepEqual(await proc.hostPids(), [pid]);
+            assert.deepEqual((await proc.hosts()).map(host => host.pid), [pid]);
             t.mock.method(process, 'kill', (target: number, signal?: number | NodeJS.Signals) => {
                 assert.equal(target, pid);
                 assert.ok(signal === 'SIGTERM' || signal === 'SIGKILL');
@@ -53,6 +59,7 @@ printf '%s %s %s %s %s\\n' "$pid" '${process.pid}' "$birth" "$state" 'node blazo
                 return true;
             });
             if (outcome === 'zombie' || outcome === 'reused-pid') {
+                await writeFile(join(cwd, 'exit'), '');
                 await proc.wait(10_000, new AbortController().signal);
                 await writeFile(join(cwd, 'phase'), 'exited');
             }
@@ -61,7 +68,7 @@ printf '%s %s %s %s %s\\n' "$pid" '${process.pid}' "$birth" "$state" 'node blazo
                     assert.ok(error instanceof Error);
                     assert.match(error.message, /Owned dotnet processes did not terminate/);
                     assert.ok(error.message.includes(`pid=${pid} ppid=${process.pid} state=Sl`));
-                    assert.match(error.message, /command=node blazor-devserver\.dll/);
+                    assert.match(error.message, /command=dotnet blazor-devserver\.dll/);
                     return true;
                 });
             } else {
@@ -74,6 +81,7 @@ printf '%s %s %s %s %s\\n' "$pid" '${process.pid}' "$birth" "$state" 'node blazo
             try {
                 if (proc) {
                     await writeFile(join(cwd, 'phase'), 'done');
+                    await writeFile(join(cwd, 'exit'), '');
                     await proc.close();
                     await proc.wait(10_000, new AbortController().signal);
                 }
@@ -85,3 +93,92 @@ printf '%s %s %s %s %s\\n' "$pid" '${process.pid}' "$birth" "$state" 'node blazo
         }
     });
 }
+
+test('command cleanup spares reusable SDK server trees, not real hosts with compiler-like arguments', {
+    skip: process.platform === 'win32',
+}, async t => {
+    const cwd = await mkdtemp(join(tmpdir(), 'debug-server-ownership-'));
+    const previousPath = process.env.PATH;
+    let proc: DebugProcess | undefined;
+    const signals: number[] = [];
+    try {
+        await writeFile(join(cwd, 'table'), '');
+        await writeFile(join(cwd, 'ps'), `#!/bin/sh\ncat '${join(cwd, 'table')}'`, { mode: 0o755 });
+        process.env.PATH = `${cwd}:${previousPath ?? ''}`;
+        const compiler = await prepareDebugCompiler(cwd);
+        const { pipe } = compiler;
+        proc = controlledChild(cwd);
+        const pid = proc.child.pid!;
+        const birth = 'Wed Oct 14 17:36:37 2026';
+        const base = pid + 100_000;
+        const rows = new Map<number, string>();
+        const add = (child: number, parent: number, executable: string, command: string, group = pid) => {
+            rows.set(child, `${child} ${parent} ${group} ${birth} S ${executable} ${command}`);
+        };
+        const save = () => writeFileSync(join(cwd, 'table'), [...rows.values()].join('\n') + '\n');
+        add(pid, process.pid, 'node', 'node wrapper');
+        add(base + 1, pid, 'VBCSCompiler', `/sdk path/Roslyn/bincore/VBCSCompiler -pipename:${pipe}`);
+        add(base + 2, base + 1, 'dotnet', 'dotnet /sdk/worker.dll');
+        add(base + 3, pid, 'dotnet', '"/sdk path/dotnet" exec "/sdk path/Roslyn/bincore/VBCSCompiler.dll" -pipename:default');
+        add(base + 4, pid, 'VBCSCompiler.exe', 'VBCSCompiler.exe -pipename:another-owner');
+        add(base + 5, pid, 'MSBuild', '/sdk/MSBuild /nologo /nodemode:8');
+        add(base + 6, pid, 'dotnet', 'dotnet /sdk/MSBuild.dll /nologo /nodemode:1');
+        add(base + 7, pid, 'dotnet', `dotnet /sdk/blazor-devserver.dll /sdk/VBCSCompiler.dll -pipename:${pipe}`);
+        add(base + 8, base + 7, 'dotnet', 'dotnet /sdk/WasmAppHost.dll');
+        add(base + 9, 1, 'VBCSCompiler', '/other-sdk/VBCSCompiler -pipename:unrelated', base + 9);
+        add(base + 10, pid, 'dotnet', 'dotnet run /sdk/VBCSCompiler.dll /sdk/blazor-devserver.dll');
+        add(base + 11, pid, 'MSBuild', '/sdk/MSBuild /nologo /nodemode:2 /nodereuse:False');
+        save();
+        const completion = '[timestamp] ID=server TID=5: Writing Completed response for App (net12.0)\n';
+        await writeFile(join(compiler.env.RoslynCommandLineLogFile, `server.${base + 1}.log`), completion + 'ID=server TID=5: Writing Rejected response for Other\n');
+        await writeFile(join(compiler.env.RoslynCommandLineLogFile, `server.${base + 9}.log`), completion);
+        assert.deepEqual(await compiler.sample(), { server: { pid: base + 1, birth }, completed: 1 });
+        assert.deepEqual((await proc.hosts()).map(host => host.pid), [base + 7, base + 8]);
+        await writeFile(join(cwd, 'exit'), '');
+        await proc.wait(10_000, new AbortController().signal);
+        rows.delete(pid);
+        add(base + 14, base + 3, 'dotnet', 'dotnet /sdk/shared-exec-child.dll', base + 3);
+        save();
+        await proc.hosts();
+        rows.delete(base + 3);
+        add(base + 14, 1, 'dotnet', 'dotnet /sdk/shared-exec-child.dll');
+        add(base + 7, 1, 'dotnet', `dotnet /sdk/blazor-devserver.dll /sdk/VBCSCompiler.dll -pipename:${pipe}`);
+        add(base + 12, 1, 'dotnet', 'dotnet /sdk/unseen-adopted-child.dll');
+        save();
+        t.mock.method(process, 'kill', (target: number, signal: NodeJS.Signals) => {
+            assert.equal(signal, 'SIGTERM');
+            assert.ok(rows.delete(target));
+            save();
+            signals.push(target);
+            return true;
+        });
+        await proc.close();
+        const clients = [base + 7, base + 8, base + 10, base + 11, base + 12];
+        assert.deepEqual(signals.toSorted((a, b) => a - b), clients);
+        add(base + 13, 1, 'VBCSCompiler', `/other-sdk/VBCSCompiler -pipename:${pipe}`, base + 13);
+        save();
+        await assert.rejects(() => compiler.close(), /ownership is ambiguous/);
+        rows.delete(base + 13);
+        save();
+        await compiler.close();
+        assert.deepEqual(signals.toSorted((a, b) => a - b), [base + 1, ...clients]);
+        assert.ok(rows.has(base + 2));
+        assert.ok(rows.has(base + 14));
+        assert.ok(rows.has(base + 9));
+        assert.deepEqual(await compiler.sample(), { server: null, completed: 0 });
+    } finally {
+        t.mock.restoreAll();
+        try {
+            if (proc) {
+                await writeFile(join(cwd, 'table'), '');
+                await writeFile(join(cwd, 'exit'), '');
+                await proc.close();
+                await proc.wait(10_000, new AbortController().signal);
+            }
+        } finally {
+            if (previousPath === undefined) delete process.env.PATH;
+            else process.env.PATH = previousPath;
+            await rm(cwd, { recursive: true, force: true });
+        }
+    }
+});

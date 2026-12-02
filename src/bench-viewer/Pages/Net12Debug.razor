@@ -36,7 +36,7 @@
             <div class="focus-cohort">
                 <p class="focus-eyebrow">COMPARISON CONTEXT</p>
                 <dl>
-                    <div><dt>Preset / configuration</dt><dd>dev-loop · Debug (SDK defaults)</dd></div>
+                    <div><dt>Preset / configuration</dt><dd>dev-loop · Debug (SDK defaults), with build-server isolation in v2</dd></div>
                     <div><dt>Runtime</dt><dd>CoreCLR vs Mono</dd></div>
                     <div><dt>Browser / profile</dt><dd>Chromium / desktop, unthrottled</dd></div>
                     <div><dt>Managed debugger</dt><dd>Detached</dd></div>
@@ -98,7 +98,10 @@
                 <p>Hot reload requires an applied managed delta, changed rendered output, preserved state and unchanged document/runtime/host identities.
                     A page reload or restart is a failure, never a substitute. Runtime capability failures remain visible.
                     CoreCLR WASM hot-reload enablement is tracked in <a href="https://github.com/dotnet/runtime/issues/134337">dotnet/runtime#134337</a>.</p>
-                <p>The dev-loop preset sets only Configuration=Debug. SDK defaults and actual evaluated settings are recorded separately for each runtime.
+                <p>The dev-loop preset sets only Configuration=Debug. Actual evaluated settings are recorded separately for each runtime.
+                    Compiler policy v2 starts each trial with a private cold Roslyn compiler and verifies its reuse for the edited build.
+                    It disables MSBuild server and node reuse even on SDKs that enable them by default, so each SDK command starts with fresh MSBuild state.
+                    Legacy v1 batches did not verify compiler state; they remain visible but are not averaged with v2.
                     Missing Mono packs use the latest .NET11 GA SDK/net11.0 baseline.
                     Mono collects ten compatible runs per release, then reuses the mean of their medians after per-metric 1.5 IQR filtering.
                     Quartiles are medians of each five-value half. Inputs and exclusions are recorded; original runs are unchanged.
@@ -110,7 +113,7 @@
                 <p>Percentages compare CoreCLR duration with Mono's same-batch median or labelled historical mean: positive means slower, negative faster.
                     The 5 avg is a trailing mean of up to five complete, non-smoke observations, with gaps resetting the window.
                     Counts are shown; percentage averages are means of individual percentages, not ratios of runtime averages.
-                    Reused Mono baselines are not new observations. Percentage averages reset when the baseline changes; CoreCLR's average is unchanged.
+                    Reused Mono baselines are not new observations. Percentage averages reset when the baseline changes; CoreCLR's average is unchanged by baseline changes.
                     Colors are not statistical significance. Local paired batches disclose shared-host conditions and do not claim CI control.
                     Unsupported, failed and partial batches have no comparative headline.
                     This dashboard implements the Debug scenarios in <a href="https://github.com/dotnet/runtime/issues/133691">dotnet/runtime#133691</a>.</p>

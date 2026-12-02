@@ -189,7 +189,7 @@ if [ "$LC_ALL" = C ]; then
 else
     birth='Mi. 14 Okt. 17:36:37 2026'
 fi
-printf '%s %s %s %s %s\\n' "$DEBUG_TEST_PS_PID" '${process.pid}' "$birth" 'Sl' 'node blazor-devserver.dll'
+printf '%s %s %s %s %s %s %s\\n' "$DEBUG_TEST_PS_PID" '${process.pid}' "$DEBUG_TEST_PS_PID" "$birth" 'Sl' 'dotnet' 'dotnet blazor-devserver.dll'
 `, { mode: 0o755 });
         process.env.PATH = `${cwd}:${previous.PATH ?? ''}`;
         process.env.LC_ALL = 'de_DE.UTF-8';
@@ -198,7 +198,7 @@ printf '%s %s %s %s %s\\n' "$DEBUG_TEST_PS_PID" '${process.pid}' "$birth" 'Sl' '
         ], cwd, { ...process.env });
         assert.ok(proc.child.pid);
         process.env.DEBUG_TEST_PS_PID = String(proc.child.pid);
-        assert.deepEqual(await proc.hostPids(), [proc.child.pid]);
+        assert.deepEqual((await proc.hosts()).map(host => host.pid), [proc.child.pid]);
     } finally {
         try {
             if (proc) {

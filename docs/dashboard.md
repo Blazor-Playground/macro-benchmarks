@@ -71,6 +71,10 @@ quartiles are medians of the lower and upper five values.
 Compatibility requires matching app source, SDK/runtime, host RID, methodology,
 build settings and measurement policy. Unrelated harness and browser-version
 changes do not restart collection.
+Compiler policy v2 uses a private, initially cold Roslyn server per trial and
+verifies its reuse for edited builds. It disables MSBuild server and node
+reuse even on SDKs that enable them by default. Legacy v1 points remain visible and
+labelled, but do not contribute to v2 baselines or rolling averages.
 Reused batches retain input medians, source generation/run IDs, environments and
 exclusions. Original runs are unchanged. Reuse is labelled historical, not a
 same-runner pair or new Mono observation. Percentage windows reset on baseline

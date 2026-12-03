@@ -78,7 +78,7 @@ export interface BuildManifestEntry {
     compileTimeMs: number;
     presetRevision?: string;
     readyToRun?: {
-        compilation: 'full' | 'partial-pgo';
+        compilation: 'full' | 'split-pgo';
         composite: boolean;
         profile?: { package: string; version: string; file: string; sha256: string };
     };

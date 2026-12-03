@@ -1,18 +1,33 @@
 <Project>
+    <!--
+      Measurement branch for the .NET 12 Preview 1 Wasm stack (kotlarmilos/runtime wasm-p1-perf-stack).
+      r2r-pgo is composite R2R with the PGO profile passed to crossgen2 through mibc, and cold method
+      bodies split into auxiliary modules (dotnet/runtime#138163). It does not use PublishReadyToRunPgoFiles,
+      because the SDK then adds partial compilation, which drops the unprofiled bodies that the split moves.
+    -->
     <PropertyGroup Condition="'$(BenchmarkReadyToRunPgo)' == 'true' and '$(RuntimeIdentifier)' == 'browser-wasm' and '$(RuntimeFlavor)' == 'CoreCLR'">
         <BrowserWasmMibcProfile>$([MSBuild]::NormalizePath('$(NuGetPackageRoot)', 'optimization.browser-wasm.mibc.runtime', '$(BrowserWasmMibcProfileVersion)', 'data', 'DotNet_Blazor_Wasm.mibc'))</BrowserWasmMibcProfile>
+        <PublishReadyToRunComposite>true</PublishReadyToRunComposite>
+        <PublishReadyToRunCrossgen2ExtraArgs>$(PublishReadyToRunCrossgen2ExtraArgs);--auxiliary-modules;--mibc:$(BrowserWasmMibcProfile)</PublishReadyToRunCrossgen2ExtraArgs>
     </PropertyGroup>
     <ItemGroup Condition="'$(BenchmarkReadyToRunPgo)' == 'true' and '$(RuntimeIdentifier)' == 'browser-wasm' and '$(RuntimeFlavor)' == 'CoreCLR'">
         <PackageDownload Include="optimization.browser-wasm.MIBC.Runtime" Version="[$(BrowserWasmMibcProfileVersion)]" />
-        <PublishReadyToRunPgoFiles Include="$(BrowserWasmMibcProfile)" />
     </ItemGroup>
     <Target Name="ValidateBenchmarkReadyToRunPgo" BeforeTargets="_CreateR2RImages"
             DependsOnTargets="_WasmCoreClrConfigureReadyToRunPgo"
             Condition="'$(BenchmarkReadyToRunPgo)' == 'true' and '$(RuntimeIdentifier)' == 'browser-wasm' and '$(RuntimeFlavor)' == 'CoreCLR'">
-        <Error Condition="'$(PublishReadyToRun)' != 'true' or !$([System.String]::Copy('$(PublishReadyToRunCrossgen2ExtraArgs)').Contains('--partial'))"
-               Text="PGO benchmarks require profile-guided partial ReadyToRun support (dotnet/runtime#134356)." />
+        <Error Condition="'$(PublishReadyToRun)' != 'true' or !$([System.String]::Copy('$(PublishReadyToRunCrossgen2ExtraArgs)').Contains('--auxiliary-modules'))"
+               Text="Split PGO benchmarks require ReadyToRun with --auxiliary-modules (dotnet/runtime#138163)." />
+        <Error Condition="$([System.String]::Copy('$(PublishReadyToRunCrossgen2ExtraArgs)').Contains('--partial'))"
+               Text="Split PGO benchmarks must not use --partial; it drops the bodies that the split moves." />
         <Error Condition="!Exists('$(BrowserWasmMibcProfile)')" Text="Benchmark PGO profile does not exist: $(BrowserWasmMibcProfile)" />
-        <Message Importance="High" Text="Benchmark partial R2R: @(PublishReadyToRunPgoFiles); composite=$(PublishReadyToRunComposite); crossgen2=$(PublishReadyToRunCrossgen2ExtraArgs)" />
+        <Message Importance="High" Text="Benchmark split PGO R2R: composite=$(PublishReadyToRunComposite); bundle=$(WasmBundleCompositeComponents); crossgen2=$(PublishReadyToRunCrossgen2ExtraArgs)" />
+    </Target>
+    <Target Name="ValidateBenchmarkAuxiliaryModules" AfterTargets="_WasmCoreClrPruneStalePerAppR2R"
+            Condition="'$(BenchmarkReadyToRunPgo)' == 'true' and '$(RuntimeIdentifier)' == 'browser-wasm' and '$(RuntimeFlavor)' == 'CoreCLR'">
+        <Error Condition="'@(_WasmAuxiliaryR2R)' == ''"
+               Text="crossgen2 emitted no auxiliary R2R modules; the selected crossgen2 or WebAssembly SDK pack does not support the split." />
+        <Message Importance="High" Text="Benchmark auxiliary R2R modules: @(_WasmAuxiliaryR2R->'%(Filename)%(Extension)')" />
     </Target>
     <Target Name="StageBenchmarkRuntimeReady" BeforeTargets="ResolveProjectStaticWebAssets"
             Condition="'$(UsingMicrosoftNETSdkBlazorWebAssembly)' == 'true'">

@@ -69,7 +69,7 @@ test('R2R metadata records exact profile identity and does not read a profile fo
         await writeFile(join(directory, 'DotNet_Blazor_Wasm.mibc'), 'profile-test-bytes');
         for (const composite of [false, true]) {
             assert.deepEqual(await readyToRunMetadata(Preset.R2RPgo, root, root, composite), {
-                compilation: 'partial-pgo', composite,
+                compilation: 'split-pgo', composite,
                 profile: {
                     package: 'optimization.browser-wasm.MIBC.Runtime', version, file: 'DotNet_Blazor_Wasm.mibc',
                     sha256: createHash('sha256').update('profile-test-bytes').digest('hex'),
@@ -81,7 +81,7 @@ test('R2R metadata records exact profile identity and does not read a profile fo
     }
 });
 
-test('MSBuild full/partial presets inherit SDK composite defaults and retain the standard PGO item', {
+test('MSBuild full presets inherit SDK composite defaults and the PGO preset uses composite split R2R with mibc', {
     skip: !process.env.BENCH_TEST_DOTNET,
 }, async () => {
     const root = await realpath(await mkdtemp(join(tmpdir(), 'benchmark-r2r-msbuild-')));
@@ -106,19 +106,19 @@ test('MSBuild full/partial presets inherit SDK composite defaults and retain the
                 const result = JSON.parse(execFileSync(process.env.BENCH_TEST_DOTNET!, [
                     'msbuild', project, ...Object.entries(buildSettings(preset, Runtime.CoreCLR)).map(([key, value]) => `-p:${key}=${value}`),
                     `-p:TestSdkCompositeDefault=${composite}`,
-                    '-getProperty:PublishReadyToRun,PublishReadyToRunComposite,Configuration',
+                    '-getProperty:PublishReadyToRun,PublishReadyToRunComposite,PublishReadyToRunCrossgen2ExtraArgs,Configuration',
                     '-getItem:PackageDownload,PublishReadyToRunPgoFiles',
                 ], { encoding: 'utf8' }));
                 assert.equal(result.Properties.PublishReadyToRun, 'true');
                 assert.equal(result.Properties.Configuration, 'Release');
-                assert.equal(result.Properties.PublishReadyToRunComposite, composite);
+                assert.equal(result.Properties.PublishReadyToRunComposite, PGO_PRESETS.has(preset) ? 'true' : composite);
                 assert.equal(result.Items.PackageDownload.length, PGO_PRESETS.has(preset) ? 1 : 0);
-                assert.equal(result.Items.PublishReadyToRunPgoFiles.length, PGO_PRESETS.has(preset) ? 1 : 0);
+                assert.equal(result.Items.PublishReadyToRunPgoFiles.length, 0);
                 if (PGO_PRESETS.has(preset)) {
                     assert.equal(result.Items.PackageDownload[0].Identity, 'optimization.browser-wasm.MIBC.Runtime');
                     assert.equal(result.Items.PackageDownload[0].Version, '[1.0.0-prerelease.26502.1]');
-                    assert.equal(result.Items.PublishReadyToRunPgoFiles[0].Identity,
-                        join(root, 'optimization.browser-wasm.mibc.runtime', '1.0.0-prerelease.26502.1', 'data', 'DotNet_Blazor_Wasm.mibc'));
+                    assert.equal(result.Properties.PublishReadyToRunCrossgen2ExtraArgs,
+                        `;--auxiliary-modules;--mibc:${join(root, 'optimization.browser-wasm.mibc.runtime', '1.0.0-prerelease.26502.1', 'data', 'DotNet_Blazor_Wasm.mibc')}`);
                 }
             }
         }

@@ -17,7 +17,7 @@ export function r2rSettings(project: string, compositeValue: string): { pgo: boo
 
 export async function readyToRunMetadata(preset: Preset, packagesDir: string, repoRoot: string, composite: boolean): Promise<NonNullable<BuildManifestEntry['readyToRun']>> {
     const metadata: NonNullable<BuildManifestEntry['readyToRun']> = {
-        compilation: PGO_PRESETS.has(preset) ? 'partial-pgo' : 'full',
+        compilation: PGO_PRESETS.has(preset) ? 'split-pgo' : 'full',
         composite,
     };
     if (PGO_PRESETS.has(preset)) {

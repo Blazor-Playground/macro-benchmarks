@@ -412,6 +412,42 @@ jobs:
           path: runtime-pack-coreclr/
           retention-days: 3
 
+      # The CoreCLR R2R presets need the crossgen2 and the WebAssembly SDK pack from this runtime build.
+      # Without them the app build uses the SDK-bundled crossgen2 and pack targets.
+      - name: Collect R2R tools (crossgen2 and WebAssembly SDK pack)
+        shell: bash
+        run: |
+          set -euo pipefail
+          CG=""
+          for arch in x64 arm64 x86; do
+            d="artifacts/bin/coreclr/browser.wasm.Release/$arch/crossgen2"
+            if [ -e "runtime-src/$d" ]; then CG="$d"; break; fi
+          done
+          if [ -z "$CG" ]; then
+            echo "ERROR: host crossgen2 for browser-wasm not found" >&2
+            find runtime-src/artifacts/bin/coreclr -maxdepth 3 -iname '*crossgen2*' >&2 || true
+            exit 1
+          fi
+          PACK=$(cd runtime-src && find artifacts/packages/Release/Shipping \
+            -iname 'Microsoft.NET.Sdk.WebAssembly.Pack.*.nupkg' -print -quit 2>/dev/null || true)
+          if [ -z "$PACK" ]; then
+            echo "ERROR: Microsoft.NET.Sdk.WebAssembly.Pack nupkg not found" >&2
+            exit 1
+          fi
+          echo "crossgen2: $CG" >&2
+          echo "WebAssembly SDK pack: $PACK" >&2
+          mkdir -p runtime-r2r-coreclr
+          # tar keeps the exec bit, which upload-artifact drops.
+          tar -C runtime-src -czf runtime-r2r-coreclr/r2r-tools.tgz "$CG" "$PACK"
+          cp runtime-pack-coreclr/benchmark-source.json runtime-r2r-coreclr/
+
+      - name: Upload R2R tools
+        uses: actions/upload-artifact@v7
+        with:
+          name: runtime-r2r-coreclr
+          path: runtime-r2r-coreclr/
+          retention-days: 3
+
   # ── Job 2c: Build ASP.NET Core (only when building from source) ─────────────
   build-aspnetcore:
     name: Build ASP.NET Core
@@ -510,6 +546,28 @@ jobs:
         with:
           name: runtime-pack-coreclr
           path: ${{ env.ARTIFACTS_DIR }}/runtime-pack-coreclr
+
+      - name: Download CoreCLR R2R tools (if built from source)
+        if: needs.resolve.outputs.runtime-build-required == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: runtime-r2r-coreclr
+          path: ${{ env.ARTIFACTS_DIR }}/runtime-r2r-coreclr
+
+      # build-runtime.ts looks for crossgen2 and the WebAssembly SDK pack in the runtime source tree.
+      - name: Stage CoreCLR R2R tools (if built from source)
+        if: needs.resolve.outputs.runtime-build-required == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          SRC="${ARTIFACTS_DIR}/runtime-src-coreclr"
+          mkdir -p "$SRC/artifacts"
+          tar -C "$SRC" -xzf "${ARTIFACTS_DIR}/runtime-r2r-coreclr/r2r-tools.tgz"
+          cp "${ARTIFACTS_DIR}/runtime-r2r-coreclr/benchmark-source.json" "$SRC/artifacts/"
+          if [ ! -e "${ARTIFACTS_DIR}/runtime-src" ]; then
+            ln -s runtime-src-coreclr "${ARTIFACTS_DIR}/runtime-src"
+          fi
+          ls -la "$SRC"/artifacts/bin/coreclr/browser.wasm.Release/*/ "$SRC/artifacts/packages/Release/Shipping/" >&2
 
       - name: Download ASP.NET Core packages (if built from source)
         if: needs.resolve.outputs.aspnetcore-build-required == 'true'

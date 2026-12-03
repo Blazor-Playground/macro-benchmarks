@@ -461,6 +461,39 @@
       "benchmarkDateTime": "2026-11-29T22:34:57.451Z",
       "ciRunId": "46317117047",
       "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/46317117047"
+    },
+    {
+      "sdkVersion": "12.0.100-alpha.1.26602.107",
+      "runtimeGitHash": "ab35cfe23851a889a05179f9637cab4b56571dc9",
+      "aspnetCoreGitHash": "1882df3d4c3d632e12b07a1306ae21c6bf5f6bf8",
+      "sdkGitHash": "dadf881084cc5e6b5cb0dba8e528f6620dd51542",
+      "vmrGitHash": "a7ee5e4c123eb86ad621195f6ae30f2af7b5c94c",
+      "sdkCommitDateTime": "2026-11-16T17:46:05Z",
+      "vmrCommitDateTime": "2026-12-02T22:03:36Z",
+      "runtimeCommitDateTime": "2026-11-26T22:41:13Z",
+      "runtimeCommitAuthor": "Jakob Botsch Nielsen",
+      "runtimeCommitMessage": "JIT: Skip rejected tail call temps for calls already stored to locals (#138325)",
+      "aspnetCoreCommitDateTime": "2026-11-30T12:41:22Z",
+      "aspnetCoreCommitAuthor": "Daria Tiurina",
+      "aspnetCoreCommitMessage": "Stabilize Virtualize initial-index anchoring test (#70810)",
+      "aspnetCoreVersion": "12.0.0-alpha.1.26602.107",
+      "runtimePackVersion": "12.0.0-alpha.1.26602.107",
+      "workloadVersion": "12.0.0-alpha.1.26602.107",
+      "bootstrapSdkVersion": "12.0.100-alpha.1.26571.102",
+      "releaseDate": "2026-12-02",
+      "major": 12,
+      "minor": 0,
+      "patch": 100,
+      "channel": "12.0",
+      "isPrerelease": true,
+      "monoRuntimePackAvailable": false,
+      "readyToRun": {
+        "compilation": "full",
+        "composite": true
+      },
+      "benchmarkDateTime": "2026-12-03T06:05:12.857Z",
+      "ciRunId": "47045104105",
+      "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/47045104105"
     }
   ],
   "apps": {

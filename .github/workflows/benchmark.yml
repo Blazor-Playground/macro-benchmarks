@@ -347,7 +347,9 @@ jobs:
     if: needs.resolve.outputs.runtime-build-required == 'true'
     outputs:
       runtime-pack-version: ${{ steps.pack.outputs.runtime-pack-version }}
-    runs-on: ubuntu-latest
+    # crossgen2's native JIT built here runs in the browser-bench-build container
+    # (ubuntu:24.04). Build on the same glibc so it can load there.
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     timeout-minutes: 120

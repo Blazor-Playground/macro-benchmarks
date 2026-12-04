@@ -40,7 +40,7 @@ public static class DashboardConfig
     public static readonly HashSet<string> MicrobenchSkipMetrics = new()
     {
         "compile-time", "disk-size-native", "disk-size-assemblies",
-        "download-size-cold", "download-size-warm",
+        "download-size-cold", "download-size-warm", "download-size-eager-cold", "download-size-eager-warm",
         "server-requests-cold", "server-requests-warm"
     };
 
@@ -78,7 +78,7 @@ public static class DashboardConfig
         "time-to-runtime-ready-cold", "time-to-runtime-ready-warm",
         "first-interaction-cold", "first-interaction-warm",
         "time-to-create-dotnet-cold", "time-to-create-dotnet-warm",
-        "download-size-cold", "download-size-warm",
+        "download-size-cold", "download-size-warm", "download-size-eager-cold", "download-size-eager-warm",
         "server-requests-cold", "server-requests-warm",
         "disk-size-native", "disk-size-assemblies",
         "wasm-memory-size", "memory-peak", "compile-time",

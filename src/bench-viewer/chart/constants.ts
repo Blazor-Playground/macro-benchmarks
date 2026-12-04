@@ -32,6 +32,8 @@ export const METRIC_UNITS: Record<string, string> = {
     'disk-size-assemblies': 'bytes',
     'download-size-cold': 'bytes',
     'download-size-warm': 'bytes',
+    'download-size-eager-cold': 'bytes',
+    'download-size-eager-warm': 'bytes',
     'server-requests-cold': 'count',
     'server-requests-warm': 'count',
     'time-to-first-render-cold': 'ms',
@@ -103,6 +105,8 @@ export const METRIC_DISPLAY: Record<string, string> = {
     'disk-size-assemblies': 'Assemblies size - brotli',
     'download-size-cold': 'Download Size (Cold)',
     'download-size-warm': 'Download Size (Warm)',
+    'download-size-eager-cold': 'Eager Download Size (Cold)',
+    'download-size-eager-warm': 'Eager Download Size (Warm)',
     'server-requests-cold': 'Server Requests (Cold)',
     'server-requests-warm': 'Server Requests (Warm)',
     'time-to-first-render-cold': 'Time to First Render (Cold)',
@@ -218,7 +222,7 @@ export function metricUnit(metric: string): string {
 
 // Build-time metrics are identical across engines/profiles — only show chrome/desktop
 export const BUILD_METRICS = new Set([
-    'compile-time', 'disk-size-native', 'disk-size-assemblies', 'download-size-cold', 'download-size-warm', 'server-requests-cold', 'server-requests-warm',
+    'compile-time', 'disk-size-native', 'disk-size-assemblies', 'download-size-cold', 'download-size-warm', 'download-size-eager-cold', 'download-size-eager-warm', 'server-requests-cold', 'server-requests-warm',
 ]);
 
 // Walkthrough metrics are only collected for chrome/desktop (includes avalonia-bench scenarios)
@@ -256,7 +260,7 @@ export function isBlazorPerfMetric(metric: string): boolean {
 
 // Metrics to skip for micro-benchmarks (not meaningful for internal throughput tests)
 export const MICROBENCH_SKIP_METRICS: Set<string> = new Set([
-    'compile-time', 'disk-size-native', 'disk-size-assemblies', 'download-size-cold', 'download-size-warm', 'server-requests-cold', 'server-requests-warm',
+    'compile-time', 'disk-size-native', 'disk-size-assemblies', 'download-size-cold', 'download-size-warm', 'download-size-eager-cold', 'download-size-eager-warm', 'server-requests-cold', 'server-requests-warm',
 ]);
 
 // Release tick spacing

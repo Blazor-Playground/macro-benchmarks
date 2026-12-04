@@ -83,6 +83,8 @@ and [local commands](cli-reference.md#clean-debug).
 | `disk-size-assemblies` | bytes | Managed `.dll` assemblies in `_framework/` |
 | `download-size-cold` | bytes | Compressed bytes transferred over the wire (Chrome CDP `encodedDataLength`) |
 | `download-size-warm` | bytes | Compressed bytes transferred over the wire (Chrome CDP `encodedDataLength`) |
+| `download-size-eager-cold` | bytes | `download-size-cold` excluding resources the runtime boot config marks for background download (`r2rAuxiliary`, `r2rAssembly`); equals the total when there are none |
+| `download-size-eager-warm` | bytes | `download-size-warm` excluding the same background resources |
 | `server-requests-cold` | count | Number of HTTP requests which a hit the server |
 | `server-requests-warm` | count | Number of HTTP requests which a hit the server |
 

@@ -96,6 +96,8 @@ export enum MetricKey {
     DiskSizeAssemblies = 'disk-size-assemblies',
     DownloadSizeCold = 'download-size-cold',
     DownloadSizeWarm = 'download-size-warm',
+    DownloadSizeEagerCold = 'download-size-eager-cold',
+    DownloadSizeEagerWarm = 'download-size-eager-warm',
     ServerRequestsCold = 'server-requests-cold',
     ServerRequestsWarm = 'server-requests-warm',
     TimeToFirstRenderCold = 'time-to-first-render-cold',

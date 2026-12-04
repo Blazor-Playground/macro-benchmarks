@@ -333,3 +333,42 @@ export async function findEntryFile(webRoot: string): Promise<string> {
     }
     return entry;
 }
+
+// ── Eager vs deferred downloads ──────────────────────────────────────────────
+
+export interface FinishedDownload {
+    url: string;
+    size: number;
+}
+
+/** File name of a request URL, used to match boot-config resource names to network requests. */
+export function resourceFileName(url: string): string {
+    try {
+        return decodeURIComponent(new URL(url, 'http://localhost/').pathname.split('/').pop() ?? '');
+    } catch {
+        return url;
+    }
+}
+
+/** Encoded bytes of finished downloads, excluding resources the runtime loads in the background. */
+export function eagerDownloadSize(downloads: readonly FinishedDownload[], deferredNames: ReadonlySet<string>): number {
+    return downloads.reduce((sum, d) => deferredNames.has(resourceFileName(d.url)) ? sum : sum + d.size, 0);
+}
+
+/**
+ * True when no deferred resource is still transferring. With requireAll, each deferred resource
+ * must also have finished (a cold load always fetches them; a warm load may serve them from cache storage).
+ */
+export function deferredDownloadsSettled(
+    pendingUrls: Iterable<string>,
+    downloads: readonly FinishedDownload[],
+    deferredNames: ReadonlySet<string>,
+    requireAll: boolean,
+): boolean {
+    for (const url of pendingUrls) {
+        if (deferredNames.has(resourceFileName(url))) return false;
+    }
+    if (!requireAll) return true;
+    const finished = new Set(downloads.map(d => resourceFileName(d.url)));
+    return [...deferredNames].every(name => finished.has(name));
+}

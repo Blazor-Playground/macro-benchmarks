@@ -412,6 +412,37 @@ jobs:
           path: runtime-pack-coreclr/
           retention-days: 3
 
+      # CoreCLR R2R presets must compile with the crossgen2 and WebAssembly SDK pack from the
+      # same runtime source, not the daily SDK's. Mirror the clone layout that
+      # build-runtime.ts captureR2RArtifacts() reads; tar keeps crossgen2's executable bit.
+      - name: Stage R2R toolchain
+        shell: bash
+        run: |
+          CROSSGEN2_DIR=runtime-src/artifacts/bin/coreclr/browser.wasm.Release/x64/crossgen2
+          WASM_SDK_PACK=$(find runtime-src/artifacts/packages/Release/Shipping \
+            -iname 'Microsoft.NET.Sdk.WebAssembly.Pack.*.nupkg' \
+            ! -iname '*.symbols.nupkg' \
+            -print -quit 2>/dev/null || true)
+          if [ ! -d "$CROSSGEN2_DIR" ] || [ -z "$WASM_SDK_PACK" ]; then
+            echo "::warning::R2R toolchain not found; CoreCLR R2R presets will use the daily SDK toolchain."
+            exit 0
+          fi
+          STAGE=runtime-r2r-stage/artifacts
+          mkdir -p "$STAGE/bin/coreclr/browser.wasm.Release/x64" "$STAGE/packages/Release/Shipping" runtime-r2r-coreclr
+          cp -a "$CROSSGEN2_DIR" "$STAGE/bin/coreclr/browser.wasm.Release/x64/"
+          cp "$WASM_SDK_PACK" "$STAGE/packages/Release/Shipping/"
+          cp runtime-pack-coreclr/benchmark-source.json "$STAGE/"
+          tar -czf runtime-r2r-coreclr/runtime-r2r-coreclr.tar.gz -C runtime-r2r-stage artifacts
+          echo "Staged $(basename "$WASM_SDK_PACK") and $CROSSGEN2_DIR" >&2
+
+      - name: Upload R2R toolchain
+        uses: actions/upload-artifact@v7
+        with:
+          name: runtime-r2r-coreclr
+          path: runtime-r2r-coreclr/
+          if-no-files-found: ignore
+          retention-days: 3
+
   # ── Job 2c: Build ASP.NET Core (only when building from source) ─────────────
   build-aspnetcore:
     name: Build ASP.NET Core
@@ -510,6 +541,24 @@ jobs:
         with:
           name: runtime-pack-coreclr
           path: ${{ env.ARTIFACTS_DIR }}/runtime-pack-coreclr
+
+      # Optional: absent when the runtime source does not produce the R2R toolchain.
+      - name: Download CoreCLR R2R toolchain (if built from source)
+        id: r2r-toolchain
+        if: needs.resolve.outputs.runtime-build-required == 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: runtime-r2r-coreclr
+          path: ${{ runner.temp }}/runtime-r2r-coreclr
+
+      - name: Extract CoreCLR R2R toolchain
+        if: steps.r2r-toolchain.outcome == 'success'
+        shell: bash
+        run: |
+          mkdir -p "${ARTIFACTS_DIR}/runtime-src-coreclr"
+          tar -xzf "${{ runner.temp }}/runtime-r2r-coreclr/runtime-r2r-coreclr.tar.gz" \
+            -C "${ARTIFACTS_DIR}/runtime-src-coreclr"
 
       - name: Download ASP.NET Core packages (if built from source)
         if: needs.resolve.outputs.aspnetcore-build-required == 'true'

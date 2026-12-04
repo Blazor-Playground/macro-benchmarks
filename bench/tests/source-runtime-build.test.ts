@@ -120,6 +120,24 @@ test('a matching runtime pack does not permit a cached compiler from another sou
     await assert.rejects(buildRuntime(ctx), /Runtime pack does not match/);
 });
 
+test('a CI-staged R2R toolchain from the matching source is used with prebuilt packs', async t => {
+    const ctx = await fixture(t);
+    await savedPacks(ctx);
+    const artifacts = join(ctx.artifactsDir, 'runtime-src-coreclr/artifacts');
+    const crossgen2Dir = join(artifacts, 'bin/coreclr/browser.wasm.Release/x64/crossgen2');
+    const shippingDir = join(artifacts, 'packages/Release/Shipping');
+    await mkdir(crossgen2Dir, { recursive: true });
+    await mkdir(shippingDir, { recursive: true });
+    await writeFile(join(shippingDir, 'Microsoft.NET.Sdk.WebAssembly.Pack.12.0.0-dev.nupkg'), '');
+    await writeFile(join(artifacts, 'benchmark-source.json'), JSON.stringify({
+        ...ctx.sdkInfo.runtimeSources!.coreclr, runtimePackVersion: '12.0.0-dev',
+    }));
+    const result = await buildRuntime(ctx);
+    assert.equal(result.crossgen2Dir, crossgen2Dir);
+    assert.equal(result.runtimePackagesDir, shippingDir);
+    assert.equal(result.r2rPackVersion, '12.0.0-dev');
+});
+
 test('a transferred build manifest supplies the actual runtime SDK rather than the collector SDK', async t => {
     const ctx = await fixture(t);
     const result = sdkInfoForBuild(sdk('12.0.100-collector'), {

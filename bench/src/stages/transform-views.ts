@@ -419,7 +419,7 @@ async function writeBucketView(
     const BUILD_SIZE_METRICS = new Set([
         'compile-time', 'disk-size-native',
         'disk-size-assemblies',
-        'download-size-cold', 'download-size-warm',
+        'download-size-cold', 'download-size-warm', 'download-size-eager-cold', 'download-size-eager-warm',
         'server-requests-cold', 'server-requests-warm',
     ]);
     const grid = new Map<string, Map<string, Map<string, (number | null)[]>>>();

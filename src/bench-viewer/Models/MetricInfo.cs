@@ -22,6 +22,8 @@ public class MetricInfo
         ["disk-size-assemblies"] = new("disk-size-assemblies", "Disk Size (*.dll.br)", "bytes", "size"),
         ["download-size-cold"] = new("download-size-cold", "Download Size Cold", "bytes", "size"),
         ["download-size-warm"] = new("download-size-warm", "Download Size Warm", "bytes", "size"),
+        ["download-size-eager-cold"] = new("download-size-eager-cold", "Eager Download Size Cold", "bytes", "size"),
+        ["download-size-eager-warm"] = new("download-size-eager-warm", "Eager Download Size Warm", "bytes", "size"),
         ["server-requests-cold"] = new("server-requests-cold", "Server Requests Cold", "count", "count"),
         ["server-requests-warm"] = new("server-requests-warm", "Server Requests Warm", "count", "count"),
         ["time-to-first-render-cold"] = new("time-to-first-render-cold", "Time to First Render (Cold)", "ms", "time"),

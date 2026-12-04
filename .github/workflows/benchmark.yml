@@ -557,7 +557,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p "${ARTIFACTS_DIR}/runtime-src-coreclr"
-          tar -xzf "${{ runner.temp }}/runtime-r2r-coreclr/runtime-r2r-coreclr.tar.gz" \
+          tar -xzf "${RUNNER_TEMP}/runtime-r2r-coreclr/runtime-r2r-coreclr.tar.gz" \
             -C "${ARTIFACTS_DIR}/runtime-src-coreclr"
 
       - name: Download ASP.NET Core packages (if built from source)

@@ -1,1 +1,1 @@
-{"coreclr/aot/desktop/chrome":[12,9,9,8],"coreclr/dev-loop/desktop/chrome":[11,12,10,10],"coreclr/no-workload/desktop/chrome":[8,11,11,10],"coreclr/r2r-pgo/desktop/chrome":[11,11,8,8]}
+{"coreclr/aot/desktop/chrome":[12,9,9,10,8],"coreclr/dev-loop/desktop/chrome":[11,12,10,9,10],"coreclr/no-workload/desktop/chrome":[8,11,11,8,10],"coreclr/r2r-pgo/desktop/chrome":[11,11,8,11,8]}

@@ -197,6 +197,39 @@
       "benchmarkDateTime": "2026-12-06T01:33:55.146Z",
       "ciRunId": "47592412385",
       "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/47592412385"
+    },
+    {
+      "sdkVersion": "12.0.100-alpha.1.26605.106",
+      "runtimeGitHash": "3551629c6d64e0c4958ef908af4a19b0352bb84b",
+      "aspnetCoreGitHash": "e7fd04c32aaf80580669136dd8b269fca6ba9960",
+      "sdkGitHash": "cb0e97eb5d11f03bf1407b816b5c5d3bbd94794c",
+      "vmrGitHash": "d9157d6beec316caadbb9a653d93d11cf4dfdc28",
+      "sdkCommitDateTime": "2026-12-03T21:05:15Z",
+      "vmrCommitDateTime": "2026-12-05T22:37:14Z",
+      "runtimeCommitDateTime": "2026-12-04T04:30:23Z",
+      "runtimeCommitAuthor": "Tom McDonald",
+      "runtimeCommitMessage": "Reject function evaluations during startup (#138336)",
+      "aspnetCoreCommitDateTime": "2026-12-04T22:04:41Z",
+      "aspnetCoreCommitAuthor": "Milos Kotlar",
+      "aspnetCoreCommitMessage": "Merge pull request #70806 from karmegams02/70568_test_failure",
+      "aspnetCoreVersion": "12.0.0-alpha.1.26605.106",
+      "runtimePackVersion": "12.0.0-alpha.1.26605.106",
+      "workloadVersion": "12.0.0-alpha.1.26605.106",
+      "bootstrapSdkVersion": "12.0.100-alpha.1.26571.102",
+      "releaseDate": "2026-12-05",
+      "major": 12,
+      "minor": 0,
+      "patch": 100,
+      "channel": "12.0",
+      "isPrerelease": true,
+      "monoRuntimePackAvailable": false,
+      "readyToRun": {
+        "compilation": "full",
+        "composite": true
+      },
+      "benchmarkDateTime": "2026-12-06T09:52:48.666Z",
+      "ciRunId": "47633885675",
+      "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/47633885675"
     }
   ],
   "apps": {

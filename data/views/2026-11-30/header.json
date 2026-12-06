@@ -166,7 +166,7 @@
       "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/47506631814"
     },
     {
-      "sdkVersion": "12.0.100-alpha.1.26605.101",
+      "sdkVersion": "12.0.100-alpha.1.26605.102",
       "runtimeGitHash": "3551629c6d64e0c4958ef908af4a19b0352bb84b",
       "aspnetCoreGitHash": "e7fd04c32aaf80580669136dd8b269fca6ba9960",
       "sdkGitHash": "cb0e97eb5d11f03bf1407b816b5c5d3bbd94794c",
@@ -179,9 +179,9 @@
       "aspnetCoreCommitDateTime": "2026-12-04T22:04:41Z",
       "aspnetCoreCommitAuthor": "Milos Kotlar",
       "aspnetCoreCommitMessage": "Merge pull request #70806 from karmegams02/70568_test_failure",
-      "aspnetCoreVersion": "12.0.0-alpha.1.26605.101",
-      "runtimePackVersion": "12.0.0-alpha.1.26605.101",
-      "workloadVersion": "12.0.0-alpha.1.26605.101",
+      "aspnetCoreVersion": "12.0.0-alpha.1.26605.102",
+      "runtimePackVersion": "12.0.0-alpha.1.26605.102",
+      "workloadVersion": "12.0.0-alpha.1.26605.102",
       "bootstrapSdkVersion": "12.0.100-alpha.1.26571.102",
       "releaseDate": "2026-12-05",
       "major": 12,
@@ -194,9 +194,9 @@
         "compilation": "full",
         "composite": true
       },
-      "benchmarkDateTime": "2026-12-05T18:47:40.912Z",
-      "ciRunId": "47554027550",
-      "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/47554027550"
+      "benchmarkDateTime": "2026-12-06T01:33:55.146Z",
+      "ciRunId": "47592412385",
+      "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/47592412385"
     }
   ],
   "apps": {

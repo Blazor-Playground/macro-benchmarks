@@ -237,7 +237,8 @@ test('FocusCharts draws horizontal experiment lines across full chart width with
     const drawCalls = [];
     const context = {
         save() {}, restore() {}, beginPath() {}, rect() {}, clip() {}, stroke() {},
-        fillRect() {}, strokeRect() {},
+        fillRect() { drawCalls.push(['fillRect']); },
+        strokeRect() { drawCalls.push(['strokeRect']); },
         fillText(text, x, y) { drawCalls.push(['text', text, x, y]); },
         setLineDash(value) { drawCalls.push(['dash', value]); },
         moveTo(x, y) { drawCalls.push(['move', x, y]); },
@@ -268,7 +269,8 @@ test('FocusCharts draws horizontal experiment lines across full chart width with
         });
         assert(drawCalls.some(c => c[0] === 'move' && c[1] === 20 && c[2] === 95));
         assert(drawCalls.some(c => c[0] === 'line' && c[1] === 380 && c[2] === 95));
-        assert(drawCalls.some(c => c[0] === 'text' && String(c[1]).includes('Exp CoreCLR: 26.06 s')));
+        assert(!drawCalls.some(c => c[0] === 'fillRect' || c[0] === 'strokeRect' || c[0] === 'text'),
+            'no pill rectangles or text labels are drawn inside the canvas plot area');
     } finally {
         names.forEach((name, index) => originals[index]
             ? Object.defineProperty(globalThis, name, originals[index]) : Reflect.deleteProperty(globalThis, name));

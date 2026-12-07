@@ -95,6 +95,38 @@
         <div class="focus-card-chart">
             @if (!Loading && LoadError == null && HasVisibleData)
             {
+                @if (Metric.Experiment is { } chartExp && HasVisibleExperimentPills(chartExp))
+                {
+                    <div class="focus-chart-exp-pills" aria-label="Experiment reference values">
+                        @if (ShowMeasurements)
+                        {
+                            @if (chartExp.CoreclrValue is > 0)
+                            {
+                                <span class="focus-chart-exp-pill exp-coreclr">
+                                    <i class="pill-swatch exp-coreclr"></i>@($"{chartExp.ShortLabel}: {Metric.FormatValue(chartExp.CoreclrValue)}")
+                                </span>
+                            }
+                            @if (chartExp.CoreclrEagerValue is > 0)
+                            {
+                                <span class="focus-chart-exp-pill exp-coreclr-eager">
+                                    <i class="pill-swatch exp-coreclr-eager"></i>@($"{chartExp.ShortLabel} eager: {Metric.FormatValue(chartExp.CoreclrEagerValue)}")
+                                </span>
+                            }
+                            @if (chartExp.MonoValue is > 0)
+                            {
+                                <span class="focus-chart-exp-pill exp-mono">
+                                    <i class="pill-swatch exp-mono"></i>@($"Exp Mono: {Metric.FormatValue(chartExp.MonoValue)}")
+                                </span>
+                            }
+                        }
+                        @if (ShowPercentage && chartExp.PercentValue is { } expPct)
+                        {
+                            <span class="focus-chart-exp-pill exp-coreclr">
+                                <i class="pill-swatch exp-coreclr"></i>@($"{chartExp.ShortLabel} vs Mono: {FormatSignedPercent(expPct)}")
+                            </span>
+                        }
+                    </div>
+                }
                 <div class="focus-plot">
                     <canvas id="@($"focus-{Owner}-{Metric.Id}")" role="img" aria-label="@ChartDescription"></canvas>
                 </div>
@@ -136,6 +168,14 @@
     private bool GraphsEnabled => ShowPercentage || ShowMeasurements;
     private bool HasVisibleData => (ShowPercentage && (Metric.Points.Any(point => point.Percent.HasValue) || Metric.Experiment?.PercentValue != null))
         || (ShowMeasurements && Metric.HasSeries);
+    private bool HasVisibleExperimentPills(FocusMetricExperimentOverlay exp) =>
+        (ShowMeasurements && (exp.CoreclrValue is > 0 || exp.CoreclrEagerValue is > 0 || exp.MonoValue is > 0))
+        || (ShowPercentage && exp.PercentValue != null);
+    private static string FormatSignedPercent(double value)
+    {
+        var rounded = Math.Round(value, 1, MidpointRounding.AwayFromZero);
+        return $"{(rounded > 0 ? "+" : "")}{rounded.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}%";
+    }
     private string ChartDescription =>
         $"{Metric.Title}. {Metric.Description} "
         + (Metric.FixedReference != null ? "Historical before source snapshots with a separately measured dashed after reference, without after observation markers. "

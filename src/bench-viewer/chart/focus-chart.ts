@@ -613,7 +613,6 @@ export class FocusCharts {
                     ctx.beginPath();
                     ctx.rect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top);
                     ctx.clip();
-                    const placedPills: number[] = [];
                     for (const line of model.experimentLines) {
                         const scale = scales[line.axis];
                         if (!scale) continue;
@@ -626,33 +625,6 @@ export class FocusCharts {
                         ctx.lineTo(chartArea.right, y);
                         ctx.stroke();
                         ctx.setLineDash([]);
-
-                        if (typeof ctx.fillText === 'function' && typeof ctx.measureText === 'function') {
-                            ctx.font = '600 9px sans-serif';
-                            const textWidth = ctx.measureText(line.label).width;
-                            const padX = 5;
-                            const pillHeight = 14;
-                            const pillWidth = textWidth + padX * 2;
-                            const pillX = Math.max(chartArea.left + 4, chartArea.right - pillWidth - 6);
-                            let pillY = Math.min(Math.max(chartArea.top + 2, y - pillHeight - 3), chartArea.bottom - pillHeight - 2);
-                            for (const usedY of placedPills) {
-                                if (Math.abs(pillY - usedY) < pillHeight + 2) {
-                                    pillY = Math.min(chartArea.bottom - pillHeight - 2, usedY + pillHeight + 3);
-                                }
-                            }
-                            placedPills.push(pillY);
-                            if (typeof ctx.fillRect === 'function') {
-                                ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-                                ctx.fillRect(pillX, pillY, pillWidth, pillHeight);
-                                if (typeof ctx.strokeRect === 'function') {
-                                    ctx.strokeStyle = line.color;
-                                    ctx.lineWidth = 1;
-                                    ctx.strokeRect(pillX, pillY, pillWidth, pillHeight);
-                                }
-                            }
-                            ctx.fillStyle = line.color;
-                            ctx.fillText(line.label, pillX + padX, pillY + 10);
-                        }
                     }
                     ctx.restore();
                 },
@@ -734,6 +706,14 @@ export class FocusCharts {
                                             const vsPoint = percentVsMono(exp.coreclrValue, hovered?.coreclr ?? null);
                                             lines.push(
                                                 `${exp.shortLabel} (${exp.coreclrPreset}): ${formatFocusValue(exp.coreclrValue, metric)}` +
+                                                (vsPoint !== null ? ` (${signedPercent(vsPoint)} vs point)` : ''),
+                                            );
+                                        }
+                                        if (visibility.measurements && isPositive(exp.coreclrEagerValue ?? null)) {
+                                            const hovered = metric.points[items?.[0]?.dataIndex ?? -1];
+                                            const vsPoint = percentVsMono(exp.coreclrEagerValue ?? null, hovered?.coreclr ?? null);
+                                            lines.push(
+                                                `${exp.shortLabel} eager: ${formatFocusValue(exp.coreclrEagerValue ?? null, metric)}` +
                                                 (vsPoint !== null ? ` (${signedPercent(vsPoint)} vs point)` : ''),
                                             );
                                         }

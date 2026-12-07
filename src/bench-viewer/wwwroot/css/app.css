@@ -1089,6 +1089,68 @@ code {
     padding: 10px 8px;
 }
 
+.net12-focus .focus-chart-exp-pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px 6px;
+    margin: 0 2px 5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.net12-focus .focus-chart-exp-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #fff;
+    font-size: 9.5px;
+    font-weight: 600;
+    line-height: 1.45;
+    white-space: nowrap;
+}
+
+.net12-focus .focus-chart-exp-pill.exp-coreclr {
+    color: #0f766e;
+    border: 1px solid #99f6e4;
+    background: #f0fdfa;
+}
+
+.net12-focus .focus-chart-exp-pill.exp-coreclr-eager {
+    color: #0369a1;
+    border: 1px solid #bae6fd;
+    background: #f0f9ff;
+}
+
+.net12-focus .focus-chart-exp-pill.exp-mono {
+    color: #b45309;
+    border: 1px solid #fde68a;
+    background: #fffbeb;
+}
+
+.net12-focus .focus-chart-exp-pill .pill-swatch {
+    display: inline-block;
+    width: 12px;
+    height: 0;
+    border-top-width: 2px;
+}
+
+.net12-focus .focus-chart-exp-pill .pill-swatch.exp-coreclr {
+    border-top-style: dashed;
+    border-top-color: #0d9488;
+}
+
+.net12-focus .focus-chart-exp-pill .pill-swatch.exp-coreclr-eager {
+    border-top-style: dotted;
+    border-top-color: #0284c7;
+}
+
+.net12-focus .focus-chart-exp-pill .pill-swatch.exp-mono {
+    border-top-style: dotted;
+    border-top-color: #d97706;
+}
+
 .net12-focus .focus-plot {
     position: relative;
     height: 166px;

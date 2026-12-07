@@ -780,6 +780,7 @@ code {
 .net12-focus .focus-legend .mono { border-color: #f4b400; }
 .net12-focus .focus-legend .percent { border-color: #7b4bc4; border-top-style: dashed; }
 .net12-focus .focus-legend .exp-coreclr { border-color: #0d9488; border-top-style: dashed; }
+.net12-focus .focus-legend .exp-coreclr-eager { border-color: #0284c7; border-top-style: dotted; }
 .net12-focus .focus-legend .exp-mono { border-color: #d97706; border-top-style: dotted; }
 
 .net12-focus .focus-experiment-banner {
@@ -1060,11 +1061,16 @@ code {
 .net12-focus .focus-dot.coreclr { background: #4285f4; }
 .net12-focus .focus-dot.mono { background: #f4b400; }
 .net12-focus .focus-dot.exp-coreclr { background: #0d9488; }
+.net12-focus .focus-dot.exp-coreclr-eager { background: #0284c7; }
 
 .net12-focus .focus-exp-row {
     padding-top: 5px;
     margin-top: 7px !important;
     border-top: 1px dashed #ccfbf1;
+}
+
+.net12-focus .focus-exp-subrow {
+    margin-top: 3px !important;
 }
 
 .net12-focus .focus-exp-delta {

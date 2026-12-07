@@ -8,6 +8,7 @@ import { ensureBranchCheckout } from '../lib/branch-checkout.js';
 import { isPrerelease, getVersionMajor, compareVersions } from '../lib/version-utils.js';
 import { sortedIQM, sortedMedian } from '../lib/stats.js';
 import { computeAndWriteDelta } from '../lib/delta.js';
+import { assertLiveMutationAllowed } from '../lib/live-mutation-guard.js';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -61,6 +62,7 @@ interface ViewIndex {
 // ── Stage Entry ──────────────────────────────────────────────────────────────
 
 export async function run(ctx: BenchContext): Promise<BenchContext> {
+    assertLiveMutationAllowed(ctx, 'transform-views');
     await ensureBranchCheckout(ctx.repoRoot, 'gh-pages', 'gh-pages', {
         verbose: ctx.verbose,
         sparsePaths: ['data'],
@@ -191,7 +193,7 @@ async function loadResults(ctx: BenchContext): Promise<LoadedResult[]> {
 // per-run samples, all replicas' samples are pooled and IQM-trimmed (balanced design →
 // machine noise divided by replica count + global outlier rejection). Metrics without raw
 // samples (sizes, memory) fall back to the median of the replica point values.
-function mergeReplicaMetrics(
+export function mergeReplicaMetrics(
     replicas: { metrics: Record<string, number>; rawSamples?: Record<string, number[]> }[],
 ): Record<string, number> {
     const keys = new Set<string>();

@@ -779,6 +779,145 @@ code {
 .net12-focus .focus-legend .reference { border-top-style: dashed; }
 .net12-focus .focus-legend .mono { border-color: #f4b400; }
 .net12-focus .focus-legend .percent { border-color: #7b4bc4; border-top-style: dashed; }
+.net12-focus .focus-legend .exp-coreclr { border-color: #0d9488; border-top-style: dashed; }
+.net12-focus .focus-legend .exp-mono { border-color: #d97706; border-top-style: dotted; }
+
+.net12-focus .focus-experiment-banner {
+    margin: 10px 0 6px;
+    padding: 11px 14px;
+    background: #ecfdf5;
+    border: 1px solid #99f6e4;
+    border-left: 4px solid #0d9488;
+    border-radius: 8px;
+    color: #134e4a;
+    font-size: 11px;
+}
+
+.net12-focus .focus-experiment-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.net12-focus .focus-experiment-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+}
+
+.net12-focus .focus-experiment-badge {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: #0d9488;
+    color: #fff;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.net12-focus .focus-experiment-slug {
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: #ccfbf1;
+    color: #115e59;
+    font-size: 10px;
+}
+
+.net12-focus .focus-experiment-sdk {
+    color: #0f766e;
+}
+
+.net12-focus .focus-experiment-run-link {
+    color: #0f766e;
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.net12-focus .focus-experiment-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.net12-focus .focus-experiment-preset-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    color: #115e59;
+}
+
+.net12-focus .focus-experiment-preset-label select,
+.net12-focus .focus-experiment-btn {
+    padding: 3px 8px;
+    border-radius: 5px;
+    border: 1px solid #5eead4;
+    background: #fff;
+    color: #115e59;
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.net12-focus .focus-experiment-btn:hover {
+    background: #f0fdfa;
+}
+
+.net12-focus .focus-experiment-note {
+    margin: 6px 0 0;
+    color: #0f766e;
+    line-height: 1.4;
+}
+
+.net12-focus .focus-experiment-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.net12-focus .focus-experiment-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid #99f6e4;
+    color: #0f766e;
+    font-size: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    text-decoration: none;
+}
+
+.net12-focus .focus-experiment-chip:hover {
+    background: #ccfbf1;
+}
+
+.net12-focus .focus-chip-tag {
+    font-family: system-ui, sans-serif;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 8.5px;
+    color: #0d9488;
+}
+
+.net12-focus .focus-experiment-switch {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #fef3c7;
+    border: 1px solid #fde68a;
+    color: #92400e;
+    font-size: 9.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
 
 .net12-focus .focus-metrics {
     display: grid;
@@ -920,6 +1059,21 @@ code {
 
 .net12-focus .focus-dot.coreclr { background: #4285f4; }
 .net12-focus .focus-dot.mono { background: #f4b400; }
+.net12-focus .focus-dot.exp-coreclr { background: #0d9488; }
+
+.net12-focus .focus-exp-row {
+    padding-top: 5px;
+    margin-top: 7px !important;
+    border-top: 1px dashed #ccfbf1;
+}
+
+.net12-focus .focus-exp-delta {
+    display: block;
+    font-size: 9.5px;
+    font-weight: 600;
+    text-align: right;
+    margin-top: 1px;
+}
 
 .net12-focus .focus-card-chart {
     min-width: 0;

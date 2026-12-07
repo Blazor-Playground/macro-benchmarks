@@ -12,6 +12,7 @@ namespace BenchViewer.Pages;
 public partial class Net12Focus
 {
     [SupplyParameterFromQuery(Name = "local")] public bool Local { get; set; }
+    [SupplyParameterFromQuery(Name = "experiment")] public string? Experiment { get; set; }
     [Inject] private NavigationManager Navigation { get; set; } = default!;
 
     private static readonly (string Value, string Label)[] Ranges =
@@ -21,6 +22,8 @@ public partial class Net12Focus
     private string range = "14d";
     private string flavor = "";
     private string startupProfile = "";
+    private string experimentPreset = "auto";
+    private string loadedExperimentId = "";
     private FocusConfiguration? configuration;
     private bool averaged;
     private bool showBands = true;
@@ -58,6 +61,18 @@ public partial class Net12Focus
                 build.MetricTitles.Add(metric.Title);
             }
             return builds.Values.ToList();
+        }
+    }
+
+    private string ActiveExperimentId => string.IsNullOrWhiteSpace(Experiment) ? "" : Experiment.Trim();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (disposed || Local || owner.Length == 0) return;
+        if (ActiveExperimentId != loadedExperimentId)
+        {
+            experimentPreset = "auto";
+            await Load(false);
         }
     }
 
@@ -119,7 +134,11 @@ public partial class Net12Focus
         StateHasChanged();
         try
         {
-            var json = await FocusInterop.Load(owner, app, range, flavor, startupProfile, force);
+            var requestedExperiment = ActiveExperimentId;
+            loadedExperimentId = requestedExperiment;
+            var json = requestedExperiment.Length > 0
+                ? await FocusInterop.LoadExperiment(owner, Navigation.BaseUri, requestedExperiment, app, range, flavor, startupProfile, experimentPreset, force)
+                : await FocusInterop.Load(owner, app, range, flavor, startupProfile, force);
             if (disposed || request != generation) return;
             var result = JsonSerializer.Deserialize(json, FocusJsonContext.Default.FocusLoadResult)
                 ?? throw new JsonException("The focus response was empty.");
@@ -211,6 +230,32 @@ public partial class Net12Focus
         }
         startupProfile = selected;
         await Load(false);
+    }
+
+    private async Task ChangeExperimentPreset(ChangeEventArgs args)
+    {
+        var selected = args.Value?.ToString() ?? "auto";
+        if (selected == experimentPreset) return;
+        experimentPreset = selected;
+        await Load(false);
+    }
+
+    private void OpenExperimentProvenance()
+    {
+        if (owner.Length == 0 || report?.Experiment == null) return;
+        try
+        {
+            FocusInterop.ShowExperimentDetail(owner);
+        }
+        catch (JSException exception)
+        {
+            ShowError(exception);
+        }
+    }
+
+    private void ClearExperimentOverlay()
+    {
+        Navigation.NavigateTo("net12-focus");
     }
 
     private void SetAverage(bool value)

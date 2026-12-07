@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { copyFile, mkdir } from 'node:fs/promises';
 import { type BenchContext } from '../context.js';
 import { commitAndPush } from '../lib/git-push.js';
+import { assertLiveMutationAllowed } from '../lib/live-mutation-guard.js';
 import { info } from '../log.js';
 
 // ── Stage: update-cache ──────────────────────────────────────────────────────
@@ -15,6 +16,7 @@ import { info } from '../log.js';
 const CACHE_FILES = ['daily-packs-list.json', 'release-packs-list.json', 'commits-list.json'];
 
 export async function run(ctx: BenchContext): Promise<BenchContext> {
+    assertLiveMutationAllowed(ctx, 'update-cache');
     const trackingDir = join(ctx.repoRoot, 'tracking');
     const cacheDir = join(trackingDir, 'cache');
     await mkdir(cacheDir, { recursive: true });

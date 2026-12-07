@@ -46,6 +46,19 @@
                 {
                     <div><dt><span class="focus-dot" style="background:#72a5c4"></span>@Metric.CoreclrBeforeLabel</dt><dd>@Metric.FormatValue(Metric.Latest?.CoreclrBefore)</dd></div>
                 }
+                @if (Metric.Experiment is { CoreclrValue: > 0 } expOverlay)
+                {
+                    <div class="focus-exp-row">
+                        <dt><span class="focus-dot exp-coreclr"></span>@expOverlay.ShortLabel</dt>
+                        <dd>
+                            @Metric.FormatValue(expOverlay.CoreclrValue)
+                            @if (expOverlay.DeltaVsLiveCoreclr is { } expDelta)
+                            {
+                                <span class="focus-exp-delta @expDelta.Tone" title="Experiment CoreCLR vs latest live CoreCLR">(@expDelta.Magnitude @expDelta.Verdict)</span>
+                            }
+                        </dd>
+                    </div>
+                }
             </dl>
         }
         else
@@ -108,7 +121,7 @@
     [Parameter] public bool IsLocalComparison { get; set; }
     private string ProfileLabel => Metric.Profile == "mobile" ? "Mobile" : "Desktop";
     private bool GraphsEnabled => ShowPercentage || ShowMeasurements;
-    private bool HasVisibleData => (ShowPercentage && Metric.Points.Any(point => point.Percent.HasValue))
+    private bool HasVisibleData => (ShowPercentage && (Metric.Points.Any(point => point.Percent.HasValue) || Metric.Experiment?.PercentValue != null))
         || (ShowMeasurements && Metric.HasSeries);
     private string ChartDescription =>
         $"{Metric.Title}. {Metric.Description} "

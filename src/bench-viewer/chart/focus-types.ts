@@ -160,6 +160,7 @@ export interface FocusMetricDefinition {
 
 export interface FocusMetricReport extends FocusMetricDefinition {
     fixedReference?: FocusFixedReference;
+    experiment?: FocusMetricExperimentOverlay;
     comparisonLabel?: string;
     coreclrBeforeLabel?: string;
     secondaryComparison?: FocusComparison | null;
@@ -191,8 +192,48 @@ export interface FocusFixedReference {
     rounds: number | null;
 }
 
+export interface FocusExperimentChip {
+    label: string;
+    url: string;
+    component: 'runtime' | 'sdk' | 'aspnetcore' | 'mono';
+    kind: 'base' | 'pr' | 'ref';
+    tooltip?: string;
+}
+
+export interface FocusExperimentSummary {
+    experimentId: string;
+    title: string;
+    note: string | null;
+    createdAt: string;
+    sdkVersion: string;
+    workflowRunUrl: string | null;
+    workflowRunId: number | null;
+    harnessSha: string | null;
+    includeHostRuntime: boolean;
+    switches: string[];
+    availablePresets: string[];
+    selectedPresetOverride: string;
+    chips: FocusExperimentChip[];
+}
+
+export interface FocusMetricExperimentOverlay {
+    experimentId: string;
+    shortLabel: string;
+    coreclrPreset: string;
+    monoPreset: string | null;
+    coreclrValue: number | null;
+    monoValue: number | null;
+    percentValue: number | null;
+    percentBaselineKind: 'experiment-mono' | 'live-mono' | null;
+    deltaVsLiveCoreclr: FocusComparison | null;
+    deltaVsLiveMono: FocusComparison | null;
+    replicas: number | null;
+    measuredAt: string | null;
+}
+
 export interface FocusReport extends FocusSelection {
     comparisonKind?: 'local';
+    experiment?: FocusExperimentSummary;
     flavorLabel: string;
     cohort: FocusCohort;
     app: string;

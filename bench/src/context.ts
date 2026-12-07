@@ -2,6 +2,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { type App, type Engine, type Preset, type Profile, type Runtime, type Stage } from './enums.js';
 import type { DebugMonoBaselineRuntime } from './lib/debug-results.js';
+import type { ComposedSources } from './lib/experiment-sources.js';
 
 // ── SDK Info (populated by resolve-sdk stage) ───────────────────────────────
 
@@ -82,7 +83,7 @@ export interface BuildManifestEntry {
         composite: boolean;
         profile?: { package: string; version: string; file: string; sha256: string };
     };
-    integrity: { fileCount: number; totalBytes: number };
+    integrity: { fileCount: number; totalBytes: number; treeSha256?: string };
     publishDir: string;
     runtimeSources?: RuntimeSources;
 }
@@ -98,6 +99,7 @@ export interface BuildShardReport {
     completedAt: string;
     succeeded: BuildManifestEntry[];
     failures: BuildFailureSummary[];
+    composedSources?: ComposedSources;
 }
 
 // ── Main Context ─────────────────────────────────────────────────────────────
@@ -107,25 +109,45 @@ export interface BenchContext {
     stages: Stage[];
     dryRun: boolean;
     verbose: boolean;
+    experimental?: boolean;
+    experimentId?: string;
+    experimentTitle?: string;
+    experimentNote?: string;
+    experimentBundleDir?: string;
+    experimentBundlePath?: string;
+    expectedExperimentSha256?: string;
 
     // ── SDK & Runtime ──
     sdkChannel: string;
     sdkVersion: string;
+    sdkRepo?: string;
+    sdkCommit?: string;
+    sdkPRs?: string;
+    sdkBuildRequired?: boolean;
+    sdkOverlayDir?: string;
     runtimePack: string;
     runtimeCommit: string;
     runtimeRepo: string;
     /** Source ref; runtimeCommit is the immutable checkout pin. */
     runtimeRef: string;
     runtimePR: string;
+    runtimePRs?: string;
+    runtimeTarget?: 'wasm' | 'host' | 'both';
+    hostRuntimeBuildRequired?: boolean;
+    hostRuntimeLibs?: string[];
+    hostRuntimeOverlayDir?: string;
+    hostRuntimeSwitches?: Record<string, boolean>;
     runtimeBuildRequired: boolean;
 
     // ── ASP.NET Core ──
     aspnetCoreCommit: string;
     aspnetCorePR: string;
+    aspnetCorePRs?: string;
     aspnetCoreRepo: string;
     aspnetCoreBuildRequired: boolean;
     aspnetCorePackagesDir?: string;
     aspnetCorePackageVersion?: string;
+    composedSources?: ComposedSources;
 
     // ── Filters ──
     apps: App[];

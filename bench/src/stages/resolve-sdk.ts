@@ -21,6 +21,13 @@ import {
 } from '../lib/http.js';
 import { updateBuildLock } from '../lib/build-lock.js';
 import { monoPackAvailable } from '../lib/debug-sdk.js';
+import {
+    defaultSourceLookupApi,
+    parseOverlaySpecs,
+    resolveComposedSource,
+    type ComposedSources,
+    type SourceLookupApi,
+} from '../lib/experiment-sources.js';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -161,70 +168,6 @@ function resolveTarget(ctx: BenchContext, packs: TaggedPack[]): ResolvedTarget {
 
 // ── PR Resolution ────────────────────────────────────────────────────────────
 
-interface GitHubPR {
-    head: {
-        sha: string;
-        ref: string;
-        repo: { full_name: string } | null;
-    };
-    title: string;
-    user: { login: string } | null;
-}
-
-async function resolveRuntimePR(prNumber: string): Promise<{
-    runtimeCommit: string;
-    runtimeRepo: string;
-    branchName: string;
-    prTitle: string;
-    prAuthor: string;
-}> {
-    const token = await resolveGitHubToken();
-    const headers = githubHeaders(token);
-    const pr = await fetchJson<GitHubPR>(
-        `${GITHUB_API}/repos/dotnet/runtime/pulls/${prNumber}`, headers,
-    );
-    if (!pr) {
-        throw new Error(`Could not fetch PR #${prNumber} from dotnet/runtime`);
-    }
-    if (!pr.head.repo) {
-        throw new Error(`PR #${prNumber} head repo is null (fork may have been deleted)`);
-    }
-    return {
-        runtimeCommit: pr.head.sha,
-        runtimeRepo: pr.head.repo.full_name,
-        branchName: pr.head.ref,
-        prTitle: pr.title,
-        prAuthor: pr.user?.login ?? 'unknown',
-    };
-}
-
-async function resolveAspNetCorePR(prNumber: string): Promise<{
-    aspnetCoreCommit: string;
-    aspnetCoreRepo: string;
-    branchName: string;
-    prTitle: string;
-    prAuthor: string;
-}> {
-    const token = await resolveGitHubToken();
-    const headers = githubHeaders(token);
-    const pr = await fetchJson<GitHubPR>(
-        `${GITHUB_API}/repos/dotnet/aspnetcore/pulls/${prNumber}`, headers,
-    );
-    if (!pr) {
-        throw new Error(`Could not fetch PR #${prNumber} from dotnet/aspnetcore`);
-    }
-    if (!pr.head.repo) {
-        throw new Error(`PR #${prNumber} head repo is null (fork may have been deleted)`);
-    }
-    return {
-        aspnetCoreCommit: pr.head.sha,
-        aspnetCoreRepo: pr.head.repo.full_name,
-        branchName: pr.head.ref,
-        prTitle: pr.title,
-        prAuthor: pr.user?.login ?? 'unknown',
-    };
-}
-
 async function fetchCommitMetadata(repo: string, sha: string): Promise<{
     commitDateTime: string;
     commitAuthor: string;
@@ -284,8 +227,21 @@ export async function resolveSourceBuiltRuntimeSources(
 
 // ── Stage Entry Point ────────────────────────────────────────────────────────
 
-export async function run(ctx: BenchContext): Promise<BenchContext> {
+export async function run(ctx: BenchContext, sourceApi?: SourceLookupApi): Promise<BenchContext> {
     banner('Resolve SDK');
+
+    const api = sourceApi ?? defaultSourceLookupApi();
+    const targetMode = ctx.runtimeTarget || 'wasm';
+
+    if (ctx.runtimePR && ctx.runtimePRs) {
+        throw new Error('Cannot specify both --runtime-pr and --runtime-prs; pass all PRs to --runtime-prs.');
+    }
+    if (ctx.aspnetCorePR && ctx.aspnetCorePRs) {
+        throw new Error('Cannot specify both --aspnetcore-pr and --aspnetcore-prs; pass all PRs to --aspnetcore-prs.');
+    }
+    if ((targetMode === 'host' || targetMode === 'both') && !ctx.runtimeCommit && !ctx.runtimePR && !ctx.runtimePRs) {
+        throw new Error(`--runtime-target ${targetMode} requires --runtime-commit, --runtime-pr, or --runtime-prs.`);
+    }
 
     // ── Step 0: Resolve --runtime-pr to commit + repo ────────────────────
     if (ctx.runtimePR) {
@@ -293,15 +249,15 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
             throw new Error('Cannot specify both --runtime-pr and --runtime-commit');
         }
         info(`Resolving PR #${ctx.runtimePR}...`);
-        const pr = await resolveRuntimePR(ctx.runtimePR);
-        info(`PR #${ctx.runtimePR}: ${pr.prTitle}`);
-        info(`  repo: ${pr.runtimeRepo}, branch: ${pr.branchName}`);
-        info(`  head commit: ${pr.runtimeCommit.slice(0, 10)}`);
+        const pr = await api.resolvePullRequest('dotnet/runtime', Number(ctx.runtimePR));
+        info(`PR #${ctx.runtimePR}: ${pr.title}`);
+        info(`  repo: ${pr.headRepo}, branch: ${pr.headRef}`);
+        info(`  head commit: ${pr.headSha.slice(0, 10)}`);
         ctx = {
             ...ctx,
-            runtimeCommit: pr.runtimeCommit,
-            runtimeRepo: pr.runtimeRepo,
-            runtimeRef: pr.branchName,
+            runtimeCommit: pr.headSha,
+            runtimeRepo: pr.headRepo,
+            runtimeRef: pr.headRef,
         };
     }
 
@@ -311,17 +267,17 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
             throw new Error('Cannot specify both --aspnetcore-pr and --aspnetcore-commit');
         }
         info(`Resolving ASP.NET Core PR #${ctx.aspnetCorePR}...`);
-        const pr = await resolveAspNetCorePR(ctx.aspnetCorePR);
-        info(`PR #${ctx.aspnetCorePR}: ${pr.prTitle}`);
-        info(`  repo: ${pr.aspnetCoreRepo}, branch: ${pr.branchName}`);
-        info(`  head commit: ${pr.aspnetCoreCommit.slice(0, 10)}`);
-        ctx = { ...ctx, aspnetCoreCommit: pr.aspnetCoreCommit, aspnetCoreRepo: pr.aspnetCoreRepo };
+        const pr = await api.resolvePullRequest('dotnet/aspnetcore', Number(ctx.aspnetCorePR));
+        info(`PR #${ctx.aspnetCorePR}: ${pr.title}`);
+        info(`  repo: ${pr.headRepo}, branch: ${pr.headRef}`);
+        info(`  head commit: ${pr.headSha.slice(0, 10)}`);
+        ctx = { ...ctx, aspnetCoreCommit: pr.headSha, aspnetCoreRepo: pr.headRepo };
     }
 
-    // ── Step 0c: Mark runtime build required ─────────────────────────────
+    // ── Step 0c: Mark runtime build required (skip wasm source pin when targetMode === 'host') ──
     let runtimeMeta: { commitDateTime: string; commitAuthor: string; commitMessage: string } | undefined;
     let runtimeSources: SourceBuiltRuntimeSources | undefined;
-    if (ctx.runtimeCommit) {
+    if (ctx.runtimeCommit && targetMode !== 'host') {
         const coreclrSelection = {
             repo: ctx.runtimeRepo,
             ref: ctx.runtimeRef || ctx.runtimeCommit,
@@ -337,6 +293,7 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
             runtimeCommit: coreclrSource.commit,
             runtimeRef: coreclrSource.ref,
             runtimeBuildRequired: true,
+            hostRuntimeBuildRequired: targetMode === 'both',
         };
         runtimeMeta = {
             commitDateTime: coreclrSource.committedAt,
@@ -364,6 +321,144 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
     const { runtimeEntry, sdkEntry } = resolveTarget(ctx, packs);
 
     const sdkVersion = sdkEntry.entry.sdkVersion;
+    const composedSources: ComposedSources = { ...(ctx.composedSources ?? {}) };
+
+    // ── Step 2b: Resolve multi-PR / composed overlays (runtime / sdk / aspnetcore) ──
+    if (ctx.runtimePRs || (targetMode === 'host' && ctx.runtimeCommit)) {
+        const baseRepo = ctx.runtimeCommit ? ctx.runtimeRepo : 'dotnet/runtime';
+        const baseRef = ctx.runtimeCommit ? (ctx.runtimeRef || ctx.runtimeCommit) : sdkEntry.entry.runtimeGitHash;
+        const overlaySpecs = parseOverlaySpecs(ctx.runtimePRs || '', 'dotnet/runtime');
+        const runtimePlan = await resolveComposedSource({
+            component: 'runtime',
+            baseRepo,
+            baseRef,
+            overlaySpecs,
+            api,
+        });
+        composedSources.runtime = runtimePlan;
+        const tip = runtimePlan.overlays.at(-1);
+        const composedRef = runtimePlan.overlays.length > 0
+            ? `${runtimePlan.base.ref}+${runtimePlan.overlays.map(o => o.prNumber ? `#${o.prNumber}` : o.ref).join('+')}`
+            : runtimePlan.base.ref;
+        const tipCommit = tip ? tip.commit : runtimePlan.base.commit;
+
+        if (targetMode === 'host') {
+            runtimeSources = undefined;
+            runtimeMeta = undefined;
+            ctx = {
+                ...ctx,
+                runtimeCommit: tipCommit,
+                runtimeRef: composedRef,
+                runtimeBuildRequired: false,
+                hostRuntimeBuildRequired: true,
+            };
+            info(`Composed host-only CoreCLR BCL overlay: base ${runtimePlan.base.repo}@${runtimePlan.base.commit.slice(0, 10)} + ${runtimePlan.overlays.length} overlay(s)`);
+        } else {
+            const coreclrInfo: RuntimeSourceInfo = {
+                repo: runtimePlan.base.repo,
+                ref: composedRef,
+                commit: tipCommit,
+                committedAt: tip?.committedAt || runtimePlan.base.committedAt || sdkEntry.entry.runtimeCommitDateTime,
+                commitAuthor: tip?.author || runtimePlan.base.commitAuthor || sdkEntry.entry.runtimeCommitAuthor,
+                commitMessage: tip?.title || runtimePlan.base.commitMessage || sdkEntry.entry.runtimeCommitMessage,
+            };
+            const monoSource: RuntimeSourceInfo = runtimeSources?.[Runtime.Mono]
+                ?? await (sourceApi
+                    ? api.resolveRef(MONO_RUNTIME_REPO, MONO_RUNTIME_REF).then(d => ({
+                        repo: MONO_RUNTIME_REPO,
+                        ref: MONO_RUNTIME_REF,
+                        commit: d.sha,
+                        committedAt: d.commitDateTime,
+                        commitAuthor: d.commitAuthor,
+                        commitMessage: d.commitMessage,
+                    }))
+                    : resolveRuntimeSource({ repo: MONO_RUNTIME_REPO, ref: MONO_RUNTIME_REF }));
+            runtimeSources = {
+                [Runtime.CoreCLR]: coreclrInfo,
+                [Runtime.Mono]: monoSource,
+            };
+            ctx = {
+                ...ctx,
+                runtimeCommit: coreclrInfo.commit,
+                runtimeRef: coreclrInfo.ref,
+                runtimeBuildRequired: true,
+                hostRuntimeBuildRequired: targetMode === 'both',
+            };
+            runtimeMeta = {
+                commitDateTime: coreclrInfo.committedAt,
+                commitAuthor: coreclrInfo.commitAuthor,
+                commitMessage: coreclrInfo.commitMessage,
+            };
+            info(`Composed CoreCLR runtime: base ${runtimePlan.base.repo}@${runtimePlan.base.commit.slice(0, 10)} + ${runtimePlan.overlays.length} overlay(s)`);
+        }
+    } else if (ctx.experimental && runtimeSources?.[Runtime.CoreCLR] && !composedSources.runtime) {
+        const core = runtimeSources[Runtime.CoreCLR];
+        composedSources.runtime = {
+            component: 'runtime',
+            base: {
+                repo: core.repo,
+                ref: core.ref,
+                commit: core.commit,
+                committedAt: core.committedAt,
+                commitAuthor: core.commitAuthor,
+                commitMessage: core.commitMessage,
+                url: `https://github.com/${core.repo}/commit/${core.commit}`,
+            },
+            overlays: [],
+            mergedCommit: core.commit,
+        };
+    }
+
+    if (ctx.sdkCommit || ctx.sdkPRs) {
+        const baseRepo = ctx.sdkCommit ? (ctx.sdkRepo || 'dotnet/sdk') : 'dotnet/sdk';
+        const baseRef = ctx.sdkCommit || sdkEntry.entry.sdkGitHash;
+        const overlaySpecs = parseOverlaySpecs(ctx.sdkPRs || '', 'dotnet/sdk');
+        const sdkPlan = await resolveComposedSource({
+            component: 'sdk',
+            baseRepo,
+            baseRef,
+            overlaySpecs,
+            api: sourceApi,
+        });
+        composedSources.sdk = sdkPlan;
+        ctx = {
+            ...ctx,
+            sdkCommit: (sdkPlan.overlays.at(-1)?.commit ?? sdkPlan.base.commit),
+            sdkBuildRequired: true,
+        };
+        info(`Composed SDK StaticWebAssets: base ${sdkPlan.base.repo}@${sdkPlan.base.commit.slice(0, 10)} + ${sdkPlan.overlays.length} overlay(s)`);
+    }
+
+    if (ctx.aspnetCorePRs) {
+        const baseRepo = ctx.aspnetCoreCommit ? ctx.aspnetCoreRepo : 'dotnet/aspnetcore';
+        const baseRef = ctx.aspnetCoreCommit || sdkEntry.entry.aspnetCoreGitHash;
+        const overlaySpecs = parseOverlaySpecs(ctx.aspnetCorePRs, 'dotnet/aspnetcore');
+        const aspPlan = await resolveComposedSource({
+            component: 'aspnetcore',
+            baseRepo,
+            baseRef,
+            overlaySpecs,
+            api: sourceApi,
+        });
+        composedSources.aspnetcore = aspPlan;
+        const tip = aspPlan.overlays.at(-1);
+        const aspCommit = tip ? tip.commit : aspPlan.base.commit;
+        ctx = {
+            ...ctx,
+            aspnetCoreCommit: aspCommit,
+            aspnetCoreBuildRequired: true,
+        };
+        aspnetCoreMeta = {
+            commitDateTime: tip?.committedAt || aspPlan.base.committedAt || sdkEntry.entry.aspnetCoreCommitDateTime,
+            commitAuthor: tip?.author || aspPlan.base.commitAuthor || sdkEntry.entry.aspnetCoreCommitAuthor,
+            commitMessage: tip?.title || aspPlan.base.commitMessage || sdkEntry.entry.aspnetCoreCommitMessage,
+        };
+        info(`Composed ASP.NET Core: base ${aspPlan.base.repo}@${aspPlan.base.commit.slice(0, 10)} + ${aspPlan.overlays.length} overlay(s)`);
+    }
+
+    if (Object.keys(composedSources).length > 0) {
+        ctx = { ...ctx, composedSources };
+    }
 
     // ── Step 3: Build SdkInfo ────────────────────────────────────────────
     const sdkInfo: SdkInfo = populateVersionFields({
@@ -429,9 +524,17 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
         info('This is the latest daily build for the channel');
     }
 
-    // ── Step 5: Compute paths ────────────────────────────────────────────
+    // ── Step 5: Compute paths (isolate SDK install when host/SDK overlays or switches are active) ──
     const platform = ctx.platform;
-    const sdkDirName = `${platform}.sdk${sdkVersion}`;
+    const mutatesSdk = Boolean(
+        ctx.hostRuntimeBuildRequired
+        || ctx.sdkBuildRequired
+        || (ctx.hostRuntimeSwitches && Object.keys(ctx.hostRuntimeSwitches).length > 0),
+    );
+    const sdkSuffix = mutatesSdk
+        ? `.exp-${ctx.experimentId || 'overlay'}`
+        : '';
+    const sdkDirName = `${platform}.sdk${sdkVersion}${sdkSuffix}`;
     const sdkDir = join(ctx.artifactsDir, 'sdks', sdkDirName);
     const dotnetBin = join(sdkDir, platform === 'windows' ? 'dotnet.exe' : 'dotnet');
 
@@ -439,6 +542,11 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
     let buildLabel = sdkVersion;
     if (ctx.runtimeBuildRequired) {
         buildLabel += `_rt-${ctx.runtimeCommit.slice(0, 10)}`;
+    } else if (ctx.hostRuntimeBuildRequired && ctx.runtimeCommit) {
+        buildLabel += `_hostrt-${ctx.runtimeCommit.slice(0, 10)}`;
+    }
+    if (ctx.sdkBuildRequired && ctx.sdkCommit) {
+        buildLabel += `_sdk-${ctx.sdkCommit.slice(0, 10)}`;
     }
     if (ctx.aspnetCoreBuildRequired) {
         buildLabel += `_aspnet-${ctx.aspnetCoreCommit.slice(0, 10)}`;

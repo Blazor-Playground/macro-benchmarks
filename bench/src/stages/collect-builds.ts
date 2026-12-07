@@ -13,8 +13,10 @@ function getCiRunUrl(ctx: BenchContext): string | undefined {
 }
 
 async function pushFailedMarker(ctx: BenchContext, failures: BuildFailureSummary[]): Promise<boolean> {
-    if (!ctx.sdkInfo?.sdkVersion || ctx.dryRun) {
-        if (ctx.dryRun) info(`[dry-run] Skipping .failed marker for ${ctx.sdkInfo?.sdkVersion}`);
+    if (!ctx.sdkInfo?.sdkVersion || ctx.dryRun || ctx.experimental) {
+        if (ctx.dryRun || ctx.experimental) {
+            info(`[${ctx.experimental ? 'experimental' : 'dry-run'}] Skipping .failed marker for ${ctx.sdkInfo?.sdkVersion}`);
+        }
         return true;
     }
 
@@ -61,7 +63,7 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
     }
 
     const reportsDir = join(ctx.artifactsDir, 'build-reports');
-    const { succeeded, failures, reportErrors } = await collectBuildShardReports(
+    const { succeeded, failures, reportErrors, composedSources } = await collectBuildShardReports(
         reportsDir,
         ctx.apps,
         ctx.sdkInfo.sdkVersion,
@@ -85,7 +87,13 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
     );
     await writeFile(join(ctx.artifactsDir, 'results', '.run-id'), runId, 'utf-8');
 
-    const result = { ...ctx, buildManifest: succeeded, runId, resultsDir };
+    const result = {
+        ...ctx,
+        buildManifest: succeeded,
+        runId,
+        resultsDir,
+        ...(composedSources ? { composedSources: { ...ctx.composedSources, ...composedSources } } : {}),
+    };
     if (failures.length > 0) {
         const markerPersisted = await pushFailedMarker(result, failures);
         if (!markerPersisted) {

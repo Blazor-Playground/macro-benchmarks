@@ -56,6 +56,7 @@ public sealed class LocalFocusMetadata
 public sealed class FocusReport
 {
     public string ComparisonKind { get; init; } = "";
+    public FocusExperimentSummary? Experiment { get; init; }
     public string App { get; init; } = "";
     public List<string> Apps { get; init; } = new();
     public string Range { get; init; } = "";
@@ -76,6 +77,7 @@ public sealed class FocusReport
 public sealed class FocusMetricReport
 {
     public FocusFixedReference? FixedReference { get; init; }
+    public FocusMetricExperimentOverlay? Experiment { get; init; }
     public string CoreclrBeforeLabel { get; init; } = "";
     public FocusComparison? SecondaryComparison { get; init; }
     public string ComparisonLabel { get; init; } = "";
@@ -103,7 +105,10 @@ public sealed class FocusMetricReport
     public int? AgeDays { get; init; }
 
     [JsonIgnore]
-    public bool HasSeries => FixedReference?.Value is > 0 || Points.Any(point => point.Coreclr is > 0 || point.Mono is > 0 || point.CoreclrBefore is > 0);
+    public bool HasSeries => FixedReference?.Value is > 0
+        || Experiment?.CoreclrValue is > 0
+        || Experiment?.MonoValue is > 0
+        || Points.Any(point => point.Coreclr is > 0 || point.Mono is > 0 || point.CoreclrBefore is > 0);
 
     public string FormatValue(double? value) => value is null
         ? "Not available"
@@ -127,6 +132,48 @@ public sealed class FocusFixedReference
     public string Commit { get; init; } = "";
     public bool? Dirty { get; init; }
     public int? Rounds { get; init; }
+}
+
+public sealed class FocusExperimentChip
+{
+    public string Label { get; init; } = "";
+    public string Url { get; init; } = "";
+    public string Component { get; init; } = "";
+    public string Kind { get; init; } = "";
+    public string? Tooltip { get; init; }
+}
+
+public sealed class FocusExperimentSummary
+{
+    public string ExperimentId { get; init; } = "";
+    public string Title { get; init; } = "";
+    public string? Note { get; init; }
+    public string CreatedAt { get; init; } = "";
+    public string SdkVersion { get; init; } = "";
+    public string? WorkflowRunUrl { get; init; }
+    public long? WorkflowRunId { get; init; }
+    public string? HarnessSha { get; init; }
+    public bool IncludeHostRuntime { get; init; }
+    public List<string> Switches { get; init; } = new();
+    public List<string> AvailablePresets { get; init; } = new();
+    public string SelectedPresetOverride { get; init; } = "auto";
+    public List<FocusExperimentChip> Chips { get; init; } = new();
+}
+
+public sealed class FocusMetricExperimentOverlay
+{
+    public string ExperimentId { get; init; } = "";
+    public string ShortLabel { get; init; } = "";
+    public string CoreclrPreset { get; init; } = "";
+    public string? MonoPreset { get; init; }
+    public double? CoreclrValue { get; init; }
+    public double? MonoValue { get; init; }
+    public double? PercentValue { get; init; }
+    public string? PercentBaselineKind { get; init; }
+    public FocusComparison? DeltaVsLiveCoreclr { get; init; }
+    public FocusComparison? DeltaVsLiveMono { get; init; }
+    public int? Replicas { get; init; }
+    public string? MeasuredAt { get; init; }
 }
 
 public sealed class FocusComparison

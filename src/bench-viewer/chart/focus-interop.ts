@@ -1,5 +1,12 @@
 import { buildFocusReport } from './focus-data.js';
 import { FocusCharts } from './focus-chart.js';
+import {
+    applyExperimentToFocusReport,
+    focusExperimentDetail,
+    validateFocusExperimentBundle,
+    validateFocusExperimentId,
+    type FocusExperimentBundle,
+} from './focus-experiment.js';
 import { FocusLoader } from './focus-loader.js';
 import { DEFAULT_FOCUS_GRAPH_VISIBILITY, DEFAULT_FOCUS_SELECTION, focusConfiguration, resolveFocusSelection } from './focus-selection.js';
 import { localFocusReport } from './local-focus.js';
@@ -11,15 +18,23 @@ export class FocusSession {
     private disposed = false;
     private report: FocusReport | null = null;
     private publication: { app: string; data: FocusPublication } | null = null;
+    private experimentCache: { id: string; bundle: FocusExperimentBundle } | null = null;
 
     constructor(
         private readonly loader: FocusLoader,
-        private readonly charts: Pick<FocusCharts, 'render' | 'dispose'> = new FocusCharts(),
+        private readonly charts: Pick<FocusCharts, 'render' | 'dispose'> & Partial<Pick<FocusCharts, 'showCustomDetail'>> = new FocusCharts(),
         private readonly now: () => Date = () => new Date(),
     ) {}
 
-    async load(app: string, range: FocusRange, force = false, selection: FocusSelection = DEFAULT_FOCUS_SELECTION): Promise<string> {
+    async load(
+        app: string,
+        range: FocusRange,
+        force = false,
+        selection: FocusSelection = DEFAULT_FOCUS_SELECTION,
+        experiment?: { baseUri: string; id: string; presetOverride?: string },
+    ): Promise<string> {
         if (this.disposed) throw new Error('This focus view has been disposed.');
+        const validExpId = experiment ? validateFocusExperimentId(experiment.id) : null;
         resolveFocusSelection(selection);
         this.controller?.abort();
         const controller = new AbortController();
@@ -30,17 +45,59 @@ export class FocusSession {
         try {
             const cached = !force && this.publication?.app === app ? this.publication.data : null;
             if (!cached) this.publication = null;
-            const publication = cached ?? await this.loader.load(app, controller.signal, force);
+            if (!validExpId) {
+                this.experimentCache = null;
+            }
+            const cachedExp = validExpId && !force && this.experimentCache?.id === validExpId
+                ? this.experimentCache.bundle
+                : null;
+            if (validExpId && !cachedExp) this.experimentCache = null;
+
+            const fetchBundle = async (): Promise<FocusExperimentBundle | null> => {
+                if (!experiment || !validExpId) return null;
+                const url = new URL(`data/experiments/${encodeURIComponent(validExpId)}.json`, experiment.baseUri);
+                const response = await fetch(url, {
+                    ...(force ? { cache: 'no-cache' } : {}),
+                    signal: controller.signal,
+                });
+                if (!response.ok) {
+                    throw new Error(
+                        `Experiment '${validExpId}' returned HTTP ${response.status}. Verify data/experiments/${validExpId}.json exists.`,
+                    );
+                }
+                return validateFocusExperimentBundle(await response.json(), validExpId);
+            };
+
+            const [publication, bundle] = await Promise.all([
+                cached ?? this.loader.load(app, controller.signal, force),
+                cachedExp ? Promise.resolve(cachedExp) : fetchBundle(),
+            ]);
             if (controller.signal.aborted || generation !== this.generation || this.disposed) {
                 return JSON.stringify({ status: 'cancelled' });
             }
-            this.report = buildFocusReport(publication, app, range, this.now(), selection);
+            const baseReport = buildFocusReport(publication, app, range, this.now(), selection);
+            this.report = bundle
+                ? applyExperimentToFocusReport(baseReport, bundle, experiment?.presetOverride ?? 'auto')
+                : baseReport;
             this.publication = { app, data: publication };
+            if (validExpId && bundle) this.experimentCache = { id: validExpId, bundle };
             return JSON.stringify({ status: 'ready', report: this.report });
         } catch (error) {
             if (controller.signal.aborted || this.disposed) return JSON.stringify({ status: 'cancelled' });
             throw error;
         }
+    }
+
+    loadExperiment(
+        baseUri: string,
+        experimentId: string,
+        app: string,
+        range: FocusRange,
+        force = false,
+        selection: FocusSelection = DEFAULT_FOCUS_SELECTION,
+        presetOverride = 'auto',
+    ): Promise<string> {
+        return this.load(app, range, force, selection, { baseUri, id: experimentId, presetOverride });
     }
 
     render(owner: string, averaged: boolean, bands: boolean, visibility: FocusGraphVisibility = DEFAULT_FOCUS_GRAPH_VISIBILITY): void {
@@ -61,6 +118,7 @@ export class FocusSession {
         const generation = ++this.generation;
         this.charts.dispose();
         this.publication = null;
+        this.experimentCache = null;
         this.report = null;
         try {
             const response = await fetch(new URL('data/local-runtime-comparison.json', baseUri), {
@@ -77,12 +135,20 @@ export class FocusSession {
         }
     }
 
+    showExperimentDetail(): void {
+        if (this.disposed || !this.report || !this.experimentCache) return;
+        const detail = focusExperimentDetail(this.report, this.experimentCache.bundle);
+        const trigger = document.getElementById?.('focus-experiment-provenance-btn') ?? null;
+        this.charts.showCustomDetail?.(detail, `experiment:${this.experimentCache.id}`, 'EXPERIMENT PROVENANCE', trigger);
+    }
+
     dispose(): void {
         this.disposed = true;
         this.generation++;
         this.controller?.abort();
         this.report = null;
         this.publication = null;
+        this.experimentCache = null;
         this.charts.dispose();
     }
 }
@@ -107,6 +173,24 @@ export function getFocusConfiguration(): string {
 
 export function loadFocusReport(id: string, app: string, range: FocusRange, flavor: FocusFlavor, startupProfile: FocusProfile, force: boolean): Promise<string> {
     return sessionFor(id).load(app, range, force, { flavor, startupProfile });
+}
+
+export function loadFocusExperimentReport(
+    id: string,
+    baseUri: string,
+    experimentId: string,
+    app: string,
+    range: FocusRange,
+    flavor: FocusFlavor,
+    startupProfile: FocusProfile,
+    presetOverride: string,
+    force: boolean,
+): Promise<string> {
+    return sessionFor(id).loadExperiment(baseUri, experimentId, app, range, force, { flavor, startupProfile }, presetOverride);
+}
+
+export function showFocusExperimentDetail(id: string): void {
+    sessionFor(id).showExperimentDetail();
 }
 
 export async function loadLocalFocusReport(id: string, baseUri: string, startupProfile: FocusProfile, view: 'history' | 'matched'): Promise<string> {

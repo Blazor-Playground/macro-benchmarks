@@ -7,6 +7,7 @@ import { GITHUB_API, githubHeaders, resolveGitHubToken } from '../lib/http.js';
 import { getVersionMajor } from '../lib/version-utils.js';
 import { exec } from '../exec.js';
 import { commitAndPushWithRetry } from '../lib/git-push.js';
+import { assertLiveMutationAllowed } from '../lib/live-mutation-guard.js';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -26,6 +27,7 @@ interface PackEntry {
 // ── Stage Entry ──────────────────────────────────────────────────────────────
 
 export async function run(ctx: BenchContext): Promise<BenchContext> {
+    assertLiveMutationAllowed(ctx, 'schedule');
     banner('Schedule');
 
     const trackingDir = join(ctx.repoRoot, 'tracking');

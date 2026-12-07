@@ -18,6 +18,7 @@ export interface CollectedBuildReports {
     succeeded: BuildManifestEntry[];
     failures: BuildFailureSummary[];
     reportErrors: string[];
+    composedSources?: BenchContext['composedSources'];
 }
 
 const ERROR_LINE_PATTERN = /\b(error\s*(:|MSB|CS|NU|NETSDK|TS)\S*|Build FAILED)\b/i;
@@ -66,6 +67,7 @@ export async function writeBuildShardReport(
         completedAt: new Date().toISOString(),
         succeeded,
         failures: failures.map(summarizeFailure),
+        ...(ctx.composedSources ? { composedSources: ctx.composedSources } : {}),
     };
     const path = join(resultsDir, 'build-report.json');
     await writeFile(path, JSON.stringify(report, null, 2) + '\n', 'utf-8');
@@ -117,6 +119,7 @@ export async function collectBuildShardReports(
     const failures: BuildFailureSummary[] = [];
     const reportErrors: string[] = [];
     const reportedApps = new Set<App>();
+    let composedSources: BenchContext['composedSources'];
 
     for (const path of await findReports(reportsDir)) {
         try {
@@ -139,6 +142,9 @@ export async function collectBuildShardReports(
             }
             succeeded.push(...report.succeeded);
             failures.push(...report.failures);
+            if (report.composedSources) {
+                composedSources = { ...composedSources, ...report.composedSources };
+            }
         } catch (error) {
             reportErrors.push(`Could not read ${path}: ${error instanceof Error ? error.message : error}`);
         }
@@ -150,5 +156,5 @@ export async function collectBuildShardReports(
         }
     }
 
-    return { succeeded, failures, reportErrors };
+    return { succeeded, failures, reportErrors, ...(composedSources ? { composedSources } : {}) };
 }

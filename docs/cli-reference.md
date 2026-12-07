@@ -54,7 +54,17 @@ See [history commands](local-runtime-measurements.md#add-daily-before-measuremen
 | `--runtime-pack <ver>` | | Specific runtime pack version |
 | `--runtime-commit <sha>` | | Specific CoreCLR dotnet/runtime commit hash |
 | `--runtime-pr <number>` | | CoreCLR dotnet/runtime PR; resolves its fork, branch, and head commit |
+| `--runtime-prs <list>` | | Comma-separated runtime PRs/refs merged in order onto the base commit |
 | `--runtime-repo <repo>` | `dotnet/runtime` | GitHub repository containing `--runtime-commit` |
+| `--runtime-target <mode>` | `wasm` | `wasm`, `host` (host BCL only, e.g. Brotli), or `both`; uses an isolated `.exp-<id>` SDK install when mutating host/SDK files |
+| `--host-runtime-libs <list>` | `System.IO.Compression.Brotli` | Host BCL library names built when `--runtime-target` is `host` or `both` |
+| `--sdk-commit <ref>` | | Base `dotnet/sdk` commit/ref when building a `StaticWebAssets` SDK overlay |
+| `--sdk-prs <list>` | | Comma-separated `dotnet/sdk` PRs/refs merged in order onto the SDK base |
+| `--sdk-repo <repo>` | `dotnet/sdk` | GitHub repository containing `--sdk-commit` |
+| `--aspnetcore-prs <list>` | | Comma-separated `dotnet/aspnetcore` PRs/refs merged in order |
+| `--host-runtime-switches <k=v>` | | Comma-separated `Switch=true|false` entries injected into host SDK tool `runtimeconfig.json` |
+| `--experimental` | `false` | Enable strict experiment mode; live-mutating stages throw if invoked |
+| `--experiment-id <slug>` | | Immutable `[a-z0-9-]` slug for `bundle-experiment` / `publish-experiment` |
 
 For source builds, these options select CoreCLR; Mono uses upstream
 `dotnet/runtime` `release/11.0` with a .NET 11 GA SDK and framework.

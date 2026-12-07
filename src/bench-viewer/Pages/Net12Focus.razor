@@ -93,6 +93,59 @@ else
                 <span><strong>Historical comparison, not a controlled same-runner result.</strong> Missing Mono points can use a labelled .NET11 GA baseline. Hardware and browser provenance are unverified.</span>
                 <a href="#focus-methodology">Details</a>
             </div>
+            @if (report?.Experiment is { } exp)
+            {
+                <section class="focus-experiment-banner" aria-label="Active experiment overlay" data-experiment-id="@exp.ExperimentId">
+                    <div class="focus-experiment-header">
+                        <div class="focus-experiment-title-row">
+                            <span class="focus-experiment-badge">EXPERIMENT OVERLAY</span>
+                            <strong>@exp.Title</strong>
+                            <code class="focus-experiment-slug">@exp.ExperimentId</code>
+                            <span class="focus-experiment-sdk">· Anchor SDK @exp.SdkVersion</span>
+                            @if (exp.WorkflowRunUrl is { Length: > 0 } runUrl)
+                            {
+                                <a href="@runUrl" target="_blank" rel="noopener" class="focus-experiment-run-link">
+                                    @(exp.WorkflowRunId is { } runId ? $"Actions run #{runId}" : "Actions run")
+                                </a>
+                            }
+                        </div>
+                        <div class="focus-experiment-actions">
+                            @if (exp.AvailablePresets.Contains("r2r-pgo"))
+                            {
+                                <label class="focus-experiment-preset-label">
+                                    <span>Line preset:</span>
+                                    <select value="@experimentPreset" @onchange="ChangeExperimentPreset" aria-label="Experiment CoreCLR preset">
+                                        <option value="auto">Match selected flavor</option>
+                                        <option value="r2r-pgo">R2R split-PGO (r2r-pgo)</option>
+                                    </select>
+                                </label>
+                            }
+                            <button id="focus-experiment-provenance-btn" type="button" class="focus-experiment-btn" @onclick="OpenExperimentProvenance">Provenance</button>
+                            <button type="button" class="focus-experiment-btn focus-experiment-clear" @onclick="ClearExperimentOverlay">Clear overlay</button>
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(exp.Note))
+                    {
+                        <p class="focus-experiment-note">@exp.Note</p>
+                    }
+                    <div class="focus-experiment-chips" aria-label="Experiment composed sources and switches">
+                        @foreach (var chip in exp.Chips)
+                        {
+                            <a href="@chip.Url" target="_blank" rel="noopener" class="focus-experiment-chip focus-chip-@chip.Component" title="@chip.Tooltip">
+                                <span class="focus-chip-tag">@chip.Component</span>@chip.Label
+                            </a>
+                        }
+                        @if (exp.IncludeHostRuntime)
+                        {
+                            <span class="focus-experiment-switch" title="Host Linux-x64 CoreCLR/BCL libraries overlaid into isolated SDK">host-bcl: overlaid</span>
+                        }
+                        @foreach (var sw in exp.Switches)
+                        {
+                            <span class="focus-experiment-switch">@sw</span>
+                        }
+                    </div>
+                </section>
+            }
             <div class="focus-chart-toolbar">
                 <div>
                     <strong>@AppName(app)</strong>
@@ -111,10 +164,22 @@ else
                     @if (showMeasurements)
                     {
                         <span><i class="coreclr"></i>CoreCLR</span><span><i class="mono"></i>Mono</span>
+                        @if (report?.Experiment != null)
+                        {
+                            <span><i class="exp-coreclr"></i>Exp CoreCLR</span>
+                            @if (CurrentMetrics.Any(m => m.Experiment?.MonoValue is > 0))
+                            {
+                                <span><i class="exp-mono"></i>Exp Mono</span>
+                            }
+                        }
                     }
                     @if (showPercentage)
                     {
                         <span><i class="percent"></i>vs Mono %</span>
+                        @if (report?.Experiment != null)
+                        {
+                            <span><i class="exp-coreclr"></i>Exp vs Mono %</span>
+                        }
                     }
                 </div>
                 }

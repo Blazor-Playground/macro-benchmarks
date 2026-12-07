@@ -39,6 +39,7 @@ Default: `resolve-sdk,download-sdk,build,measure,transform-views`
 | native-relink | Release | ✓ | Native WASM via Emscripten, no AOT |
 | aot | Release | Mono | Full Mono AOT or full CoreCLR R2R (SDK-default composite mode) |
 | r2r-pgo | Release | App-dependent | CoreCLR profile-guided partial R2R |
+| r2r-split | Release | App-dependent | Opt-in CoreCLR split R2R (`--auxiliary-modules` + MIBC; eager + `.1.wasm` sidecar) |
 
 ## Metrics collected
 
@@ -91,6 +92,8 @@ Add keeps passed dates and after; drop keeps raw files and caches.
 ## CI/CD
 
 - **benchmark.yml** — Daily + manual: resolve → build → measure → deploy results ([recent runs](https://github.com/blazor-playground/macro-benchmarks/actions/workflows/benchmark.yml))
+- **experiment-benchmark.yml** — Manual (`main`, read-only): builds and measures single/stacked PRs or fork refs across `runtime`, `sdk`, and `aspnetcore` without mutating `tracking` or live views ([commands](docs/cli-reference.md#isolated-ci-experiments))
+- **publish-experiment.yml** — Manual (`main`): publishes a verified run's `experiment.json` to `gh-pages/data/experiments/<id>.json` for `/net12-focus?experiment=<id>`
 - **docker-build.yml** — Weekly: builds `browser-bench-build` and `browser-bench-measure` container images
 - **schedule.yml** — Dispatches benchmarks for SDK channels
 

@@ -135,6 +135,65 @@ These options apply to `measure-dev-loop`, not a separate build flavor.
 
 ## Examples
 
+### Isolated CI experiments
+
+`experiment-benchmark.yml` runs from `main` with `contents: read` only; it never
+touches `tracking` or `gh-pages/data/views`. Defaults: latest `.NET 12` daily SDK
+(`sdk_version` pins an exact version), `apps=havit-bootstrap,radzen-blazor`,
+`presets=no-workload,aot`, `runtime_target=wasm`, `replicas=2` (`ubuntu-24.04-arm`,
+Chrome `desktop,mobile`).
+
+`runtime_prs`, `sdk_prs`, and `aspnetcore_prs` accept comma-separated `<pr>`,
+`owner/repo#<pr>`, or `owner/repo@<ref>` specs and merge them in order onto the
+selected SDK's base commit via `git merge --no-ff`.
+
+`runtime_target` controls what is built from `dotnet/runtime`:
+- `wasm` (default): `browser-wasm` runtime pack + `crossgen2` + `Microsoft.NET.Sdk.WebAssembly.Pack`
+- `host`: Linux-x64 host `clr.corelib` + `host_runtime_libs` (default `System.IO.Compression.Brotli`), overlaid into an isolated `.exp-<id>` SDK copy
+- `both`: both `wasm` and `host`
+
+```bash
+# Multi-PR stack across runtime + sdk with a host tool AppContext switch
+gh workflow run experiment-benchmark.yml -R Blazor-Playground/macro-benchmarks \
+  -f experiment_id="parallel-brotli-run1" \
+  -f experiment_title="Parallel Brotli (runtime#138778 + sdk#57447)" \
+  -f runtime_prs="dotnet/runtime#138778" \
+  -f runtime_target="host" \
+  -f sdk_prs="dotnet/sdk#57447,dotnet/sdk#57448" \
+  -f host_runtime_switches="System.IO.Compression.Brotli.EnableParallelCompression=true"
+
+# Split-R2R (eager .r2r.wasm + deferred .1.wasm sidecar) on a fork branch
+# Pass presets="no-workload,aot,r2r-split,r2r-pgo" to include full/partial presets in the banner selector.
+# Or use runtime_prs="138163,137713" instead of runtime_repo/runtime_ref to compose upstream PRs.
+gh workflow run experiment-benchmark.yml -R Blazor-Playground/macro-benchmarks \
+  -f experiment_id="wasm-p1-split-run1" \
+  -f experiment_title="WASM P1 Split R2R" \
+  -f runtime_repo="kotlarmilos/runtime" \
+  -f runtime_ref="kotlarmilos-wasm-p1-perf-stack" \
+  -f presets="no-workload,r2r-split"
+```
+
+Watch the run and optionally publish its bundle to `gh-pages/data/experiments/<id>.json`
+(experiment IDs are immutable; publishing different bytes to an existing ID fails):
+
+```bash
+EXP_ID="wasm-p1-split-run1"
+RUN_ID=$(gh run list -R Blazor-Playground/macro-benchmarks -w experiment-benchmark.yml -L 1 --json databaseId -q '.[0].databaseId')
+gh run watch "$RUN_ID" -R Blazor-Playground/macro-benchmarks
+
+rm -rf /tmp/exp && gh run download "$RUN_ID" -R Blazor-Playground/macro-benchmarks -n experiment-bundle -D /tmp/exp
+SHA=$(awk '/experiment\.json$/{print $1}' /tmp/exp/SHA256SUMS)
+
+gh workflow run publish-experiment.yml -R Blazor-Playground/macro-benchmarks \
+  -f source_run_id="$RUN_ID" \
+  -f experiment_id="$EXP_ID" \
+  -f expected_sha256="$SHA"
+```
+
+View published results at `https://blazor-playground.github.io/macro-benchmarks/net12-focus?experiment=<EXP_ID>`,
+or preview locally without publishing by placing `experiment.json` under
+`artifacts/experiments/<EXP_ID>/experiment.json` and running `tests/helpers/serve-viewer.mjs`.
+
 ### Clean Debug
 
 Use an installed SDK12, Node 24+, root and `bench/` dependencies, and Chromium or

@@ -360,6 +360,53 @@ export function resourceFileName(url: string): string {
     }
 }
 
+function collectDeferredGroup(value: unknown, out: Set<string>): void {
+    if (!value) return;
+    if (Array.isArray(value)) {
+        for (const item of value) {
+            if (typeof item === 'string' && item) {
+                out.add(resourceFileName(item));
+            } else if (item && typeof item === 'object') {
+                const candidate = (item as { resolvedUrl?: unknown; name?: unknown }).resolvedUrl
+                    ?? (item as { name?: unknown }).name;
+                if (typeof candidate === 'string' && candidate) {
+                    out.add(resourceFileName(candidate));
+                }
+            }
+        }
+        return;
+    }
+    if (typeof value === 'object') {
+        for (const key of Object.keys(value as Record<string, unknown>)) {
+            if (key) out.add(resourceFileName(key));
+        }
+    }
+}
+
+/**
+ * Extracts deferred/background R2R resource filenames from `getConfig().resources`,
+ * supporting both top-level `r2rAuxiliary`/`r2rAssembly` collections and
+ * `resources.extensions["r2rAuxiliary:<owner>"]` / `resources.extensions["r2rAssembly:<owner>"]` maps.
+ */
+export function deferredResourceNames(resources: unknown): Set<string> {
+    const out = new Set<string>();
+    if (!resources || typeof resources !== 'object') return out;
+    const record = resources as Record<string, unknown>;
+    collectDeferredGroup(record['r2rAuxiliary'], out);
+    collectDeferredGroup(record['r2rAssembly'], out);
+    const extensions = record['extensions'];
+    if (extensions && typeof extensions === 'object' && !Array.isArray(extensions)) {
+        for (const [extKey, group] of Object.entries(extensions as Record<string, unknown>)) {
+            if (extKey === 'r2rAuxiliary' || extKey.startsWith('r2rAuxiliary:')
+                || extKey === 'r2rAssembly' || extKey.startsWith('r2rAssembly:')) {
+                collectDeferredGroup(group, out);
+            }
+        }
+    }
+    out.delete('');
+    return out;
+}
+
 /** Encoded bytes of finished downloads, excluding resources the runtime loads in the background. */
 export function eagerDownloadSize(downloads: readonly FinishedDownload[], deferredNames: ReadonlySet<string>): number {
     return downloads.reduce((sum, d) => deferredNames.has(resourceFileName(d.url)) ? sum : sum + d.size, 0);

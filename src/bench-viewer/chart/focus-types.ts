@@ -222,10 +222,12 @@ export interface FocusMetricExperimentOverlay {
     coreclrPreset: string;
     monoPreset: string | null;
     coreclrValue: number | null;
+    coreclrEagerValue?: number | null;
     monoValue: number | null;
     percentValue: number | null;
     percentBaselineKind: 'experiment-mono' | 'live-mono' | null;
     deltaVsLiveCoreclr: FocusComparison | null;
+    deltaEagerVsLiveCoreclr?: FocusComparison | null;
     deltaVsLiveMono: FocusComparison | null;
     replicas: number | null;
     measuredAt: string | null;

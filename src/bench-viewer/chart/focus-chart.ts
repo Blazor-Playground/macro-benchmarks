@@ -51,7 +51,7 @@ export type ComparisonMetric = Pick<FocusMetricReport, 'id' | 'title' | 'unit' |
     points: ComparisonPoint[];
 };
 export interface FocusHorizontalLine {
-    key: 'exp-coreclr' | 'exp-mono' | 'exp-percent';
+    key: 'exp-coreclr' | 'exp-coreclr-eager' | 'exp-mono' | 'exp-percent';
     axis: 'y' | 'comparison';
     value: number;
     rawValue: number;
@@ -207,6 +207,9 @@ export function focusPointDetail(metric: ComparisonMetric, point: ComparisonPoin
         const delta = percentVsMono(exp.coreclrValue, point.coreclr);
         sections.push({ title: `Experiment overlay (${exp.experimentId})`, rows: [
             { label: `${exp.shortLabel} (${exp.coreclrPreset})`, value: formatFocusValue(exp.coreclrValue, metric) },
+            ...(isPositive(exp.coreclrEagerValue ?? null)
+                ? [{ label: `${exp.shortLabel} eager`, value: formatFocusValue(exp.coreclrEagerValue ?? null, metric) }]
+                : []),
             ...(isPositive(exp.monoValue) ? [{ label: `Exp Mono (${exp.monoPreset ?? 'control'})`, value: formatFocusValue(exp.monoValue, metric) }] : []),
             { label: 'vs selected CoreCLR point', value: delta === null ? 'Not available' : signedPercent(delta) },
             ...(exp.replicas !== null ? [{ label: 'Replicas pooled', value: String(exp.replicas) }] : []),
@@ -237,6 +240,18 @@ export function buildExperimentHorizontalLines(
                 dash: [7, 4],
                 width: 2.2,
                 label: `${exp.shortLabel}: ${formatFocusValue(exp.coreclrValue, metric)}`,
+            });
+        }
+        if (isPositive(exp.coreclrEagerValue ?? null)) {
+            lines.push({
+                key: 'exp-coreclr-eager',
+                axis: 'y',
+                value: exp.coreclrEagerValue! / metric.divisor,
+                rawValue: exp.coreclrEagerValue!,
+                color: '#0284c7',
+                dash: [3, 3],
+                width: 2.0,
+                label: `${exp.shortLabel} eager: ${formatFocusValue(exp.coreclrEagerValue!, metric)}`,
             });
         }
         if (isPositive(exp.monoValue)) {
@@ -289,6 +304,7 @@ export function focusChartModel(metric: ComparisonMetric, averaged: boolean, sho
     let runtimeMax = Math.max(
         metric.fixedReference?.value ?? 0,
         metric.experiment?.coreclrValue ?? 0,
+        metric.experiment?.coreclrEagerValue ?? 0,
         metric.experiment?.monoValue ?? 0,
     );
     let percentMin = Math.min(0, metric.experiment?.percentValue ?? 0);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { deferredDownloadsSettled, eagerDownloadSize, resourceFileName } from '../src/lib/measure-utils.js';
+import { deferredDownloadsSettled, deferredResourceNames, eagerDownloadSize, resourceFileName } from '../src/lib/measure-utils.js';
 
 const aux = 'App.r2r.1.abc123.wasm';
 const deferred = new Set([aux]);
@@ -14,6 +14,25 @@ test('resourceFileName strips origin, directories and query', () => {
     assert.equal(resourceFileName('http://localhost:5000/_framework/App.r2r.wasm?v=1#x'), 'App.r2r.wasm');
     assert.equal(resourceFileName('./_framework/App%20One.wasm'), 'App One.wasm');
     assert.equal(resourceFileName(aux), aux);
+});
+
+test('deferredResourceNames reads both top-level r2rAuxiliary arrays and extensions["r2rAuxiliary:<owner>"] maps', () => {
+    assert.deepEqual(
+        [...deferredResourceNames({
+            r2rAuxiliary: [{ name: '_framework/TopAux.1.wasm' }],
+            r2rAssembly: [{ resolvedUrl: 'http://127.0.0.1:5000/_framework/DeferredAsm.wasm?v=1' }],
+            extensions: {
+                'r2rAuxiliary:HavitBootstrap.r2r.wasm': {
+                    [`_framework/${aux}`]: 'sha256-xyz',
+                },
+                'otherExtension:foo': {
+                    '_framework/Ignored.wasm': 'sha256-abc',
+                },
+            },
+        })].sort(),
+        [aux, 'DeferredAsm.wasm', 'TopAux.1.wasm'],
+    );
+    assert.deepEqual([...deferredResourceNames(null)], []);
 });
 
 test('eagerDownloadSize excludes deferred resources', () => {

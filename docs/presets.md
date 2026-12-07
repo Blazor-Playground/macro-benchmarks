@@ -11,10 +11,11 @@ Build presets are defined in `src/presets.props` and selected via the `--preset`
 | `native-relink` | Release | ✓ | ✓ | Native WASM via Emscripten, no AOT |
 | `aot` | Release | Mono only* | ✓ | Full Mono AOT or full CoreCLR R2R (SDK-default composite mode) |
 | `r2r-pgo` | Release | No* | ✓ | CoreCLR profile-guided partial R2R (SDK-default composite mode) |
+| `r2r-split` | Release | No* | ✓ | Opt-in CoreCLR split R2R (`--auxiliary-modules` + MIBC; eager hot module + background `.1.wasm` module) |
 
 ## Constraints
 
-- **CoreCLR-only**: `r2r-pgo`.
+- **CoreCLR-only**: `r2r-pgo`, `r2r-split`.
 - **No workload required**: `no-workload` explicitly avoids native WASM compilation; `dev-loop` follows SDK/app Debug defaults and is built before optional workload installation in the existing pipeline.
 
 *CoreCLR R2R does not require native relinking or wasm-tools except for apps with

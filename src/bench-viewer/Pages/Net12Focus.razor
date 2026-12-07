@@ -110,13 +110,20 @@ else
                             }
                         </div>
                         <div class="focus-experiment-actions">
-                            @if (exp.AvailablePresets.Contains("r2r-pgo"))
+                            @if (exp.AvailablePresets.Contains("r2r-split") || exp.AvailablePresets.Contains("r2r-pgo"))
                             {
                                 <label class="focus-experiment-preset-label">
                                     <span>Line preset:</span>
                                     <select value="@experimentPreset" @onchange="ChangeExperimentPreset" aria-label="Experiment CoreCLR preset">
                                         <option value="auto">Match selected flavor</option>
-                                        <option value="r2r-pgo">R2R split-PGO (r2r-pgo)</option>
+                                        @if (exp.AvailablePresets.Contains("r2r-split"))
+                                        {
+                                            <option value="r2r-split">R2R split-PGO (r2r-split)</option>
+                                        }
+                                        @if (exp.AvailablePresets.Contains("r2r-pgo"))
+                                        {
+                                            <option value="r2r-pgo">R2R partial-PGO (r2r-pgo)</option>
+                                        }
                                     </select>
                                 </label>
                             }
@@ -167,6 +174,10 @@ else
                         @if (report?.Experiment != null)
                         {
                             <span><i class="exp-coreclr"></i>Exp CoreCLR</span>
+                            @if (CurrentMetrics.Any(m => m.Experiment?.CoreclrEagerValue is > 0))
+                            {
+                                <span><i class="exp-coreclr-eager"></i>Exp Eager</span>
+                            }
                             @if (CurrentMetrics.Any(m => m.Experiment?.MonoValue is > 0))
                             {
                                 <span><i class="exp-mono"></i>Exp Mono</span>

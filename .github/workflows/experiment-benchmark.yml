@@ -80,7 +80,7 @@ on:
         default: 'havit-bootstrap,radzen-blazor'
         type: string
       presets:
-        description: 'Comma-separated presets (e.g. no-workload,aot or no-workload,aot,r2r-pgo)'
+        description: 'Comma-separated presets (e.g. no-workload,aot or no-workload,aot,r2r-pgo,r2r-split)'
         required: false
         default: 'no-workload,aot'
         type: string

@@ -246,6 +246,27 @@ async function buildPhase(
                     const integrity = await computeTreeDigest(publishDir);
                     info(`  ${app}/${preset}: ${integrity.fileCount} files, ${(integrity.totalBytes / 1024 / 1024).toFixed(1)} MB, ${compileTimeMs}ms`);
 
+                    if (preset === Preset.R2RSplit && effectiveRuntime === R.CoreCLR) {
+                        const fwDir = join(publishDir, 'wwwroot', '_framework');
+                        const fwFiles = await readdir(fwDir);
+                        const auxWasm = fwFiles.filter(f => /\.1(\.[a-z0-9]+)?\.wasm$/i.test(f));
+                        if (auxWasm.length === 0) {
+                            throw new Error(`Split R2R publish for ${app} did not stage any .1*.wasm auxiliary module in ${fwDir}`);
+                        }
+                        const eagerWasm = fwFiles.filter(f => /\.r2r(\.[a-z0-9]+)?\.wasm$/i.test(f) && !auxWasm.includes(f));
+                        const describeWasm = async (names: string[]) => Promise.all(names.map(async name => {
+                            const rawStat = await stat(join(fwDir, name));
+                            let brText = '';
+                            try {
+                                const brStat = await stat(join(fwDir, `${name}.br`));
+                                brText = ` (br ${(brStat.size / 1024 / 1024).toFixed(2)} MiB)`;
+                            } catch { /* optional .br */ }
+                            return `${name} ${(rawStat.size / 1024 / 1024).toFixed(2)} MiB${brText}`;
+                        }));
+                        info(`  ${app}/r2r-split eager R2R: ${(await describeWasm(eagerWasm)).join(', ') || 'per-assembly'}`);
+                        info(`  ${app}/r2r-split late auxiliary R2R: ${(await describeWasm(auxWasm)).join(', ')}`);
+                    }
+
                     let readyToRun: BuildManifestEntry['readyToRun'];
                     if (isCoreClrR2R(effectiveRuntime, preset)) {
                         if (!ctx.r2rSettings) throw new Error('Missing evaluated CoreCLR R2R settings');

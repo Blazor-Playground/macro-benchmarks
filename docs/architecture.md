@@ -59,7 +59,10 @@ The CLI executes stages in the order specified by `--stages`:
 ### Compilation
 | Stage | Purpose |
 |-------|---------|
-| `build` | `dotnet publish` each (app × preset × runtime) combination; record compile time and file integrity |
+| `build-runtime` | Source-build Mono/CoreCLR `browser-wasm` runtime packs (+ optional host BCL overlay & verified R2R toolchain) |
+| `build-sdk` | Source-build composed `dotnet/sdk` `StaticWebAssets` tasks + tool overlay |
+| `build-aspnetcore` | Source-build composed `dotnet/aspnetcore` packages |
+| `build` | `dotnet publish` each (app × preset × runtime) combination; record compile time and tree SHA-256 integrity |
 | `deploy-latest-app` | If SDK is latest daily: copy the CoreCLR viewer to `gh-pages/` and sample apps to `gh-pages/apps/{app}/` (CoreCLR starting with .NET 12, Mono for Uno or older SDKs) |
 
 ### Measurement
@@ -69,6 +72,8 @@ The CLI executes stages in the order specified by `--stages`:
 | `measure-dev-loop` | Live clean-Debug build/run/edit/render with isolated copies and optional historical Mono baselines |
 | `transform-debug-views` | Local, provenance-preserving clean-Debug static views without tracking or Git updates |
 | `publish-debug-views` | Explicit Debug publication; recompute the merge against the latest gh-pages state on every retry |
+| `bundle-experiment` | Pool experiment cells and emit self-contained `experiment.json` + `SHA256SUMS` without live mutations |
+| `publish-experiment` | Explicitly publish an immutable experiment bundle to unindexed `gh-pages/data/experiments/<id>.json` |
 | `transform-views` | Load result JSON, generate weekly/release view grids for the dashboard |
 | `update-views` | Commit views to gh-pages branch, push |
 

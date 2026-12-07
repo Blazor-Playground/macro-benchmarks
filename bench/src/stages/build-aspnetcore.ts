@@ -1,4 +1,4 @@
-import { mkdir, readdir, cp, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, cp, writeFile } from 'node:fs/promises';
 import { join, basename } from 'node:path';
 import { existsSync } from 'node:fs';
 import { crc32 } from 'node:zlib';
@@ -7,10 +7,13 @@ import { exec } from '../exec.js';
 import { execSync } from 'node:child_process';
 import { banner, info, err } from '../log.js';
 import { findNupkg, parseVersionFromNupkg } from '../lib/package-utils.js';
+import { checkoutAndComposeSource } from '../lib/experiment-sources.js';
+import { computeTreeDigest } from '../lib/tree-digest.js';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
 const PACKAGES_DIR_NAME = 'aspnetcore-packages';
+const ASPNET_MANIFEST = 'overlay-manifest.json';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -323,6 +326,24 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
         const files = await readdir(packagesDir);
         const nupkgs = files.filter(f => f.endsWith('.nupkg'));
         if (nupkgs.length > 0) {
+            let prebuiltMergedCommit: string | undefined;
+            const manifestPath = join(packagesDir, ASPNET_MANIFEST);
+            if (ctx.experimental || existsSync(manifestPath)) {
+                if (!existsSync(manifestPath)) {
+                    throw new Error(`Missing ASP.NET Core provenance manifest at ${manifestPath}`);
+                }
+                const manifest = JSON.parse(await readFile(manifestPath, 'utf8')) as {
+                    repo: string; commit: string; mergedCommit?: string; treeSha256: string;
+                };
+                if (manifest.commit !== aspnetCoreCommit) {
+                    throw new Error(`ASP.NET Core package commit '${manifest.commit}' does not match expected '${aspnetCoreCommit}'`);
+                }
+                const digest = await computeTreeDigest(packagesDir, new Set([ASPNET_MANIFEST]));
+                if (digest.treeSha256 !== manifest.treeSha256) {
+                    throw new Error(`ASP.NET Core package digest mismatch: expected ${manifest.treeSha256}, got ${digest.treeSha256}`);
+                }
+                prebuiltMergedCommit = manifest.mergedCommit;
+            }
             info(`Found ${nupkgs.length} pre-built ASP.NET Core packages at ${packagesDir} — skipping build`);
 
             // Ensure internal transitive deps are available (from cache or as stubs)
@@ -364,6 +385,12 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
                 ...ctx,
                 aspnetCorePackagesDir: packagesDir,
                 aspnetCorePackageVersion: packageVersion,
+                ...(prebuiltMergedCommit && ctx.composedSources?.aspnetcore ? {
+                    composedSources: {
+                        ...ctx.composedSources,
+                        aspnetcore: { ...ctx.composedSources.aspnetcore, mergedCommit: prebuiltMergedCommit },
+                    },
+                } : {}),
                 sdkInfo: {
                     ...ctx.sdkInfo,
                     aspnetCoreVersion: packageVersion,
@@ -375,7 +402,22 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
 
     // ── Step 2: Clone repo ───────────────────────────────────────────────
     const cloneDir = getAspNetCoreCloneDir(artifactsDir);
-    await cloneAspNetCore(aspnetCoreRepo, aspnetCoreCommit, cloneDir);
+    if (ctx.composedSources?.aspnetcore?.overlays.length) {
+        await exec('git', ['config', '--global', '--add', 'safe.directory', cloneDir], { throwOnError: false });
+        const composed = await checkoutAndComposeSource(ctx.composedSources.aspnetcore, cloneDir);
+        await exec('git', ['-C', cloneDir, 'submodule', 'update', '--init', '--recursive'], {
+            label: 'git submodule update',
+        });
+        ctx = {
+            ...ctx,
+            composedSources: {
+                ...ctx.composedSources,
+                aspnetcore: composed,
+            },
+        };
+    } else {
+        await cloneAspNetCore(aspnetCoreRepo, aspnetCoreCommit, cloneDir);
+    }
 
     // ── Step 3: Build ────────────────────────────────────────────────────
     await buildAspNetCore(cloneDir, platform);
@@ -392,6 +434,13 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
 
     // Ensure internal transitive deps are available (from cache or as stubs)
     await ensureTransitiveDeps(packagesDir);
+    const aspnetDigest = await computeTreeDigest(packagesDir, new Set([ASPNET_MANIFEST]));
+    await writeFile(join(packagesDir, ASPNET_MANIFEST), JSON.stringify({
+        repo: aspnetCoreRepo,
+        commit: aspnetCoreCommit,
+        ...(ctx.composedSources?.aspnetcore?.mergedCommit ? { mergedCommit: ctx.composedSources.aspnetcore.mergedCommit } : {}),
+        treeSha256: aspnetDigest.treeSha256,
+    }, null, 2) + '\n', 'utf8');
 
     // ── Step 5: Detect version ───────────────────────────────────────────
     const shippingDir = join(cloneDir, 'artifacts', 'packages', 'Release', 'Shipping');

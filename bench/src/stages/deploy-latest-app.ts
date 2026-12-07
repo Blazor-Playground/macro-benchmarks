@@ -5,6 +5,7 @@ import { type BenchContext } from '../context.js';
 import { App, deploymentRuntimeFor, shouldSkipDeployment } from '../enums.js';
 import { ensureBranchCheckout } from '../lib/branch-checkout.js';
 import { commitAndPush } from '../lib/git-push.js';
+import { assertLiveMutationAllowed } from '../lib/live-mutation-guard.js';
 import { banner, info } from '../log.js';
 
 // ── Stage: deploy-latest-app ─────────────────────────────────────────────────
@@ -15,6 +16,7 @@ import { banner, info } from '../log.js';
 // Only runs when the current SDK is the latest daily build.
 
 export async function run(ctx: BenchContext): Promise<BenchContext> {
+    assertLiveMutationAllowed(ctx, 'deploy-latest-app');
     banner('Deploy Latest App');
 
     if (!ctx.isLatestDaily && ctx.isCI) {

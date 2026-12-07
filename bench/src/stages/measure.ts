@@ -209,6 +209,10 @@ export function buildMeta(
         environment: measurementEnvironment(),
         ...(entry.environment ? { buildEnvironment: entry.environment } : {}),
     };
+    if (ctx.experimental) {
+        meta.experimental = true;
+        if (ctx.experimentId) meta.experimentId = ctx.experimentId;
+    }
     if (ctx.ciRunId) {
         meta.ciRunId = ctx.ciRunId;
         meta.ciRunUrl = `https://github.com/${ctx.repo}/actions/runs/${ctx.ciRunId}`;

@@ -1,0 +1,615 @@
+name: Experiment Benchmark
+run-name: Experiment ${{ inputs.experiment_id }} (${{ inputs.experiment_title || inputs.runtime_prs || inputs.runtime_ref || 'custom' }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      experiment_id:
+        description: 'Immutable experiment ID slug (3-63 lowercase [a-z0-9-], e.g. wasm-p1-brotli-run1)'
+        required: true
+        type: string
+      experiment_title:
+        description: 'Human-readable title shown in the NET12 Focus overlay banner'
+        required: false
+        default: ''
+        type: string
+      experiment_note:
+        description: 'Optional provenance note for the experiment banner/detail panel'
+        required: false
+        default: ''
+        type: string
+      sdk_version:
+        description: 'Exact .NET 12 SDK version to anchor against (empty = latest daily)'
+        required: false
+        default: ''
+        type: string
+      runtime_repo:
+        description: 'CoreCLR base repository (owner/repo, e.g. kotlarmilos/runtime or dotnet/runtime)'
+        required: false
+        default: 'dotnet/runtime'
+        type: string
+      runtime_ref:
+        description: 'CoreCLR base branch or commit SHA (empty = selected SDK runtimeGitHash)'
+        required: false
+        default: ''
+        type: string
+      runtime_prs:
+        description: 'Comma-separated runtime PRs/refs to merge in order (e.g. 138778 or owner/repo#123)'
+        required: false
+        default: ''
+        type: string
+      runtime_target:
+        description: 'Runtime build scope: wasm (default), host (host BCL only, e.g. Brotli), or both'
+        required: false
+        default: 'wasm'
+        type: choice
+        options: ['wasm', 'host', 'both']
+      host_runtime_libs:
+        description: 'Optional comma-separated host BCL libs for fast build (default: System.IO.Compression.Brotli)'
+        required: false
+        default: ''
+        type: string
+      sdk_repo:
+        description: 'SDK base repository when building StaticWebAssets overlay (default: dotnet/sdk)'
+        required: false
+        default: 'dotnet/sdk'
+        type: string
+      sdk_ref:
+        description: 'SDK base branch or commit SHA (empty = selected SDK sdkGitHash when sdk_prs set)'
+        required: false
+        default: ''
+        type: string
+      sdk_prs:
+        description: 'Comma-separated dotnet/sdk PRs/refs to merge in order (e.g. 57447,57448)'
+        required: false
+        default: ''
+        type: string
+      aspnetcore_prs:
+        description: 'Comma-separated dotnet/aspnetcore PRs/refs to merge in order'
+        required: false
+        default: ''
+        type: string
+      host_runtime_switches:
+        description: 'Comma-separated host tool AppContext switches (e.g. System.IO.Compression.Brotli.EnableParallelCompression=true)'
+        required: false
+        default: ''
+        type: string
+      apps:
+        description: 'Comma-separated Focus apps to build and measure'
+        required: false
+        default: 'havit-bootstrap,radzen-blazor'
+        type: string
+      presets:
+        description: 'Comma-separated presets (e.g. no-workload,aot or no-workload,aot,r2r-pgo)'
+        required: false
+        default: 'no-workload,aot'
+        type: string
+      include_mono_control:
+        description: 'Also build & measure Mono release/11.0 source control in the same run'
+        required: false
+        default: false
+        type: boolean
+      replicas:
+        description: 'Measurement replicas per cell'
+        required: false
+        default: '2'
+        type: choice
+        options: ['1', '2', '3']
+      retention_days:
+        description: 'Artifact retention in days'
+        required: false
+        default: '14'
+        type: choice
+        options: ['7', '14', '30']
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  resolve:
+    name: Guard & Resolve (${{ inputs.experiment_id }})
+    runs-on: ubuntu-latest
+    container: ${{ vars.CONTAINER_REGISTRY || 'ghcr.io/blazor-playground/macro-benchmarks' }}/browser-bench-build:latest
+    timeout-minutes: 15
+    outputs:
+      sdk-version: ${{ steps.meta.outputs.sdk-version }}
+      apps: ${{ steps.meta.outputs.apps }}
+      build-run-id: ${{ steps.meta.outputs.build-run-id }}
+      source-matrix: ${{ steps.meta.outputs.source-matrix }}
+    steps:
+      - name: Enforce trusted default-branch workflow code
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          WORKFLOW_REF: ${{ github.ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" != "workflow_dispatch" ] || [ "$WORKFLOW_REF" != "refs/heads/main" ]; then
+            echo "::error::Experiment workflow must be dispatched from refs/heads/main (got ref=$WORKFLOW_REF, event=$EVENT_NAME)"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v6
+        with:
+          clean: false
+          persist-credentials: false
+
+      - name: Export container env
+        shell: bash
+        run: echo "ARTIFACTS_DIR=${ARTIFACTS_DIR:-artifacts}" >> "$GITHUB_ENV"
+
+      - name: Enumerate official SDKs & resolve composed sources (read-only)
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          EXP_ID: ${{ inputs.experiment_id }}
+          EXP_TITLE: ${{ inputs.experiment_title }}
+          EXP_NOTE: ${{ inputs.experiment_note }}
+          SDK_VERSION_IN: ${{ inputs.sdk_version }}
+          RUNTIME_REPO_IN: ${{ inputs.runtime_repo }}
+          RUNTIME_REF_IN: ${{ inputs.runtime_ref }}
+          RUNTIME_PRS_IN: ${{ inputs.runtime_prs }}
+          RUNTIME_TARGET_IN: ${{ inputs.runtime_target }}
+          HOST_RT_LIBS_IN: ${{ inputs.host_runtime_libs }}
+          SDK_REPO_IN: ${{ inputs.sdk_repo }}
+          SDK_REF_IN: ${{ inputs.sdk_ref }}
+          SDK_PRS_IN: ${{ inputs.sdk_prs }}
+          ASPNET_PRS_IN: ${{ inputs.aspnetcore_prs }}
+          HOST_SWITCHES_IN: ${{ inputs.host_runtime_switches }}
+          APPS_IN: ${{ inputs.apps }}
+          PRESETS_IN: ${{ inputs.presets }}
+          INCLUDE_MONO: ${{ inputs.include_mono_control }}
+        run: |
+          set -euo pipefail
+          RUNTIMES="coreclr"
+          if [ "$INCLUDE_MONO" = "true" ]; then
+            RUNTIMES="mono,coreclr"
+          fi
+          ARGS=(
+            --stages enumerate-daily-packs,enumerate-release-packs,resolve-sdk
+            --experimental
+            --experiment-id "$EXP_ID"
+            --context "${ARTIFACTS_DIR}/bench-context.json"
+            --sdk-channel "12.0"
+            --runtime "$RUNTIMES"
+            --app "$APPS_IN"
+            --preset "$PRESETS_IN"
+            --engine "chrome"
+            --profile "desktop,mobile"
+          )
+          [ -n "$EXP_TITLE" ] && ARGS+=(--experiment-title "$EXP_TITLE")
+          [ -n "$EXP_NOTE" ] && ARGS+=(--experiment-note "$EXP_NOTE")
+          [ -n "$SDK_VERSION_IN" ] && ARGS+=(--sdk-version "$SDK_VERSION_IN")
+          [ -n "$RUNTIME_REPO_IN" ] && ARGS+=(--runtime-repo "$RUNTIME_REPO_IN")
+          [ -n "$RUNTIME_REF_IN" ] && ARGS+=(--runtime-commit "$RUNTIME_REF_IN")
+          [ -n "$RUNTIME_PRS_IN" ] && ARGS+=(--runtime-prs "$RUNTIME_PRS_IN")
+          [ -n "$RUNTIME_TARGET_IN" ] && ARGS+=(--runtime-target "$RUNTIME_TARGET_IN")
+          [ -n "$HOST_RT_LIBS_IN" ] && ARGS+=(--host-runtime-libs "$HOST_RT_LIBS_IN")
+          [ -n "$SDK_REPO_IN" ] && ARGS+=(--sdk-repo "$SDK_REPO_IN")
+          [ -n "$SDK_REF_IN" ] && ARGS+=(--sdk-commit "$SDK_REF_IN")
+          [ -n "$SDK_PRS_IN" ] && ARGS+=(--sdk-prs "$SDK_PRS_IN")
+          [ -n "$ASPNET_PRS_IN" ] && ARGS+=(--aspnetcore-prs "$ASPNET_PRS_IN")
+          [ -n "$HOST_SWITCHES_IN" ] && ARGS+=(--host-runtime-switches "$HOST_SWITCHES_IN")
+
+          npx --prefix bench tsx bench/src/main.ts "${ARGS[@]}"
+
+      - name: Emit job outputs
+        id: meta
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const ctx = JSON.parse(fs.readFileSync(`${process.env.ARTIFACTS_DIR}/bench-context.json`, 'utf8'));
+          const sources = [];
+          if (ctx.runtimeBuildRequired || ctx.hostRuntimeBuildRequired) {
+            sources.push({
+              id: 'coreclr',
+              stage: 'build-runtime',
+              extraArgs: '--runtime coreclr',
+              dir: !ctx.runtimeBuildRequired && ctx.hostRuntimeBuildRequired ? 'host-runtime-coreclr' : 'runtime-toolchain-coreclr',
+            });
+          }
+          if (ctx.runtimeBuildRequired && ctx.runtimes.includes('mono')) {
+            sources.push({ id: 'mono', stage: 'build-runtime', extraArgs: '--runtime mono', dir: 'runtime-pack-mono' });
+          }
+          if (ctx.sdkBuildRequired) {
+            sources.push({ id: 'sdk', stage: 'build-sdk', extraArgs: '', dir: 'sdk-overlay' });
+          }
+          if (ctx.aspnetCoreBuildRequired) {
+            sources.push({ id: 'aspnetcore', stage: 'build-aspnetcore', extraArgs: '', dir: 'aspnetcore-packages' });
+          }
+          const out = [
+            `sdk-version=${ctx.sdkInfo.sdkVersion}`,
+            `apps=${JSON.stringify(ctx.apps)}`,
+            `build-run-id=exp-${ctx.experimentId}-${new Date().toISOString().replace(/[:.]/g, '-')}`,
+            `source-matrix=${JSON.stringify(sources)}`,
+          ];
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, out.join('\n') + '\n');
+          NODE
+
+      - name: Upload experiment context
+        uses: actions/upload-artifact@v7
+        with:
+          name: bench-context
+          path: ${{ env.ARTIFACTS_DIR }}/bench-context.json
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention_days }}
+
+  build-sources:
+    name: Build Source (${{ matrix.id }})
+    needs: resolve
+    if: needs.resolve.outputs.source-matrix != '[]' && needs.resolve.outputs.source-matrix != ''
+    runs-on: ubuntu-latest
+    container: ${{ vars.CONTAINER_REGISTRY || 'ghcr.io/blazor-playground/macro-benchmarks' }}/browser-bench-build:latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.resolve.outputs.source-matrix) }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          clean: false
+          persist-credentials: false
+
+      - name: Export container env
+        shell: bash
+        run: echo "ARTIFACTS_DIR=${ARTIFACTS_DIR:-artifacts}" >> "$GITHUB_ENV"
+
+      - name: Download experiment context
+        uses: actions/download-artifact@v8
+        with:
+          name: bench-context
+          path: ${{ env.ARTIFACTS_DIR }}
+
+      - name: Build composed source (${{ matrix.id }})
+        env:
+          SRC_ID: ${{ matrix.id }}
+          SRC_STAGE: ${{ matrix.stage }}
+          SRC_EXTRA: ${{ matrix.extraArgs }}
+          SRC_DIR: ${{ matrix.dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          EXTRA=()
+          if [ -n "$SRC_EXTRA" ]; then
+            read -r -a EXTRA <<< "$SRC_EXTRA"
+          fi
+          npx --prefix bench tsx bench/src/main.ts \
+            --stages "$SRC_STAGE" \
+            --context "${ARTIFACTS_DIR}/bench-context.json" \
+            "${EXTRA[@]}"
+          tar -C "${ARTIFACTS_DIR}" -czf "source-overlay-${SRC_ID}.tgz" "$SRC_DIR"
+
+      - name: Upload source overlay (${{ matrix.id }})
+        uses: actions/upload-artifact@v7
+        with:
+          name: source-overlay-${{ matrix.id }}
+          path: source-overlay-${{ matrix.id }}.tgz
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention_days }}
+
+  build:
+    name: Build ${{ matrix.app }}
+    needs: [resolve, build-sources]
+    if: |
+      always()
+      && needs.resolve.result == 'success'
+      && (needs.build-sources.result == 'success' || needs.build-sources.result == 'skipped')
+    runs-on: ubuntu-latest
+    container: ${{ vars.CONTAINER_REGISTRY || 'ghcr.io/blazor-playground/macro-benchmarks' }}/browser-bench-build:latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.resolve.outputs.apps) }}
+    env:
+      BENCH_RUN_ID: ${{ needs.resolve.outputs.build-run-id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          clean: false
+          persist-credentials: false
+
+      - name: Export container env
+        shell: bash
+        run: echo "ARTIFACTS_DIR=${ARTIFACTS_DIR:-artifacts}" >> "$GITHUB_ENV"
+
+      - name: Download experiment context
+        uses: actions/download-artifact@v8
+        with:
+          name: bench-context
+          path: ${{ env.ARTIFACTS_DIR }}
+
+      - name: Download source overlays
+        if: needs.resolve.outputs.source-matrix != '[]' && needs.resolve.outputs.source-matrix != ''
+        uses: actions/download-artifact@v8
+        with:
+          pattern: source-overlay-*
+          path: ${{ env.ARTIFACTS_DIR }}
+          merge-multiple: true
+
+      - name: Unpack source overlays
+        if: needs.resolve.outputs.source-matrix != '[]' && needs.resolve.outputs.source-matrix != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          for archive in "${ARTIFACTS_DIR}"/source-overlay-*.tgz; do
+            tar -C "${ARTIFACTS_DIR}" -xzf "$archive"
+          done
+
+      - name: Build app shard
+        env:
+          MATRIX_APP: ${{ matrix.app }}
+        shell: bash
+        run: |
+          npx --prefix bench tsx bench/src/main.ts \
+            --stages download-sdk,build-runtime,build-sdk,build-aspnetcore,build \
+            --context "${ARTIFACTS_DIR}/bench-context.json" \
+            --app "$MATRIX_APP"
+          tar -C "${ARTIFACTS_DIR}/publish" -czf "build-${MATRIX_APP}.tgz" "$MATRIX_APP"
+
+      - name: Upload build report (${{ matrix.app }})
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-report-${{ matrix.app }}
+          path: ${{ env.ARTIFACTS_DIR }}/results/${{ env.BENCH_RUN_ID }}/build-report.json
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention_days }}
+
+      - name: Upload tarred app publish (${{ matrix.app }})
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-${{ matrix.app }}
+          path: build-${{ matrix.app }}.tgz
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention_days }}
+
+  collect:
+    name: Validate Builds & Plan Matrix
+    needs: [resolve, build]
+    runs-on: ubuntu-latest
+    container: ${{ vars.CONTAINER_REGISTRY || 'ghcr.io/blazor-playground/macro-benchmarks' }}/browser-bench-build:latest
+    timeout-minutes: 15
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    env:
+      BENCH_RUN_ID: ${{ needs.resolve.outputs.build-run-id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          clean: false
+          persist-credentials: false
+
+      - name: Export container env
+        shell: bash
+        run: echo "ARTIFACTS_DIR=${ARTIFACTS_DIR:-artifacts}" >> "$GITHUB_ENV"
+
+      - name: Download experiment context
+        uses: actions/download-artifact@v8
+        with:
+          name: bench-context
+          path: ${{ env.ARTIFACTS_DIR }}
+
+      - name: Download build reports
+        uses: actions/download-artifact@v8
+        with:
+          pattern: build-report-*
+          path: ${{ env.ARTIFACTS_DIR }}/build-reports
+
+      - name: Merge build reports (read-only experiment mode)
+        shell: bash
+        run: |
+          npx --prefix bench tsx bench/src/main.ts \
+            --stages collect-builds \
+            --experimental \
+            --context "${ARTIFACTS_DIR}/bench-context.json"
+
+      - name: Generate bounded measurement matrix
+        id: matrix
+        env:
+          REPLICAS_IN: ${{ inputs.replicas }}
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const manifestPath = `${process.env.ARTIFACTS_DIR}/results/${process.env.BENCH_RUN_ID}/build-manifest.json`;
+          const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+          if (!Array.isArray(manifest) || manifest.length === 0) {
+            throw new Error('Experiment produced zero build manifest cells.');
+          }
+          const replicas = Math.max(1, Math.min(3, parseInt(process.env.REPLICAS_IN || '2', 10)));
+          if (manifest.length * replicas > 64) {
+            throw new Error(`Experiment matrix (${manifest.length * replicas} jobs) exceeds 64-job cap.`);
+          }
+          const runnerFor = app => app === 'blazor-perf' ? 'ubuntu-latest' : 'ubuntu-24.04-arm';
+          const matrix = manifest.flatMap(entry =>
+            Array.from({ length: replicas }, (_, idx) => ({
+              app: entry.app,
+              preset: entry.preset,
+              runtime: entry.runtime,
+              replica: idx + 1,
+              runner: runnerFor(entry.app),
+            })),
+          );
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `matrix=${JSON.stringify(matrix)}\n`);
+          NODE
+
+      - name: Upload updated experiment context
+        uses: actions/upload-artifact@v7
+        with:
+          name: bench-context
+          path: ${{ env.ARTIFACTS_DIR }}/bench-context.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: ${{ inputs.retention_days }}
+
+      - name: Upload build-results manifest
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-results
+          path: ${{ env.ARTIFACTS_DIR }}/results/
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention_days }}
+
+  measure:
+    name: Measure ${{ matrix.app }}/${{ matrix.preset }}/${{ matrix.runtime }} r${{ matrix.replica }}
+    needs: [resolve, collect]
+    runs-on: ${{ matrix.runner }}
+    container:
+      image: ${{ vars.CONTAINER_REGISTRY || 'ghcr.io/blazor-playground/macro-benchmarks' }}/browser-bench-measure:latest
+      options: --user 1001
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.collect.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          clean: false
+          persist-credentials: false
+
+      - name: Export container env
+        shell: bash
+        run: echo "ARTIFACTS_DIR=${ARTIFACTS_DIR:-artifacts}" >> "$GITHUB_ENV"
+
+      - name: Symlink pre-installed node_modules
+        shell: bash
+        run: entrypoint.sh true
+
+      - name: Download experiment context
+        uses: actions/download-artifact@v8
+        with:
+          name: bench-context
+          path: ${{ env.ARTIFACTS_DIR }}
+
+      - name: Download build-results manifest
+        uses: actions/download-artifact@v8
+        with:
+          name: build-results
+          path: ${{ env.ARTIFACTS_DIR }}/results
+
+      - name: Download tarred app publish (${{ matrix.app }})
+        uses: actions/download-artifact@v8
+        with:
+          name: build-${{ matrix.app }}
+          path: ${{ env.ARTIFACTS_DIR }}
+
+      - name: Unpack app publish
+        env:
+          MATRIX_APP: ${{ matrix.app }}
+        shell: bash
+        run: |
+          mkdir -p "${ARTIFACTS_DIR}/publish"
+          tar -C "${ARTIFACTS_DIR}/publish" -xzf "${ARTIFACTS_DIR}/build-${MATRIX_APP}.tgz"
+
+      - name: Run live-equivalent measurements
+        env:
+          MATRIX_APP: ${{ matrix.app }}
+          MATRIX_PRESET: ${{ matrix.preset }}
+          MATRIX_RUNTIME: ${{ matrix.runtime }}
+          MATRIX_REPLICA: ${{ matrix.replica }}
+        shell: bash
+        run: |
+          npx --prefix bench tsx bench/src/main.ts \
+            --stages measure \
+            --experimental \
+            --verbose \
+            --context "${ARTIFACTS_DIR}/bench-context.json" \
+            --app "$MATRIX_APP" \
+            --preset "$MATRIX_PRESET" \
+            --runtime "$MATRIX_RUNTIME" \
+            --replica "$MATRIX_REPLICA" \
+            --cold-runs 4 \
+            --warm-runs 3 \
+            --walkthrough-runs 5 \
+            --retries 3 \
+            --timeout 600000 \
+            --deadline-minutes 160
+
+      - name: Upload cell results
+        uses: actions/upload-artifact@v7
+        with:
+          name: results-${{ matrix.app }}-${{ matrix.preset }}-${{ matrix.runtime }}-r${{ matrix.replica }}
+          path: ${{ env.ARTIFACTS_DIR }}/results/
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention_days }}
+
+  bundle:
+    name: Build Experiment Bundle
+    needs: [resolve, collect, measure]
+    if: success()
+    runs-on: ubuntu-latest
+    container: ${{ vars.CONTAINER_REGISTRY || 'ghcr.io/blazor-playground/macro-benchmarks' }}/browser-bench-build:latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          clean: false
+          persist-credentials: false
+
+      - name: Export container env
+        shell: bash
+        run: echo "ARTIFACTS_DIR=${ARTIFACTS_DIR:-artifacts}" >> "$GITHUB_ENV"
+
+      - name: Download experiment context
+        uses: actions/download-artifact@v8
+        with:
+          name: bench-context
+          path: ${{ env.ARTIFACTS_DIR }}
+
+      - name: Download all cell results
+        uses: actions/download-artifact@v8
+        with:
+          pattern: results-*
+          path: ${{ env.ARTIFACTS_DIR }}/results
+          merge-multiple: true
+
+      - name: Validate & generate experiment-bundle
+        env:
+          EXP_ID: ${{ inputs.experiment_id }}
+        shell: bash
+        run: |
+          npx --prefix bench tsx bench/src/main.ts \
+            --stages bundle-experiment \
+            --experimental \
+            --experiment-id "$EXP_ID" \
+            --context "${ARTIFACTS_DIR}/bench-context.json" \
+            --artifacts-dir "${ARTIFACTS_DIR}/results" \
+            --experiment-bundle-dir "${ARTIFACTS_DIR}/experiments/${EXP_ID}"
+
+          SHA=$(sha256sum "${ARTIFACTS_DIR}/experiments/${EXP_ID}/experiment.json" | awk '{print $1}')
+          {
+            echo "## Experiment bundle ready: \`${EXP_ID}\`"
+            echo ""
+            echo "- \`experiment.json\` SHA-256: \`${SHA}\`"
+            echo "- Live data/views & tracking branches were **not** modified."
+            echo ""
+            echo "### Preview locally against live dashboard"
+            echo "\`\`\`bash"
+            echo "gh run download ${GITHUB_RUN_ID} -n experiment-bundle -D artifacts/experiments/${EXP_ID}"
+            echo "VIEWER_DATA_URL=https://blazor-playground.github.io/macro-benchmarks/data/views/ node tests/helpers/serve-viewer.mjs"
+            echo "# Open the printed URL with ?experiment=${EXP_ID}"
+            echo "\`\`\`"
+            echo ""
+            echo "### Optional online publication (unindexed \`data/experiments/${EXP_ID}.json\`)"
+            echo "\`\`\`bash"
+            echo "gh workflow run publish-experiment.yml --ref main \\"
+            echo "  -f source_run_id=${GITHUB_RUN_ID} \\"
+            echo "  -f experiment_id=${EXP_ID} \\"
+            echo "  -f expected_sha256=${SHA}"
+            echo "\`\`\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload experiment-bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: experiment-bundle
+          path: |
+            ${{ env.ARTIFACTS_DIR }}/experiments/${{ inputs.experiment_id }}/experiment.json
+            ${{ env.ARTIFACTS_DIR }}/experiments/${{ inputs.experiment_id }}/SHA256SUMS
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention_days }}

@@ -4,6 +4,27 @@ import { join } from 'node:path';
 
 const dataPrefix = '/macro-benchmarks/data/views/';
 const localDebugPrefix = '/macro-benchmarks/data/local-debug/';
+const experimentsPrefix = '/macro-benchmarks/data/experiments/';
+
+export async function readLocalExperimentFile(directory, relative) {
+    const match = relative.match(/^([a-z0-9][a-z0-9-]{2,62})\.json$/);
+    if (!match) {
+        throw new Error('Invalid experiment resource path.');
+    }
+    const id = match[1];
+    const nestedPath = join(directory, id, 'experiment.json');
+    try {
+        const content = await readFile(nestedPath, 'utf8');
+        JSON.parse(content);
+        return { path: nestedPath, content };
+    } catch (error) {
+        if (error.code !== 'ENOENT') throw error;
+    }
+    const directPath = join(directory, `${id}.json`);
+    const content = await readFile(directPath, 'utf8');
+    JSON.parse(content);
+    return { path: directPath, content };
+}
 
 export async function readLocalDebugFile(directory, relative) {
     if (!/^(index\.json|generations\/[a-f0-9]{64}\/[a-z0-9-]+\.json)$/.test(relative)) {
@@ -15,12 +36,37 @@ export async function readLocalDebugFile(directory, relative) {
     return { path, content };
 }
 
-export async function startViewerDataProxy(staticPort, dataRoot, port = 0, logError = console.error, loadLocalComparison, loadLocalDebug) {
+export async function startViewerDataProxy(staticPort, dataRoot, port = 0, logError = console.error, loadLocalComparison, loadLocalDebug, loadLocalExperiment) {
     const root = dataRoot ? new URL(dataRoot) : null;
     if (root && (!['http:', 'https:'].includes(root.protocol) || root.username || root.password || root.search || root.hash)) {
         throw new Error('VIEWER_DATA_URL must be an HTTP(S) data directory without credentials, query or fragment.');
     }
     if (root && !root.pathname.endsWith('/')) root.pathname += '/';
+
+    const proxyUpstream = (request, response, target, sourceHeader, fallbackType, errorMessage, logLabel) => {
+        const controller = new AbortController();
+        response.on('close', () => controller.abort());
+        fetch(target, {
+            method: request.method,
+            headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' },
+            cache: 'no-store',
+            signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20_000)]),
+        }).then(async upstream => {
+            const content = Buffer.from(await upstream.arrayBuffer());
+            if (response.destroyed) return;
+            response.writeHead(upstream.status, {
+                'Content-Type': upstream.headers.get('content-type') ?? fallbackType,
+                'Cache-Control': 'no-store',
+                'X-Viewer-Data-Source': sourceHeader,
+            });
+            response.end(request.method === 'HEAD' ? undefined : content);
+        }).catch(error => {
+            if (controller.signal.aborted || response.destroyed) return;
+            logError(`${logLabel} failed for ${target}: ${error.message}`);
+            response.writeHead(502, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' });
+            response.end(errorMessage);
+        });
+    };
 
     const server = createServer((request, response) => {
         if (request.method !== 'GET' && request.method !== 'HEAD') {
@@ -78,6 +124,45 @@ export async function startViewerDataProxy(staticPort, dataRoot, port = 0, logEr
             });
             return;
         }
+        if (path.startsWith(experimentsPrefix) && (loadLocalExperiment || root)) {
+            const relative = path.slice(experimentsPrefix.length);
+            if (!/^[a-z0-9][a-z0-9-]{2,62}\.json$/.test(relative)) {
+                response.writeHead(400, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' });
+                response.end('Invalid experiment resource path.');
+                return;
+            }
+            const proxyUpstreamExperiment = () => {
+                if (!root) {
+                    response.writeHead(404, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' });
+                    response.end('No experiment bundle at this path.');
+                    return;
+                }
+                const target = new URL(`../experiments/${relative}`, root);
+                proxyUpstream(request, response, target, target.href, 'application/json', 'The configured experiment data source is unavailable.', 'Experiment data request');
+            };
+            if (!loadLocalExperiment) {
+                proxyUpstreamExperiment();
+                return;
+            }
+            Promise.resolve().then(() => loadLocalExperiment(relative)).then(file => {
+                if (response.destroyed) return;
+                response.writeHead(200, {
+                    'Content-Type': 'application/json', 'Cache-Control': 'no-store',
+                    'X-Viewer-Data-Source': file.path,
+                });
+                response.end(request.method === 'HEAD' ? undefined : file.content);
+            }).catch(error => {
+                if (response.destroyed) return;
+                if (error.code === 'ENOENT') {
+                    proxyUpstreamExperiment();
+                    return;
+                }
+                logError(`Local experiment request failed: ${error.message}`);
+                response.writeHead(500, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' });
+                response.end(`Local experiment data is unavailable: ${error.message}.`);
+            });
+            return;
+        }
         if (!root || !path.startsWith(dataPrefix)) {
             const upstream = httpRequest({
                 hostname: '127.0.0.1', port: staticPort, method: request.method, path: request.url,
@@ -113,30 +198,17 @@ export async function startViewerDataProxy(staticPort, dataRoot, port = 0, logEr
             response.end('Invalid dashboard data path.');
             return;
         }
-        const controller = new AbortController();
-        response.on('close', () => controller.abort());
         const target = new URL(relative, root);
         // A failing configured source must not fall back to a different local publication.
-        fetch(target, {
-            method: request.method,
-            headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' },
-            cache: 'no-store',
-            signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20_000)]),
-        }).then(async upstream => {
-            const content = Buffer.from(await upstream.arrayBuffer());
-            if (response.destroyed) return;
-            response.writeHead(upstream.status, {
-                'Content-Type': upstream.headers.get('content-type') ?? 'application/octet-stream',
-                'Cache-Control': 'no-store',
-                'X-Viewer-Data-Source': root.href,
-            });
-            response.end(content);
-        }).catch(error => {
-            if (controller.signal.aborted || response.destroyed) return;
-            logError(`Viewer data request failed for ${target}: ${error.message}`);
-            response.writeHead(502, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' });
-            response.end('The configured dashboard data source is unavailable. No local snapshot was substituted.');
-        });
+        proxyUpstream(
+            request,
+            response,
+            target,
+            root.href,
+            'application/octet-stream',
+            'The configured dashboard data source is unavailable. No local snapshot was substituted.',
+            'Viewer data request',
+        );
     });
     await new Promise((resolve, reject) => {
         server.once('error', reject);

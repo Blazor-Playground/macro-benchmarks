@@ -15,6 +15,12 @@ internal static partial class FocusInterop
     [JSImport("loadFocusReport", ModuleName)]
     internal static partial Task<string> Load(string id, string app, string range, string flavor, string startupProfile, bool force);
 
+    [JSImport("loadFocusExperimentReport", ModuleName)]
+    internal static partial Task<string> LoadExperiment(string id, string baseUri, string experimentId, string app, string range, string flavor, string startupProfile, string presetOverride, bool force);
+
+    [JSImport("showFocusExperimentDetail", ModuleName)]
+    internal static partial void ShowExperimentDetail(string id);
+
     [JSImport("loadLocalFocusReport", ModuleName)]
     internal static partial Task<string> LoadLocal(string id, string baseUri, string startupProfile, string view);
 

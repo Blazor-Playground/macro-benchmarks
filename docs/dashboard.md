@@ -160,6 +160,16 @@ Focus selects SDK channel 12 and excludes known custom runtime/ASP.NET builds.
 The actual recorded TFM is shown separately: an SDK 12 build can target
 `net11.0`. Missing metadata is unknown, not proof of a stock build.
 
+### Opt-in experiment horizontal overlays (`?experiment=<id>`)
+
+Default `/net12-focus` never fetches experiment files. Passing
+`/net12-focus?experiment=<id>` loads `data/experiments/<id>.json` (from local
+`artifacts/experiments/` in `serve-viewer.mjs` or unindexed
+`gh-pages/data/experiments/<id>.json` when explicitly published) and renders
+full-width horizontal dashed reference lines across all four metric charts on
+both the measurement (`y`) and percentage (`comparison`) axes, alongside an
+experiment provenance banner with clickable PR/commit chips and a detail slide-over.
+
 ## Comparisons and history
 
 Each card uses its newest SDK12 point with a valid Mono comparison in range.

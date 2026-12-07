@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { NoSavedComparisonError } from '../../bench/local-results.mjs';
-import { readLocalDebugFile, startViewerDataProxy } from '../helpers/viewer-data-proxy.mjs';
+import { readLocalDebugFile, readLocalExperimentFile, startViewerDataProxy } from '../helpers/viewer-data-proxy.mjs';
 
 async function serve(t, handler) {
     const server = createServer(handler);
@@ -170,4 +170,47 @@ test('local Debug files are independent of published data, update live and never
     assert.equal(response.status, 500);
     assert.match(await response.text(), /No published data was substituted/);
     assert.equal(errors.length, 1);
+});
+
+test('experiment bundles resolve locally first, fall back to published data/experiments, and reject invalid slugs', async t => {
+    const directory = await mkdtemp(join(tmpdir(), 'local-experiments-'));
+    t.after(() => rm(directory, { recursive: true, force: true }));
+    const local = await serve(t, () => assert.fail('No static fallback'));
+    const remote = await serve(t, (request, response) => {
+        if (request.url === '/published/data/experiments/remote-only.json') {
+            response.writeHead(200, { 'Content-Type': 'application/json' });
+            response.end('{"source":"remote-experiment"}');
+            return;
+        }
+        response.writeHead(404, { 'Content-Type': 'text/plain' });
+        response.end('not found');
+    });
+    const errors = [];
+    const proxy = await startViewerDataProxy(
+        local.port,
+        `http://127.0.0.1:${remote.port}/published/data/views/`,
+        0,
+        message => errors.push(message),
+        undefined,
+        undefined,
+        path => readLocalExperimentFile(directory, path),
+    );
+    t.after(() => proxy.close());
+    const root = `http://127.0.0.1:${proxy.port}/macro-benchmarks/data/experiments/`;
+
+    await writeFile(join(directory, 'local-exp.json'), '{"source":"local-experiment"}');
+    const localResp = await fetch(`${root}local-exp.json`);
+    assert.equal(localResp.status, 200);
+    assert.deepEqual(await localResp.json(), { source: 'local-experiment' });
+    assert.equal(localResp.headers.get('cache-control'), 'no-store');
+    assert.equal(localResp.headers.get('x-viewer-data-source'), join(directory, 'local-exp.json'));
+
+    const remoteResp = await fetch(`${root}remote-only.json`);
+    assert.equal(remoteResp.status, 200);
+    assert.deepEqual(await remoteResp.json(), { source: 'remote-experiment' });
+
+    assert.equal((await fetch(`${root}INVALID_UPPER.json`)).status, 400);
+    assert.equal((await fetch(`${root}/nested.json`)).status, 400);
+    await assert.rejects(readLocalExperimentFile(directory, '../secret.json'), /Invalid experiment/);
+    assert.deepEqual(errors, []);
 });

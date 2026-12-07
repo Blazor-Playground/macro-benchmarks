@@ -19,6 +19,8 @@ import { type BuildFailure, getBuildResultsDir, writeBuildShardReport } from '..
 import { buildExecutionArgs, buildSettings, DEV_LOOP_REVISION, msbuildArgs } from '../lib/build-settings.js';
 import { r2rSettings, readyToRunMetadata } from '../lib/r2r-settings.js';
 import { measurementEnvironment } from '../lib/environment.js';
+import { applyHostRuntimeOverlay, applySdkStaticWebAssetsOverlay } from '../lib/experiment-sources.js';
+import { computeTreeDigest } from '../lib/tree-digest.js';
 
 // MSBuildProjectName drives the artifacts/{bin,obj}/<name>/<label>/<flavor>/<preset> layout
 // (see src/Directory.Build.props). appDir may be a .csproj (projectPath apps) or a directory.
@@ -42,22 +44,7 @@ function isWorkloadInstalled(output: string): boolean {
 
 // ── Integrity computation ────────────────────────────────────────────────────
 
-async function computeIntegrity(dir: string): Promise<{ fileCount: number; totalBytes: number }> {
-    let fileCount = 0;
-    let totalBytes = 0;
-    const entries = await readdir(dir, { recursive: true, withFileTypes: true });
-    for (const entry of entries) {
-        if (!entry.isFile()) continue;
-        const parentPath = entry.parentPath || entry.path;
-        const fullPath = join(parentPath, entry.name);
-        const s = await stat(fullPath);
-        fileCount++;
-        totalBytes += s.size;
-    }
-    return { fileCount, totalBytes };
-}
-
-// ── Publish arg builder ──────────────────────────────────────────────────────
+    // ── Publish arg builder ──────────────────────────────────────────────────────
 
 // The `aot` preset means Mono AOT for Mono and ReadyToRun (R2R) for CoreCLR. R2R needs the
 // from-source crossgen2 and WebAssembly SDK pack injected (until they ship in the base SDK).
@@ -256,7 +243,7 @@ async function buildPhase(
                         JSON.stringify({ compileTimeMs, app, runtime, preset }, null, 2) + '\n',
                     );
 
-                    const integrity = await computeIntegrity(publishDir);
+                    const integrity = await computeTreeDigest(publishDir);
                     info(`  ${app}/${preset}: ${integrity.fileCount} files, ${(integrity.totalBytes / 1024 / 1024).toFixed(1)} MB, ${compileTimeMs}ms`);
 
                     let readyToRun: BuildManifestEntry['readyToRun'];
@@ -291,6 +278,34 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
     if (!ctx.buildLabel) throw new Error('build stage requires ctx.buildLabel (run resolve-sdk first)');
 
     const sdkInfoPath = join(ctx.sdkDir, 'sdk-info.json');
+
+    // Apply optional host runtime BCL and SDK StaticWebAssets overlays onto the isolated CoreCLR SDK directory.
+    if (ctx.runtimes.includes(R.CoreCLR)) {
+        if (ctx.hostRuntimeOverlayDir) {
+            const bundledPropsPath = join(ctx.sdkDir, 'sdk', ctx.sdkInfo.sdkVersion, 'Microsoft.NETCoreSdk.BundledVersions.props');
+            const bundledProps = await readFile(bundledPropsPath, 'utf8');
+            const bundledMatch = bundledProps.match(/<BundledNETCoreAppPackageVersion>([^<]+)<\/BundledNETCoreAppPackageVersion>/);
+            if (!bundledMatch) {
+                throw new Error(`Could not determine BundledNETCoreAppPackageVersion from ${bundledPropsPath}`);
+            }
+            const overlaidHost = await applyHostRuntimeOverlay(ctx.sdkDir, bundledMatch[1], ctx.hostRuntimeOverlayDir);
+            info(`Applied host runtime overlay (${overlaidHost.join(', ')}) to shared framework ${bundledMatch[1]}`);
+        }
+        const switches = ctx.hostRuntimeSwitches ?? {};
+        if (ctx.sdkOverlayDir || Object.keys(switches).length > 0) {
+            const applied = await applySdkStaticWebAssetsOverlay(
+                ctx.sdkDir,
+                ctx.sdkInfo.sdkVersion,
+                ctx.sdkOverlayDir,
+                switches,
+            );
+            info(
+                `Applied SDK StaticWebAssets overlay (${applied.overlaidFiles} file(s), ` +
+                `${applied.updatedRuntimeConfigs.length} runtimeconfig file(s))`,
+            );
+        }
+    }
+
     // Probe the actual imported pack once, using full R2R so older packs can restore too.
     if (ctx.presets.some(p => CORECLR_R2R_PRESETS.has(p))
         && ctx.runtimes.includes(R.CoreCLR)

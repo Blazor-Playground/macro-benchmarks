@@ -6,7 +6,7 @@ import { commitAndPushWithRetry } from './git-push.js';
 import { err } from '../log.js';
 
 export async function updateBuildLock(ctx: BenchContext): Promise<void> {
-    if (!ctx.sdkInfo?.sdkVersion) return;
+    if (!ctx.sdkInfo?.sdkVersion || ctx.experimental) return;
 
     const sdkVersion = ctx.sdkInfo.sdkVersion;
     const trackingDir = join(ctx.repoRoot, 'tracking');

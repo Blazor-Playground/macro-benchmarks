@@ -1,7 +1,15 @@
 import { RUNTIME_COLORS } from './constants.js';
-import { formatFocusValue, isPositive, signedPercent } from './focus-data.js';
+import { formatFocusValue, isPositive, percentVsMono, signedPercent } from './focus-data.js';
 import { DEFAULT_FOCUS_GRAPH_VISIBILITY } from './focus-selection.js';
-import type { FocusFixedReference, FocusGraphVisibility, FocusMetricReport, FocusPoint, FocusSeries, FocusWindow } from './focus-types.js';
+import type {
+    FocusFixedReference,
+    FocusGraphVisibility,
+    FocusMetricExperimentOverlay,
+    FocusMetricReport,
+    FocusPoint,
+    FocusSeries,
+    FocusWindow,
+} from './focus-types.js';
 
 export interface ComparisonObservation {
     sdkVersion: string;
@@ -39,9 +47,19 @@ export function baselineSourceTooltip(
     ] : []);
 }
 export type ComparisonMetric = Pick<FocusMetricReport, 'id' | 'title' | 'unit' | 'divisor' | 'coreclrLabel' | 'monoLabel'
-    | 'comparisonLabel' | 'coreclrBeforeLabel' | 'fixedReference'> & {
+    | 'comparisonLabel' | 'coreclrBeforeLabel' | 'fixedReference' | 'experiment'> & {
     points: ComparisonPoint[];
 };
+export interface FocusHorizontalLine {
+    key: 'exp-coreclr' | 'exp-mono' | 'exp-percent';
+    axis: 'y' | 'comparison';
+    value: number;
+    rawValue: number;
+    color: string;
+    dash: readonly number[];
+    width: number;
+    label: string;
+}
 export interface FocusDetailRow { label: string; value: string; href?: string }
 export interface FocusDetailSection { title: string; rows: FocusDetailRow[] }
 export interface FocusPointDetail {
@@ -184,11 +202,69 @@ export function focusPointDetail(metric: ComparisonMetric, point: ComparisonPoin
             ...(reference.rounds === null ? [] : [{ label: 'Rounds', value: reference.rounds.toString() }]),
         ] });
     }
+    if (metric.experiment && (isPositive(metric.experiment.coreclrValue) || isPositive(metric.experiment.monoValue))) {
+        const exp = metric.experiment;
+        const delta = percentVsMono(exp.coreclrValue, point.coreclr);
+        sections.push({ title: `Experiment overlay (${exp.experimentId})`, rows: [
+            { label: `${exp.shortLabel} (${exp.coreclrPreset})`, value: formatFocusValue(exp.coreclrValue, metric) },
+            ...(isPositive(exp.monoValue) ? [{ label: `Exp Mono (${exp.monoPreset ?? 'control'})`, value: formatFocusValue(exp.monoValue, metric) }] : []),
+            { label: 'vs selected CoreCLR point', value: delta === null ? 'Not available' : signedPercent(delta) },
+            ...(exp.replicas !== null ? [{ label: 'Replicas pooled', value: String(exp.replicas) }] : []),
+        ] });
+    }
     return {
         title: metric.title,
         subtitle: `${observation.sdkVersion} · ${observation.day} (UTC)`,
         sections,
     };
+}
+
+export function buildExperimentHorizontalLines(
+    metric: Pick<ComparisonMetric, 'unit' | 'divisor' | 'experiment'>,
+    visibility: FocusGraphVisibility,
+): FocusHorizontalLine[] {
+    const exp: FocusMetricExperimentOverlay | undefined = metric.experiment;
+    if (!exp) return [];
+    const lines: FocusHorizontalLine[] = [];
+    if (visibility.measurements) {
+        if (isPositive(exp.coreclrValue)) {
+            lines.push({
+                key: 'exp-coreclr',
+                axis: 'y',
+                value: exp.coreclrValue / metric.divisor,
+                rawValue: exp.coreclrValue,
+                color: '#0d9488',
+                dash: [7, 4],
+                width: 2.2,
+                label: `${exp.shortLabel}: ${formatFocusValue(exp.coreclrValue, metric)}`,
+            });
+        }
+        if (isPositive(exp.monoValue)) {
+            lines.push({
+                key: 'exp-mono',
+                axis: 'y',
+                value: exp.monoValue / metric.divisor,
+                rawValue: exp.monoValue,
+                color: '#d97706',
+                dash: [3, 4],
+                width: 1.7,
+                label: `Exp Mono: ${formatFocusValue(exp.monoValue, metric)}`,
+            });
+        }
+    }
+    if (visibility.percentage && exp.percentValue !== null && Number.isFinite(exp.percentValue)) {
+        lines.push({
+            key: 'exp-percent',
+            axis: 'comparison',
+            value: exp.percentValue,
+            rawValue: exp.percentValue,
+            color: '#0d9488',
+            dash: [7, 4],
+            width: 2.1,
+            label: `${exp.shortLabel} vs Mono: ${signedPercent(exp.percentValue)}`,
+        });
+    }
+    return lines;
 }
 
 export function focusChartModel(metric: ComparisonMetric, averaged: boolean, showBands: boolean, visibility: FocusGraphVisibility = DEFAULT_FOCUS_GRAPH_VISIBILITY) {
@@ -208,10 +284,15 @@ export function focusChartModel(metric: ComparisonMetric, averaged: boolean, sho
         }),
         windows: metric.points.map(point => windowFor(point, config.key)),
     }));
-    // Keep domains stable across presentation toggles, including lookback-window extrema.
-    let runtimeMax = metric.fixedReference?.value ?? 0;
-    let percentMin = 0;
-    let percentMax = 0;
+    const experimentLines = buildExperimentHorizontalLines(metric, visibility);
+    // Keep domains stable across presentation toggles, including lookback-window extrema and experiment overlays.
+    let runtimeMax = Math.max(
+        metric.fixedReference?.value ?? 0,
+        metric.experiment?.coreclrValue ?? 0,
+        metric.experiment?.monoValue ?? 0,
+    );
+    let percentMin = Math.min(0, metric.experiment?.percentValue ?? 0);
+    let percentMax = Math.max(0, metric.experiment?.percentValue ?? 0);
     for (const point of metric.points) {
         for (const key of ['coreclr', 'mono', 'coreclrBefore'] as const) {
             runtimeMax = Math.max(runtimeMax, rawValue(point, key) ?? 0, windowFor(point, key)?.max ?? 0);
@@ -223,7 +304,8 @@ export function focusChartModel(metric: ComparisonMetric, averaged: boolean, sho
     return {
         series, bands: averaged && showBands && series.length > 0, bandOpacity: FOCUS_BAND_OPACITY,
         reference: visibility.measurements ? metric.fixedReference ?? null : null,
-        runtimeMax: Math.max(runtimeMax / metric.divisor * 1.1, 1),
+        experimentLines,
+        runtimeMax: Math.max(runtimeMax / metric.divisor * 1.12, 1),
         percentMin: percentMin - padding, percentMax: percentMax + padding,
         xMin: metric.points.length === 1 ? -0.5 : 0,
         xMax: metric.points.length === 1 ? 0.5 : Math.max(metric.points.length - 1, 1),
@@ -313,19 +395,35 @@ export class FocusCharts {
         if (restoreFocus && target?.isConnected) target.focus();
     }
 
+    showCustomDetail(detail: FocusPointDetail, selection = 'experiment-provenance', eyebrowText = 'EXPERIMENT PROVENANCE', returnFocus: HTMLElement | null = null): void {
+        const container = document.querySelector?.('.net12-focus') ?? document.body;
+        this.openDetailPanel(detail, selection, eyebrowText, 'focus-detail-title-experiment', returnFocus, container);
+    }
+
     private showDetail(metric: ComparisonMetric, point: ComparisonPoint, averaged: boolean, canvas: HTMLCanvasElement): void {
         const selection = `${metric.id}:${point.position}`;
+        const detail = focusPointDetail(metric, point, averaged);
+        const container = canvas.closest('.net12-focus') ?? document.body;
+        this.openDetailPanel(detail, selection, 'SELECTED GRAPH POINT', `focus-detail-title-${metric.id}`, canvas, container);
+    }
+
+    private openDetailPanel(
+        detail: FocusPointDetail,
+        selection: string,
+        eyebrowText: string,
+        titleId: string,
+        returnFocus: HTMLElement | null,
+        container: Element,
+    ): void {
         if (this.detailPanel && this.detailSelection === selection) {
             this.closeDetail();
             return;
         }
-        const detail = focusPointDetail(metric, point, averaged);
         this.closeDetail(false);
         const panel = document.createElement('aside');
         panel.className = 'focus-detail-panel';
         panel.setAttribute('role', 'dialog');
         panel.setAttribute('aria-modal', 'false');
-        const titleId = `focus-detail-title-${metric.id}`;
         panel.setAttribute('aria-labelledby', titleId);
 
         const header = document.createElement('div');
@@ -333,7 +431,7 @@ export class FocusCharts {
         const heading = document.createElement('div');
         const eyebrow = document.createElement('p');
         eyebrow.className = 'focus-detail-eyebrow';
-        eyebrow.textContent = 'SELECTED GRAPH POINT';
+        eyebrow.textContent = eyebrowText;
         const title = document.createElement('h2');
         title.id = titleId;
         title.textContent = detail.title;
@@ -385,10 +483,10 @@ export class FocusCharts {
                 this.closeDetail();
             }
         });
-        (canvas.closest('.net12-focus') ?? document.body).append(panel);
+        container.append(panel);
         this.detailPanel = panel;
         this.detailSelection = selection;
-        this.detailReturnFocus = canvas;
+        this.detailReturnFocus = returnFocus;
         close.focus();
     }
 
@@ -396,9 +494,12 @@ export class FocusCharts {
         this.dispose();
         if (!visibility.percentage && !visibility.measurements) return;
         for (const metric of report.metrics) {
-            if (!(visibility.measurements && isPositive(metric.fixedReference?.value ?? null)) && !metric.points.some(point =>
-                (visibility.percentage && point.percent !== null)
-                || (visibility.measurements && (isPositive(point.coreclr) || isPositive(point.mono))))) continue;
+            const hasExpOverlay = buildExperimentHorizontalLines(metric, visibility).length > 0;
+            if (!hasExpOverlay
+                && !(visibility.measurements && isPositive(metric.fixedReference?.value ?? null))
+                && !metric.points.some(point =>
+                    (visibility.percentage && point.percent !== null)
+                    || (visibility.measurements && (isPositive(point.coreclr) || isPositive(point.mono))))) continue;
             const canvas = document.getElementById(`focus-${owner}-${metric.id}`);
             if (!(canvas instanceof HTMLCanvasElement)) throw new Error(`Focus canvas '${metric.id}' was not rendered.`);
             const context = canvas.getContext('2d');
@@ -489,6 +590,56 @@ export class FocusCharts {
                     }
                     ctx.restore();
                 },
+                afterDatasetsDraw(chart: ChartInstance) {
+                    if (model.experimentLines.length === 0) return;
+                    const { ctx, chartArea, scales } = chart;
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.rect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top);
+                    ctx.clip();
+                    const placedPills: number[] = [];
+                    for (const line of model.experimentLines) {
+                        const scale = scales[line.axis];
+                        if (!scale) continue;
+                        const y = scale.getPixelForValue(line.value);
+                        ctx.strokeStyle = line.color;
+                        ctx.lineWidth = line.width;
+                        ctx.setLineDash([...line.dash]);
+                        ctx.beginPath();
+                        ctx.moveTo(chartArea.left, y);
+                        ctx.lineTo(chartArea.right, y);
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+
+                        if (typeof ctx.fillText === 'function' && typeof ctx.measureText === 'function') {
+                            ctx.font = '600 9px sans-serif';
+                            const textWidth = ctx.measureText(line.label).width;
+                            const padX = 5;
+                            const pillHeight = 14;
+                            const pillWidth = textWidth + padX * 2;
+                            const pillX = Math.max(chartArea.left + 4, chartArea.right - pillWidth - 6);
+                            let pillY = Math.min(Math.max(chartArea.top + 2, y - pillHeight - 3), chartArea.bottom - pillHeight - 2);
+                            for (const usedY of placedPills) {
+                                if (Math.abs(pillY - usedY) < pillHeight + 2) {
+                                    pillY = Math.min(chartArea.bottom - pillHeight - 2, usedY + pillHeight + 3);
+                                }
+                            }
+                            placedPills.push(pillY);
+                            if (typeof ctx.fillRect === 'function') {
+                                ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+                                ctx.fillRect(pillX, pillY, pillWidth, pillHeight);
+                                if (typeof ctx.strokeRect === 'function') {
+                                    ctx.strokeStyle = line.color;
+                                    ctx.lineWidth = 1;
+                                    ctx.strokeRect(pillX, pillY, pillWidth, pillHeight);
+                                }
+                            }
+                            ctx.fillStyle = line.color;
+                            ctx.fillText(line.label, pillX + padX, pillY + 10);
+                        }
+                    }
+                    ctx.restore();
+                },
             };
             const config: Record<string, unknown> = {
                 type: 'line',
@@ -555,8 +706,30 @@ export class FocusCharts {
                                     }
                                     return lines.flatMap(text => wrapTooltip(text));
                                 },
-                                footer: () => metric.fixedReference
-                                    ? fixedReferenceTooltip(metric.fixedReference, metric).flatMap(text => wrapTooltip(text)) : [],
+                                footer: (items?: { dataIndex: number }[]) => {
+                                    const lines: string[] = [];
+                                    if (metric.fixedReference) {
+                                        lines.push(...fixedReferenceTooltip(metric.fixedReference, metric));
+                                    }
+                                    if (metric.experiment) {
+                                        const exp = metric.experiment;
+                                        if (visibility.measurements && isPositive(exp.coreclrValue)) {
+                                            const hovered = metric.points[items?.[0]?.dataIndex ?? -1];
+                                            const vsPoint = percentVsMono(exp.coreclrValue, hovered?.coreclr ?? null);
+                                            lines.push(
+                                                `${exp.shortLabel} (${exp.coreclrPreset}): ${formatFocusValue(exp.coreclrValue, metric)}` +
+                                                (vsPoint !== null ? ` (${signedPercent(vsPoint)} vs point)` : ''),
+                                            );
+                                        }
+                                        if (visibility.measurements && isPositive(exp.monoValue)) {
+                                            lines.push(`Exp Mono: ${formatFocusValue(exp.monoValue, metric)}`);
+                                        }
+                                        if (visibility.percentage && exp.percentValue !== null) {
+                                            lines.push(`${exp.shortLabel} vs Mono: ${signedPercent(exp.percentValue)}`);
+                                        }
+                                    }
+                                    return lines.flatMap(text => wrapTooltip(text));
+                                },
                             },
                         },
                     },

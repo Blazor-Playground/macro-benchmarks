@@ -7,6 +7,7 @@ import {
     parseRuntime, parsePreset, parseEngine, parseProfile, parseApp, parseStage,
 } from './enums.js';
 import { type BenchContext, loadContext } from './context.js';
+import { parseHostRuntimeSwitches, validateExperimentId } from './lib/experiment-sources.js';
 
 // ── Help Text ────────────────────────────────────────────────────────────────
 
@@ -94,19 +95,34 @@ const ARG_OPTIONS = {
     'stages': { type: 'string' as const, default: 'resolve-sdk,download-sdk,build,measure,transform-views' },
     'context': { type: 'string' as const, default: '' },
     'dry-run': { type: 'boolean' as const, default: false },
+    'experimental': { type: 'boolean' as const, default: false },
+    'experiment-id': { type: 'string' as const, default: '' },
+    'experiment-title': { type: 'string' as const, default: '' },
+    'experiment-note': { type: 'string' as const, default: '' },
+    'experiment-bundle-dir': { type: 'string' as const, default: '' },
+    'experiment-bundle': { type: 'string' as const, default: '' },
+    'expected-sha256': { type: 'string' as const, default: '' },
 
     // SDK & Runtime
     'sdk-channel': { type: 'string' as const, default: '' },
     'sdk-version': { type: 'string' as const, default: '' },
-    'runtime': { type: 'string' as const, default: 'mono,coreclr' },
+    'sdk-repo': { type: 'string' as const, default: '' },
+    'sdk-commit': { type: 'string' as const, default: '' },
+    'sdk-prs': { type: 'string' as const, default: '' },
+    'runtime': { type: 'string' as const, default: '' },
     'runtime-pack': { type: 'string' as const, default: '' },
     'runtime-commit': { type: 'string' as const, default: '' },
     'runtime-repo': { type: 'string' as const, default: '' },
     'runtime-pr': { type: 'string' as const, default: '' },
+    'runtime-prs': { type: 'string' as const, default: '' },
+    'runtime-target': { type: 'string' as const, default: '' },
+    'host-runtime-libs': { type: 'string' as const, default: '' },
+    'host-runtime-switches': { type: 'string' as const, default: '' },
 
     // ASP.NET Core
     'aspnetcore-commit': { type: 'string' as const, default: '' },
     'aspnetcore-pr': { type: 'string' as const, default: '' },
+    'aspnetcore-prs': { type: 'string' as const, default: '' },
     'aspnetcore-repo': { type: 'string' as const, default: '' },
 
     // Filters
@@ -124,6 +140,7 @@ const ARG_OPTIONS = {
     'replica': { type: 'string' as const, default: '' },
     'deadline-minutes': { type: 'string' as const, default: '0' },
     'no-headless': { type: 'boolean' as const, default: false },
+    'chromium-channel': { type: 'string' as const, default: '' },
     'debug-dotnet': { type: 'string' as const, default: '' },
     'debug-runs': { type: 'string' as const, default: '5' },
     'debug-scenarios': { type: 'string' as const, default: 'first-run,incremental-run,rebuild,hot-reload,walkthrough' },
@@ -231,29 +248,33 @@ export async function buildContext(argv?: string[]): Promise<BenchContext> {
     const sdkChannel = values['sdk-channel'] || loaded.sdkChannel || '12.0';
     const sdkVersion = values['sdk-version'] || loaded.sdkVersion || '';
 
-    // Apply dry-run defaults
+    // Apply loaded-context inheritance and dry-run defaults
+    const useLoadedFilters = !cleanDebug && (!dryRun || Boolean(loaded.dryRun));
     const effectiveApps = apps.length > 0 ? apps
+        : useLoadedFilters && loaded.apps?.length ? loaded.apps
         : cleanDebug ? [App.EmptyBlazor, App.HavitBootstrap]
         : dryRun
             ? [App.MicroBenchmarks]
             : getDefaultApps();
     const effectivePresets = presets.length > 0 ? presets
+        : useLoadedFilters && loaded.presets?.length ? loaded.presets
         : cleanDebug ? [Preset.DevLoop]
         : dryRun
             ? [Preset.DevLoop]
             : [...ALL_PRESETS];
     const effectiveEngines = engines.length > 0 ? engines
+        : useLoadedFilters && loaded.engines?.length ? loaded.engines
         : cleanDebug ? [Engine.Chrome]
         : dryRun
             ? [Engine.Chrome]
             : [...Object.values(Engine)];
     const effectiveProfiles = profiles.length > 0 ? profiles
+        : useLoadedFilters && loaded.profiles?.length ? loaded.profiles
         : cleanDebug ? [Profile.Desktop]
         : [...Object.values(Profile)];
     const effectiveRuntimes = runtimes.length > 0 ? runtimes
-        : dryRun
-            ? [Runtime.Mono]
-            : [...Object.values(Runtime)];
+        : useLoadedFilters && loaded.runtimes?.length ? loaded.runtimes
+        : [Runtime.Mono, Runtime.CoreCLR];
 
     const repoRoot = process.env['REPO_ROOT'] ?? loaded.repoRoot ?? findRepoRoot();
     const artifactsDir = process.env['ARTIFACTS_DIR'] ?? loaded.artifactsDir ?? resolve(repoRoot, 'artifacts');
@@ -272,30 +293,78 @@ export async function buildContext(argv?: string[]): Promise<BenchContext> {
         throw new Error('measure-dev-loop requires dev-loop/desktop/chrome, no --dry-run, and only optional transform-debug-views. Use --debug-runs 1 for a real smoke run.');
     }
 
+    const rawExperimentId = values['experiment-id'] || loaded.experimentId || '';
+    const experimentId = rawExperimentId ? validateExperimentId(rawExperimentId) : undefined;
+    const experimental = Boolean(values.experimental || loaded.experimental || experimentId);
+    const parsedHostSwitches = values['host-runtime-switches']
+        ? parseHostRuntimeSwitches(values['host-runtime-switches'])
+        : loaded.hostRuntimeSwitches;
+    const rawRuntimeTarget = values['runtime-target'] || loaded.runtimeTarget || '';
+    if (rawRuntimeTarget && !['wasm', 'host', 'both'].includes(rawRuntimeTarget)) {
+        throw new Error(`Invalid --runtime-target '${rawRuntimeTarget}'. Expected 'wasm', 'host', or 'both'.`);
+    }
+    const parsedHostLibs = values['host-runtime-libs']
+        ? values['host-runtime-libs'].split(',').map(s => s.trim()).filter(Boolean)
+        : loaded.hostRuntimeLibs;
+    for (const lib of parsedHostLibs ?? []) {
+        if (!/^[A-Za-z0-9_.]+$/.test(lib)) {
+            throw new Error(`Invalid --host-runtime-libs library name '${lib}'.`);
+        }
+    }
+    const runtimeTarget: 'wasm' | 'host' | 'both' = (rawRuntimeTarget as 'wasm' | 'host' | 'both')
+        || (parsedHostLibs && parsedHostLibs.length > 0 ? 'both' : 'wasm');
+    const hostRuntimeLibs = runtimeTarget === 'host' || runtimeTarget === 'both'
+        ? (parsedHostLibs && parsedHostLibs.length > 0 ? parsedHostLibs : ['System.IO.Compression.Brotli'])
+        : undefined;
+    const rawChromiumChannel = values['chromium-channel'] || loaded.chromiumChannel || '';
+    if (rawChromiumChannel && rawChromiumChannel !== 'chrome') {
+        throw new Error(`Invalid --chromium-channel '${rawChromiumChannel}'. Only 'chrome' is supported.`);
+    }
+
     const ctx: BenchContext = {
         // Pipeline control
         stages,
         dryRun,
         verbose: values.verbose ?? false,
+        experimental,
+        experimentId,
+        experimentTitle: values['experiment-title'] || loaded.experimentTitle || undefined,
+        experimentNote: values['experiment-note'] || loaded.experimentNote || undefined,
+        experimentBundleDir: values['experiment-bundle-dir'] || loaded.experimentBundleDir || undefined,
+        experimentBundlePath: values['experiment-bundle'] || loaded.experimentBundlePath || undefined,
+        expectedExperimentSha256: values['expected-sha256'] || loaded.expectedExperimentSha256 || undefined,
 
         // SDK & Runtime
         sdkChannel,
         sdkVersion,
+        sdkRepo: values['sdk-repo'] || loaded.sdkRepo || 'dotnet/sdk',
+        sdkCommit: values['sdk-commit'] || loaded.sdkCommit || '',
+        sdkPRs: values['sdk-prs'] || loaded.sdkPRs || '',
+        sdkBuildRequired: loaded.sdkBuildRequired ?? false,
+        sdkOverlayDir: loaded.sdkOverlayDir,
         runtimes: effectiveRuntimes,
         runtimePack: values['runtime-pack'] || loaded.runtimePack || '',
         runtimeCommit: values['runtime-commit'] || loaded.runtimeCommit || '',
         runtimeRepo: values['runtime-repo'] || loaded.runtimeRepo || 'dotnet/runtime',
         runtimeRef: values['runtime-commit'] ? '' : loaded.runtimeRef || '',
         runtimePR: values['runtime-pr'] || loaded.runtimePR || '',
+        runtimePRs: values['runtime-prs'] || loaded.runtimePRs || '',
+        runtimeTarget,
+        hostRuntimeBuildRequired: loaded.hostRuntimeBuildRequired ?? false,
+        hostRuntimeLibs,
+        hostRuntimeOverlayDir: loaded.hostRuntimeOverlayDir,
+        hostRuntimeSwitches: parsedHostSwitches,
         runtimeBuildRequired: loaded.runtimeBuildRequired ?? false,
 
         // ASP.NET Core
         aspnetCoreCommit: values['aspnetcore-commit'] || loaded.aspnetCoreCommit || '',
         aspnetCorePR: values['aspnetcore-pr'] || loaded.aspnetCorePR || '',
+        aspnetCorePRs: values['aspnetcore-prs'] || loaded.aspnetCorePRs || '',
         aspnetCoreRepo: values['aspnetcore-repo'] || loaded.aspnetCoreRepo || 'dotnet/aspnetcore',
         aspnetCoreBuildRequired: loaded.aspnetCoreBuildRequired ?? false,
         aspnetCorePackagesDir: loaded.aspnetCorePackagesDir,
         aspnetCorePackageVersion: loaded.aspnetCorePackageVersion,
+        composedSources: loaded.composedSources,
 
         // Filters
         apps: effectiveApps,
@@ -312,7 +381,7 @@ export async function buildContext(argv?: string[]): Promise<BenchContext> {
         replica: values['replica'] || loaded.replica || '',
         deadlineMs: parseIntStrict(values['deadline-minutes']!, 'deadline-minutes') * 60_000 || 0,
         headless: !(values['no-headless'] ?? false),
-        chromiumChannel: loaded.chromiumChannel,
+        chromiumChannel: (rawChromiumChannel as 'chrome') || undefined,
         debugRuns,
         debugScenarios,
         debugDotnet: values['debug-dotnet'] || loaded.debugDotnet || loaded.dotnetBin || 'dotnet',
@@ -347,6 +416,11 @@ export async function buildContext(argv?: string[]): Promise<BenchContext> {
         artifactsDir,
         sdkDir: loaded.sdkDir!,
         dotnetBin: loaded.dotnetBin!,
+        runtimePackDirs: loaded.runtimePackDirs,
+        crossgen2Dir: loaded.crossgen2Dir,
+        runtimePackagesDir: loaded.runtimePackagesDir,
+        r2rPackVersion: loaded.r2rPackVersion,
+        r2rSettings: loaded.r2rSettings,
         publishDir: loaded.publishDir!,
         resultsDir: loaded.resultsDir!,
         buildLabel: loaded.buildLabel!,

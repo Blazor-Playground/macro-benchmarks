@@ -1,0 +1,163 @@
+{
+  "failedAt": "2026-12-07T14:17:53.661Z",
+  "ciRunId": "47831699070",
+  "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/47831699070",
+  "failures": [
+    {
+      "target": "avalonia-bench/aot",
+      "errorLines": [
+        "/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/sdk/12.0.100-alpha.1.26606.113/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.CrossGen.targets(380,5): error NETSDK1096: Optimizing assemblies for performance failed. You can either exclude the failing assemblies from being optimized, or set the PublishReadyToRun property to false. [/__w/macro-benchmarks/macro-benchmarks/src/avalonia-bench/AvaloniaBench.csproj]"
+      ]
+    },
+    {
+      "target": "avalonia-bench/r2r-pgo",
+      "errorLines": [
+        "/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/sdk/12.0.100-alpha.1.26606.113/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.CrossGen.targets(380,5): error NETSDK1096: Optimizing assemblies for performance failed. You can either exclude the failing assemblies from being optimized, or set the PublishReadyToRun property to false. [/__w/macro-benchmarks/macro-benchmarks/src/avalonia-bench/AvaloniaBench.csproj]"
+      ]
+    },
+    {
+      "target": "avalonia-bench/native-relink",
+      "errorLines": [
+        "/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/packs/Microsoft.NET.Runtime.WebAssembly.Sdk/12.0.0-alpha.1.26606.113/Sdk/BrowserWasmApp.CoreCLR.targets(1027,5): error MSB3073: The command \"\"/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/packs/Microsoft.NET.Runtime.Emscripten.6.0.2.Sdk.linux-x64/12.0.0-alpha.1.26575.1/Sdk/../tools/emscripten/emcc\" -fwasm-exceptions -sWASM_LEGACY_EXCEPTIONS=0 -msimd128 \"@/__w/macro-benchmarks/macro-benchmarks/artifacts/obj/AvaloniaBench/12.0.100-alpha.1.26606.113_be9f6a3c48/CoreCLR/NativeRelink/release/wasm/for-publish/emcc-link.rsp\"\" exited with code 1. [/__w/macro-benchmarks/macro-benchmarks/src/avalonia-bench/AvaloniaBench.csproj]"
+      ]
+    },
+    {
+      "target": "blazing-pizza/aot",
+      "errorLines": [
+        "/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/sdk/12.0.100-alpha.1.26606.113/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.CrossGen.targets(380,5): error NETSDK1096: Optimizing assemblies for performance failed. You can either exclude the failing assemblies from being optimized, or set the PublishReadyToRun property to false. [/__w/macro-benchmarks/macro-benchmarks/src/blazing-pizza/BlazingPizza.Client.csproj]"
+      ]
+    },
+    {
+      "target": "blazing-pizza/r2r-pgo",
+      "errorLines": [
+        "/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/sdk/12.0.100-alpha.1.26606.113/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.CrossGen.targets(380,5): error NETSDK1096: Optimizing assemblies for performance failed. You can either exclude the failing assemblies from being optimized, or set the PublishReadyToRun property to false. [/__w/macro-benchmarks/macro-benchmarks/src/blazing-pizza/BlazingPizza.Client.csproj]"
+      ]
+    },
+    {
+      "target": "blazor-perf/aot",
+      "errorLines": [
+        "/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/sdk/12.0.100-alpha.1.26606.113/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.CrossGen.targets(380,5): error NETSDK1096: Optimizing assemblies for performance failed. You can either exclude the failing assemblies from being optimized, or set the PublishReadyToRun property to false. [/__w/macro-benchmarks/macro-benchmarks/src/blazor-perf/BlazorPerf.Client/BlazorPerf.Client.csproj]"
+      ]
+    },
+    {
+      "target": "blazor-perf/r2r-pgo",
+      "errorLines": [
+        "/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/sdk/12.0.100-alpha.1.26606.113/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.CrossGen.targets(380,5): error NETSDK1096: Optimizing assemblies for performance failed. You can either exclude the failing assemblies from being optimized, or set the PublishReadyToRun property to false. [/__w/macro-benchmarks/macro-benchmarks/src/blazor-perf/BlazorPerf.Client/BlazorPerf.Client.csproj]"
+      ]
+    },
+    {
+      "target": "empty-blazor/aot",
+      "errorLines": [
+        "/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/sdk/12.0.100-alpha.1.26606.113/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.CrossGen.targets(380,5): error NETSDK1096: Optimizing assemblies for performance failed. You can either exclude the failing assemblies from being optimized, or set the PublishReadyToRun property to false. [/__w/macro-benchmarks/macro-benchmarks/src/empty-blazor/EmptyBlazor.csproj]"
+      ]
+    },
+    {
+      "target": "empty-blazor/r2r-pgo",
+      "errorLines": [
+        "/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/sdk/12.0.100-alpha.1.26606.113/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.CrossGen.targets(380,5): error NETSDK1096: Optimizing assemblies for performance failed. You can either exclude the failing assemblies from being optimized, or set the PublishReadyToRun property to false. [/__w/macro-benchmarks/macro-benchmarks/src/empty-blazor/EmptyBlazor.csproj]"
+      ]
+    },
+    {
+      "target": "empty-browser/aot",
+      "errorLines": [
+        "/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/sdk/12.0.100-alpha.1.26606.113/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.CrossGen.targets(380,5): error NETSDK1096: Optimizing assemblies for performance failed. You can either exclude the failing assemblies from being optimized, or set the PublishReadyToRun property to false. [/__w/macro-benchmarks/macro-benchmarks/src/empty-browser/EmptyBrowser.csproj]"
+      ]
+    },
+    {
+      "target": "empty-browser/r2r-pgo",
+      "errorLines": [
+        "/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/sdk/12.0.100-alpha.1.26606.113/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.CrossGen.targets(380,5): error NETSDK1096: Optimizing assemblies for performance failed. You can either exclude the failing assemblies from being optimized, or set the PublishReadyToRun property to false. [/__w/macro-benchmarks/macro-benchmarks/src/empty-browser/EmptyBrowser.csproj]"
+      ]
+    },
+    {
+      "target": "empty-browser/native-relink",
+      "errorLines": [
+        "/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/packs/Microsoft.NET.Runtime.WebAssembly.Sdk/12.0.0-alpha.1.26606.113/Sdk/BrowserWasmApp.CoreCLR.targets(1027,5): error MSB3073: The command \"\"/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/packs/Microsoft.NET.Runtime.Emscripten.6.0.2.Sdk.linux-x64/12.0.0-alpha.1.26575.1/Sdk/../tools/emscripten/emcc\" -fwasm-exceptions -sWASM_LEGACY_EXCEPTIONS=0 -msimd128 \"@/__w/macro-benchmarks/macro-benchmarks/artifacts/obj/EmptyBrowser/12.0.100-alpha.1.26606.113_be9f6a3c48/CoreCLR/NativeRelink/release/wasm/for-publish/emcc-link.rsp\"\" exited with code 1. [/__w/macro-benchmarks/macro-benchmarks/src/empty-browser/EmptyBrowser.csproj]"
+      ]
+    },
+    {
+      "target": "havit-bootstrap/aot",
+      "errorLines": [
+        "/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/sdk/12.0.100-alpha.1.26606.113/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.CrossGen.targets(380,5): error NETSDK1096: Optimizing assemblies for performance failed. You can either exclude the failing assemblies from being optimized, or set the PublishReadyToRun property to false. [/__w/macro-benchmarks/macro-benchmarks/src/havit-bootstrap/HavitBootstrap.csproj]"
+      ]
+    },
+    {
+      "target": "havit-bootstrap/r2r-pgo",
+      "errorLines": [
+        "/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/sdk/12.0.100-alpha.1.26606.113/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.CrossGen.targets(380,5): error NETSDK1096: Optimizing assemblies for performance failed. You can either exclude the failing assemblies from being optimized, or set the PublishReadyToRun property to false. [/__w/macro-benchmarks/macro-benchmarks/src/havit-bootstrap/HavitBootstrap.csproj]"
+      ]
+    },
+    {
+      "target": "igniteui-light/aot",
+      "errorLines": [
+        "/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/sdk/12.0.100-alpha.1.26606.113/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.CrossGen.targets(380,5): error NETSDK1096: Optimizing assemblies for performance failed. You can either exclude the failing assemblies from being optimized, or set the PublishReadyToRun property to false. [/__w/macro-benchmarks/macro-benchmarks/src/igniteui-light/IgniteUILight.csproj]"
+      ]
+    },
+    {
+      "target": "igniteui-light/r2r-pgo",
+      "errorLines": [
+        "/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/sdk/12.0.100-alpha.1.26606.113/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.CrossGen.targets(380,5): error NETSDK1096: Optimizing assemblies for performance failed. You can either exclude the failing assemblies from being optimized, or set the PublishReadyToRun property to false. [/__w/macro-benchmarks/macro-benchmarks/src/igniteui-light/IgniteUILight.csproj]"
+      ]
+    },
+    {
+      "target": "micro-benchmarks/aot",
+      "errorLines": [
+        "/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/sdk/12.0.100-alpha.1.26606.113/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.CrossGen.targets(380,5): error NETSDK1096: Optimizing assemblies for performance failed. You can either exclude the failing assemblies from being optimized, or set the PublishReadyToRun property to false. [/__w/macro-benchmarks/macro-benchmarks/src/micro-benchmarks/MicroBenchmarks.csproj]"
+      ]
+    },
+    {
+      "target": "micro-benchmarks/r2r-pgo",
+      "errorLines": [
+        "/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/sdk/12.0.100-alpha.1.26606.113/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.CrossGen.targets(380,5): error NETSDK1096: Optimizing assemblies for performance failed. You can either exclude the failing assemblies from being optimized, or set the PublishReadyToRun property to false. [/__w/macro-benchmarks/macro-benchmarks/src/micro-benchmarks/MicroBenchmarks.csproj]"
+      ]
+    },
+    {
+      "target": "micro-benchmarks/native-relink",
+      "errorLines": [
+        "/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/packs/Microsoft.NET.Runtime.WebAssembly.Sdk/12.0.0-alpha.1.26606.113/Sdk/BrowserWasmApp.CoreCLR.targets(1027,5): error MSB3073: The command \"\"/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/packs/Microsoft.NET.Runtime.Emscripten.6.0.2.Sdk.linux-x64/12.0.0-alpha.1.26575.1/Sdk/../tools/emscripten/emcc\" -fwasm-exceptions -sWASM_LEGACY_EXCEPTIONS=0 -msimd128 \"@/__w/macro-benchmarks/macro-benchmarks/artifacts/obj/MicroBenchmarks/12.0.100-alpha.1.26606.113_be9f6a3c48/CoreCLR/NativeRelink/release/wasm/for-publish/emcc-link.rsp\"\" exited with code 1. [/__w/macro-benchmarks/macro-benchmarks/src/micro-benchmarks/MicroBenchmarks.csproj]"
+      ]
+    },
+    {
+      "target": "mud-blazor/aot",
+      "errorLines": [
+        "/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/sdk/12.0.100-alpha.1.26606.113/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.CrossGen.targets(380,5): error NETSDK1096: Optimizing assemblies for performance failed. You can either exclude the failing assemblies from being optimized, or set the PublishReadyToRun property to false. [/__w/macro-benchmarks/macro-benchmarks/src/mud-blazor/MudBlazor.csproj]"
+      ]
+    },
+    {
+      "target": "mud-blazor/r2r-pgo",
+      "errorLines": [
+        "/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/sdk/12.0.100-alpha.1.26606.113/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.CrossGen.targets(380,5): error NETSDK1096: Optimizing assemblies for performance failed. You can either exclude the failing assemblies from being optimized, or set the PublishReadyToRun property to false. [/__w/macro-benchmarks/macro-benchmarks/src/mud-blazor/MudBlazor.csproj]"
+      ]
+    },
+    {
+      "target": "radzen-blazor/aot",
+      "errorLines": [
+        "/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/sdk/12.0.100-alpha.1.26606.113/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.CrossGen.targets(380,5): error NETSDK1096: Optimizing assemblies for performance failed. You can either exclude the failing assemblies from being optimized, or set the PublishReadyToRun property to false. [/__w/macro-benchmarks/macro-benchmarks/src/radzen-blazor/RadzenBlazor.csproj]"
+      ]
+    },
+    {
+      "target": "radzen-blazor/r2r-pgo",
+      "errorLines": [
+        "/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/sdk/12.0.100-alpha.1.26606.113/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.CrossGen.targets(380,5): error NETSDK1096: Optimizing assemblies for performance failed. You can either exclude the failing assemblies from being optimized, or set the PublishReadyToRun property to false. [/__w/macro-benchmarks/macro-benchmarks/src/radzen-blazor/RadzenBlazor.csproj]"
+      ]
+    },
+    {
+      "target": "semi-avalonia/aot",
+      "errorLines": [
+        "/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/sdk/12.0.100-alpha.1.26606.113/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.CrossGen.targets(380,5): error NETSDK1096: Optimizing assemblies for performance failed. You can either exclude the failing assemblies from being optimized, or set the PublishReadyToRun property to false. [/__w/macro-benchmarks/macro-benchmarks/src/semi-avalonia/SemiAvalonia.csproj]"
+      ]
+    },
+    {
+      "target": "semi-avalonia/r2r-pgo",
+      "errorLines": [
+        "/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/sdk/12.0.100-alpha.1.26606.113/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.CrossGen.targets(380,5): error NETSDK1096: Optimizing assemblies for performance failed. You can either exclude the failing assemblies from being optimized, or set the PublishReadyToRun property to false. [/__w/macro-benchmarks/macro-benchmarks/src/semi-avalonia/SemiAvalonia.csproj]"
+      ]
+    },
+    {
+      "target": "semi-avalonia/native-relink",
+      "errorLines": [
+        "/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/packs/Microsoft.NET.Runtime.WebAssembly.Sdk/12.0.0-alpha.1.26606.113/Sdk/BrowserWasmApp.CoreCLR.targets(1027,5): error MSB3073: The command \"\"/bench/artifacts/sdks/linux.sdk12.0.100-alpha.1.26606.113/packs/Microsoft.NET.Runtime.Emscripten.6.0.2.Sdk.linux-x64/12.0.0-alpha.1.26575.1/Sdk/../tools/emscripten/emcc\" -fwasm-exceptions -sWASM_LEGACY_EXCEPTIONS=0 -msimd128 \"@/__w/macro-benchmarks/macro-benchmarks/artifacts/obj/SemiAvalonia/12.0.100-alpha.1.26606.113_be9f6a3c48/CoreCLR/NativeRelink/release/wasm/for-publish/emcc-link.rsp\"\" exited with code 1. [/__w/macro-benchmarks/macro-benchmarks/src/semi-avalonia/SemiAvalonia.csproj]"
+      ]
+    }
+  ]
+}

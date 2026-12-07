@@ -11,6 +11,7 @@ export const PRESET_DASH: Record<string, number[]> = {
     'no-workload': [],
     'aot': [10, 5],
     'r2r-pgo': [10, 2, 2, 2],
+    'r2r-split': [6, 2, 2, 2],
     'native-relink': [3, 3],
 };
 

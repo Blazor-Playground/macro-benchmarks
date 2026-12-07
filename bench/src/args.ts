@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { existsSync } from 'node:fs';
 import {
     Runtime, Preset, Engine, Profile, App, Stage,
-    ALL_RUNTIMES, ALL_PRESETS, ALL_ENGINES, ALL_PROFILES, ALL_APPS, ALL_STAGES, getDefaultApps,
+    ALL_RUNTIMES, ALL_PRESETS, DEFAULT_PRESETS, ALL_ENGINES, ALL_PROFILES, ALL_APPS, ALL_STAGES, getDefaultApps,
     parseRuntime, parsePreset, parseEngine, parseProfile, parseApp, parseStage,
 } from './enums.js';
 import { type BenchContext, loadContext } from './context.js';
@@ -261,7 +261,7 @@ export async function buildContext(argv?: string[]): Promise<BenchContext> {
         : cleanDebug ? [Preset.DevLoop]
         : dryRun
             ? [Preset.DevLoop]
-            : [...ALL_PRESETS];
+            : [...DEFAULT_PRESETS];
     const effectiveEngines = engines.length > 0 ? engines
         : useLoadedFilters && loaded.engines?.length ? loaded.engines
         : cleanDebug ? [Engine.Chrome]

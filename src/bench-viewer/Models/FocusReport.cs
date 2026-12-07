@@ -167,10 +167,12 @@ public sealed class FocusMetricExperimentOverlay
     public string CoreclrPreset { get; init; } = "";
     public string? MonoPreset { get; init; }
     public double? CoreclrValue { get; init; }
+    public double? CoreclrEagerValue { get; init; }
     public double? MonoValue { get; init; }
     public double? PercentValue { get; init; }
     public string? PercentBaselineKind { get; init; }
     public FocusComparison? DeltaVsLiveCoreclr { get; init; }
+    public FocusComparison? DeltaEagerVsLiveCoreclr { get; init; }
     public FocusComparison? DeltaVsLiveMono { get; init; }
     public int? Replicas { get; init; }
     public string? MeasuredAt { get; init; }

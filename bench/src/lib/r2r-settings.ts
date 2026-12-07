@@ -2,25 +2,31 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { BuildManifestEntry } from '../context.js';
-import { PGO_PRESETS, type Preset } from '../enums.js';
+import { PROFILE_R2R_PRESETS, Preset } from '../enums.js';
 
-export function r2rSettings(project: string, compositeValue: string): { pgo: boolean; composite: boolean } {
+export function r2rSettings(project: string, compositeValue: string): { pgo: boolean; auxiliary: boolean; composite: boolean } {
     const composite = compositeValue.trim().toLowerCase();
     if (composite !== '' && composite !== 'true' && composite !== 'false') {
         throw new Error(`Invalid evaluated PublishReadyToRunComposite value: ${compositeValue}`);
     }
     return {
         pgo: /<Target\s+Name="_WasmCoreClrConfigureReadyToRunPgo"/.test(project),
+        auxiliary: /<_WasmAuxiliaryR2ROutputsFile>/.test(project),
         composite: composite === 'true',
     };
 }
 
 export async function readyToRunMetadata(preset: Preset, packagesDir: string, repoRoot: string, composite: boolean): Promise<NonNullable<BuildManifestEntry['readyToRun']>> {
+    const compilation = preset === Preset.R2RSplit
+        ? 'split-pgo'
+        : preset === Preset.R2RPgo
+            ? 'partial-pgo'
+            : 'full';
     const metadata: NonNullable<BuildManifestEntry['readyToRun']> = {
-        compilation: PGO_PRESETS.has(preset) ? 'partial-pgo' : 'full',
+        compilation,
         composite,
     };
-    if (PGO_PRESETS.has(preset)) {
+    if (PROFILE_R2R_PRESETS.has(preset)) {
         const versions = await readFile(join(repoRoot, 'src', 'versions.props'), 'utf8');
         const version = versions.match(/<BrowserWasmMibcProfileVersion>([^<]+)<\/BrowserWasmMibcProfileVersion>/)?.[1];
         if (!version) throw new Error('BrowserWasmMibcProfileVersion is missing from src/versions.props');

@@ -58,6 +58,19 @@
                             }
                         </dd>
                     </div>
+                    @if (expOverlay.CoreclrEagerValue is > 0)
+                    {
+                        <div class="focus-exp-subrow">
+                            <dt><span class="focus-dot exp-coreclr-eager"></span>@($"{expOverlay.ShortLabel} eager")</dt>
+                            <dd>
+                                @Metric.FormatValue(expOverlay.CoreclrEagerValue)
+                                @if (expOverlay.DeltaEagerVsLiveCoreclr is { } eagerDelta)
+                                {
+                                    <span class="focus-exp-delta @eagerDelta.Tone" title="Experiment eager startup download vs latest live CoreCLR">(@eagerDelta.Magnitude @eagerDelta.Verdict)</span>
+                                }
+                            </dd>
+                        </div>
+                    }
                 }
             </dl>
         }

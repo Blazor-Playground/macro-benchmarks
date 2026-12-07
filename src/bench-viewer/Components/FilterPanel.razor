@@ -93,6 +93,7 @@
     {
         ("presets", "aot") => "AOT/R2R",
         ("presets", "r2r-pgo") => "R2R PGO",
+        ("presets", "r2r-split") => "R2R Split",
         _ => value
     };
 
@@ -113,6 +114,7 @@
                 + "WasmNativeStrip=true\n"
                 + "PublishTrimmed=true",
             "r2r-pgo" => "CoreCLR partial R2R using the pinned browser MIBC profile; unprofiled methods remain interpreted. SDK-default composite mode. Release, trimmed.",
+            "r2r-split" => "CoreCLR split R2R using the pinned browser MIBC profile; hot methods emit into the eager R2R module and cold methods emit into a background .1.wasm auxiliary module. SDK-default composite mode. Release, trimmed.",
             "aot" => "Mono (AOT): Configuration=Release\n"
                 + "WasmBuildNative=true\n"
                 + "WasmNativeStrip=true\n"

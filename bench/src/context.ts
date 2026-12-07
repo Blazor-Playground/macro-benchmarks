@@ -79,7 +79,7 @@ export interface BuildManifestEntry {
     compileTimeMs: number;
     presetRevision?: string;
     readyToRun?: {
-        compilation: 'full' | 'partial-pgo';
+        compilation: 'full' | 'partial-pgo' | 'split-pgo';
         composite: boolean;
         profile?: { package: string; version: string; file: string; sha256: string };
     };
@@ -207,7 +207,7 @@ export interface BenchContext {
     crossgen2Dir?: string;
     runtimePackagesDir?: string;
     r2rPackVersion?: string;
-    r2rSettings?: { pgo: boolean; composite: boolean };
+    r2rSettings?: { pgo: boolean; auxiliary?: boolean; composite: boolean };
     publishDir: string;
     resultsDir: string;
     buildLabel: string;

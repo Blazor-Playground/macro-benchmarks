@@ -184,6 +184,50 @@ test('applyExperimentToFocusReport attaches horizontal lines across all four met
     const detail = focusExperimentDetail(pgoOverlaid, bundle);
     assert(detail.sections.some(s => s.title === 'CoreCLR source composition'));
     assert(detail.sections.some(s => s.title === 'SDK StaticWebAssets composition'));
+
+    // Split-R2R bundle without 'aot': auto falls back to r2r-split and adds eager download line
+    const splitOnlyBundle = validateFocusExperimentBundle({
+        ...sampleExperimentBundle(),
+        cells: [
+            {
+                app: 'havit-bootstrap',
+                runtime: 'coreclr',
+                preset: 'r2r-split',
+                profile: 'desktop',
+                engine: 'chrome',
+                metrics: {
+                    'compile-time': 51000,
+                    'download-size-cold': 8_297_000,
+                    'download-size-eager-cold': 5_038_000,
+                    'time-to-first-render-cold': 1320,
+                    'havit-walkthrough': 7500,
+                },
+                replicas: 2,
+            },
+            {
+                app: 'havit-bootstrap',
+                runtime: 'coreclr',
+                preset: 'r2r-split',
+                profile: 'mobile',
+                engine: 'chrome',
+                metrics: {
+                    'compile-time': 51000,
+                    'download-size-cold': 8_297_000,
+                    'download-size-eager-cold': 5_038_000,
+                    'time-to-first-render-cold': 6200,
+                },
+                replicas: 2,
+            },
+        ],
+    });
+    const splitOverlaid = applyExperimentToFocusReport(base, splitOnlyBundle, 'auto');
+    const downloadMetric = splitOverlaid.metrics.find(m => m.id === 'download');
+    assert.equal(downloadMetric.experiment.coreclrPreset, 'r2r-split');
+    assert.equal(downloadMetric.experiment.shortLabel, 'Exp CoreCLR (r2r-split)');
+    assert.equal(downloadMetric.experiment.coreclrValue, 8_297_000);
+    assert.equal(downloadMetric.experiment.coreclrEagerValue, 5_038_000);
+    const dlModel = focusChartModel(downloadMetric, false, false, { measurements: true, percentage: false });
+    assert.deepEqual(dlModel.experimentLines.map(l => l.key), ['exp-coreclr', 'exp-coreclr-eager']);
 });
 
 test('FocusCharts draws horizontal experiment lines across full chart width without altering datasets', () => {

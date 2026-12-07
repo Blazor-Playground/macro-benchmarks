@@ -40,7 +40,7 @@ export interface FocusExperimentSourcePlan {
 export interface FocusExperimentCell {
     app: string;
     runtime: 'coreclr' | 'mono';
-    preset: 'no-workload' | 'native-relink' | 'aot' | 'r2r-pgo';
+    preset: 'no-workload' | 'native-relink' | 'aot' | 'r2r-pgo' | 'r2r-split';
     profile: 'desktop' | 'mobile';
     engine: 'chrome' | 'firefox';
     metrics: Record<string, number>;
@@ -89,10 +89,10 @@ export interface FocusExperimentBundle {
 }
 
 const VALID_RUNTIMES = new Set(['coreclr', 'mono']);
-const VALID_PRESETS = new Set(['no-workload', 'native-relink', 'aot', 'r2r-pgo']);
+const VALID_PRESETS = new Set(['no-workload', 'native-relink', 'aot', 'r2r-pgo', 'r2r-split']);
 const VALID_PROFILES = new Set(['desktop', 'mobile']);
 const VALID_ENGINES = new Set(['chrome', 'firefox']);
-const PRESET_ORDER = ['no-workload', 'native-relink', 'aot', 'r2r-pgo'];
+const PRESET_ORDER = ['no-workload', 'native-relink', 'aot', 'r2r-split', 'r2r-pgo'];
 
 export function validateFocusExperimentId(id: string): string {
     const trimmed = id.trim();
@@ -264,7 +264,14 @@ export function applyExperimentToFocusReport(
     };
 
     const metrics: FocusMetricReport[] = report.metrics.map(metric => {
-        const expCoreclrPreset = effectiveOverride === 'auto' ? metric.coreclrPreset : effectiveOverride;
+        const expCoreclrPreset = effectiveOverride !== 'auto'
+            ? effectiveOverride
+            : availablePresets.includes(metric.coreclrPreset)
+                ? metric.coreclrPreset
+                : metric.coreclrPreset === 'aot'
+                    ? (availablePresets.includes('r2r-split') ? 'r2r-split'
+                        : availablePresets.includes('r2r-pgo') ? 'r2r-pgo' : metric.coreclrPreset)
+                    : metric.coreclrPreset;
         const coreclrCell = bundle.cells.find(cell =>
             cell.app === report.app
             && cell.runtime === 'coreclr'
@@ -282,6 +289,12 @@ export function applyExperimentToFocusReport(
         const rawMono = metric.key && monoCell ? monoCell.metrics[metric.key] ?? null : null;
         const coreclrValue = isPositive(rawCore) ? rawCore : null;
         const monoValue = isPositive(rawMono) ? rawMono : null;
+        const rawEager = metric.id === 'download' && coreclrCell
+            ? coreclrCell.metrics['download-size-eager-cold'] ?? null
+            : null;
+        const coreclrEagerValue = isPositive(rawEager) && coreclrValue !== null && Math.abs(coreclrValue - rawEager) > 1024
+            ? rawEager
+            : null;
 
         const liveCoreclr = metric.latest?.coreclr ?? null;
         const liveMono = metric.latest?.mono ?? null;
@@ -289,8 +302,9 @@ export function applyExperimentToFocusReport(
 
         const pctVsMono = percentVsMono(coreclrValue, monoBaseline);
         const pctVsLiveCoreclr = percentVsMono(coreclrValue, liveCoreclr);
+        const pctEagerVsLiveCoreclr = percentVsMono(coreclrEagerValue, liveCoreclr);
 
-        const shortLabel = effectiveOverride === 'auto'
+        const shortLabel = expCoreclrPreset === metric.coreclrPreset && effectiveOverride === 'auto'
             ? 'Exp CoreCLR'
             : `Exp CoreCLR (${expCoreclrPreset})`;
 
@@ -300,10 +314,12 @@ export function applyExperimentToFocusReport(
             coreclrPreset: expCoreclrPreset,
             monoPreset: monoValue !== null ? metric.monoPreset : null,
             coreclrValue,
+            coreclrEagerValue,
             monoValue,
             percentValue: pctVsMono,
             percentBaselineKind: pctVsMono === null ? null : monoValue !== null ? 'experiment-mono' : 'live-mono',
             deltaVsLiveCoreclr: pctVsLiveCoreclr === null ? null : comparisonLabel(pctVsLiveCoreclr, metric.unit),
+            deltaEagerVsLiveCoreclr: pctEagerVsLiveCoreclr === null ? null : comparisonLabel(pctEagerVsLiveCoreclr, metric.unit),
             deltaVsLiveMono: pctVsMono === null ? null : comparisonLabel(pctVsMono, metric.unit),
             replicas: coreclrCell?.replicas ?? null,
             measuredAt: coreclrCell?.measuredAt ?? bundle.createdAt,
@@ -386,17 +402,28 @@ export function focusExperimentDetail(report: FocusReport, bundle: FocusExperime
         });
     }
 
-    const metricRows: FocusDetailRow[] = report.metrics.map(metric => {
+    const metricRows: FocusDetailRow[] = report.metrics.flatMap(metric => {
         const exp = metric.experiment;
         const expText = exp ? formatFocusValue(exp.coreclrValue, metric) : 'Not available';
         const liveText = formatFocusValue(metric.latest?.coreclr ?? null, metric);
         const delta = exp?.deltaVsLiveCoreclr
             ? ` (${signedPercent(exp.deltaVsLiveCoreclr.value)} vs live CoreCLR)`
             : '';
-        return {
+        const rows: FocusDetailRow[] = [{
             label: `${metric.title} (${exp?.coreclrPreset ?? metric.coreclrPreset})`,
             value: `${expText} vs live ${liveText}${delta}`,
-        };
+        }];
+        if (exp && isPositive(exp.coreclrEagerValue ?? null)) {
+            const eagerText = formatFocusValue(exp.coreclrEagerValue ?? null, metric);
+            const eagerDelta = exp.deltaEagerVsLiveCoreclr
+                ? ` (${signedPercent(exp.deltaEagerVsLiveCoreclr.value)} vs live CoreCLR)`
+                : '';
+            rows.push({
+                label: `${metric.title} eager (${exp.coreclrPreset})`,
+                value: `${eagerText} vs live ${liveText}${eagerDelta}`,
+            });
+        }
+        return rows;
     });
 
     const sections: FocusDetailSection[] = [

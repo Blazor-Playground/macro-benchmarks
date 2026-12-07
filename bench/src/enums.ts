@@ -14,6 +14,7 @@ export enum Preset {
     NoWorkload = 'no-workload',
     Aot = 'aot',
     R2RPgo = 'r2r-pgo',
+    R2RSplit = 'r2r-split',
     NativeRelink = 'native-relink',
 }
 
@@ -226,9 +227,11 @@ export const NON_WORKLOAD_PRESETS = new Set<Preset>([
 /** Apps that use Blazor (DOM-dependent, no CLI engine support). */
 export const BLAZOR_APPS = new Set<App>([App.EmptyBlazor, App.BlazorPerf, App.BlazingPizza, App.HavitBootstrap, App.BenchViewer, App.MudBlazor, App.IgniteUILight, App.RadzenBlazor, App.BlazorPerf]);
 export const CORECLR_R2R_PRESETS = new Set<Preset>([
-    Preset.Aot, Preset.R2RPgo,
+    Preset.Aot, Preset.R2RPgo, Preset.R2RSplit,
 ]);
 export const PGO_PRESETS = new Set<Preset>([Preset.R2RPgo]);
+export const PROFILE_R2R_PRESETS = new Set<Preset>([Preset.R2RPgo, Preset.R2RSplit]);
+export const OPT_IN_PRESETS = new Set<Preset>([Preset.R2RSplit]);
 export const BLAZOR_REDUCED_PRESETS = new Set<Preset>([Preset.DevLoop, Preset.NoWorkload, ...CORECLR_R2R_PRESETS]);
 
 export const NON_BLAZOR_APPS = new Set<App>([App.UnoGallery, App.SemiAvalonia, App.AvaloniaBench]);
@@ -337,6 +340,9 @@ export function shouldSkipBuild(runtime: Runtime, app: App, preset: Preset, ctx:
     if (PGO_PRESETS.has(preset) && ctx.r2rSettings?.pgo === false) {
         return `Selected WebAssembly pack does not support profile-guided partial R2R (dotnet/runtime#134356)`;
     }
+    if (preset === Preset.R2RSplit && ctx.r2rSettings?.auxiliary === false) {
+        return `Selected WebAssembly pack does not support ReadyToRun auxiliary modules (dotnet/runtime#138163)`;
+    }
     // CoreCLR native-relink generates P/Invoke portable call helpers with a crossgen2 that knows
     // the browser-wasm ABI (dotnet/runtime#133413), first available in .NET 12. Until that flows
     // into the SDK, the repo's Directory.Build.targets acquires the host crossgen2 pack, so a
@@ -379,6 +385,7 @@ export const PRESET_MAP: Record<Preset, string> = {
     [Preset.NoWorkload]: 'NoWorkload',
     [Preset.Aot]: 'Aot',
     [Preset.R2RPgo]: 'R2RPgo',
+    [Preset.R2RSplit]: 'R2RSplit',
     [Preset.NativeRelink]: 'NativeRelink',
 };
 
@@ -388,6 +395,7 @@ export const PRESET_CONFIG: Record<Preset, string> = {
     [Preset.NoWorkload]: 'Release',
     [Preset.Aot]: 'Release',
     [Preset.R2RPgo]: 'Release',
+    [Preset.R2RSplit]: 'Release',
     [Preset.NativeRelink]: 'Release',
 };
 
@@ -405,6 +413,7 @@ export function profileRequiresCDP(profile: Profile): boolean {
 
 export const ALL_RUNTIMES = Object.values(Runtime);
 export const ALL_PRESETS = Object.values(Preset);
+export const DEFAULT_PRESETS = ALL_PRESETS.filter(preset => !OPT_IN_PRESETS.has(preset));
 export const ALL_ENGINES = Object.values(Engine);
 export const ALL_PROFILES = Object.values(Profile);
 export const ALL_APPS = Object.values(App);

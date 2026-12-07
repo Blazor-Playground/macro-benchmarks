@@ -25,7 +25,7 @@ import {
     startStaticServer, measureFileSizes, verifyIntegrity,
     buildResultJson, buildResultFilename,
     findEntryFile,
-    type FinishedDownload, resourceFileName, eagerDownloadSize, deferredDownloadsSettled,
+    type FinishedDownload, deferredResourceNames, eagerDownloadSize, deferredDownloadsSettled,
 } from '../lib/measure-utils.js';
 import { PROFILES } from '../lib/throttle-profiles.js';
 import { measurementEnvironment } from '../lib/environment.js';
@@ -634,21 +634,17 @@ async function waitForBenchComplete(page: Page, timeout: number): Promise<Record
 
 /** Boot-config resources the .NET runtime downloads in the background (deferred/auxiliary R2R). */
 async function readDeferredResourceNames(page: Page): Promise<Set<string>> {
-    const urls = await page.evaluate(() => {
-        type Asset = { name?: string; resolvedUrl?: string };
+    const resources = await page.evaluate(() => {
         const root = globalThis as typeof globalThis & {
-            getDotnetRuntime?: (id: number) => { getConfig?: () => { resources?: { r2rAuxiliary?: Asset[]; r2rAssembly?: Asset[] } } } | undefined;
+            getDotnetRuntime?: (id: number) => { getConfig?: () => { resources?: unknown } } | undefined;
         };
         try {
-            const resources = root.getDotnetRuntime?.(0)?.getConfig?.().resources;
-            return [...resources?.r2rAuxiliary ?? [], ...resources?.r2rAssembly ?? []]
-                .map(asset => asset.resolvedUrl ?? asset.name)
-                .filter((url): url is string => typeof url === 'string');
+            return root.getDotnetRuntime?.(0)?.getConfig?.().resources ?? null;
         } catch {
-            return [];
+            return null;
         }
     });
-    return new Set(urls.map(resourceFileName));
+    return deferredResourceNames(resources);
 }
 
 /**
@@ -667,8 +663,15 @@ async function snapshotDownloads(
     if (deferredNames.size > 0 && !await cdp.waitForDeferredDownloads(deferredNames, cold, timeout)) {
         err(`    Deferred downloads did not finish within ${timeout} ms: ${[...deferredNames].join(', ')}`);
     }
-    if (verbose && deferredNames.size > 0) debug(`Deferred resources: ${[...deferredNames].join(', ')}`);
-    return { eager, total: cdp.downloadSizeTotal };
+    const total = cdp.downloadSizeTotal;
+    if (deferredNames.size > 0) {
+        if (cold) {
+            info(`    Deferred R2R resources (${deferredNames.size}): ${[...deferredNames].join(', ')} — eager=${eager} B, total=${total} B`);
+        } else if (verbose) {
+            debug(`Deferred resources: ${[...deferredNames].join(', ')}`);
+        }
+    }
+    return { eager, total };
 }
 
 // (#1, #2) Removed unused `browser` parameter; CDP session is cleaned up when context closes
@@ -761,13 +764,13 @@ async function runWarmLoads(
         const t = extractTimings(results);
         if (verbose) debug(`Warm load ${i + 1}/${warmRuns}: time-to-reach-managed=${t.reachManaged}`);
         pushTiming(arrays, t);
+        if (initialRender) await addStartup(page, timeout, arrays, verbose);
         if (cdp) {
             const sizes = await snapshotDownloads(page, cdp, false, timeout, verbose);
             downloadSizes.push(sizes.total);
             eagerDownloadSizes.push(sizes.eager);
         }
         if (srv) requestCounts.push(srv.requestCount);
-        if (initialRender) await addStartup(page, timeout, arrays, verbose);
     }
     return { timings: arrays, downloadSizes, eagerDownloadSizes, requestCounts };
 }
@@ -1035,7 +1038,11 @@ async function runBrowserSession(
     const firstCold = extractTimings(coldResults);
     if (verbose) debug(`Cold results: ${JSON.stringify(coldResults)}`);
 
-    // Snapshot cold download size and request count (single load, not accumulated)
+    const coldArrays = emptyTimingArrays();
+    pushTiming(coldArrays, firstCold);
+    if (initialRender) await addStartup(page, timeout, coldArrays, verbose);
+
+    // Snapshot cold download size and request count after initial render completes
     const coldSizes = cdp ? await snapshotDownloads(page, cdp, true, timeout, verbose) : null;
     const coldEagerDownloadSize = coldSizes?.eager ?? null;
     const coldDownloadSize = cdp ? cdp.resetDownloadSize() : null;
@@ -1044,10 +1051,6 @@ async function runBrowserSession(
         if (coldDownloadSize != null) debug(`Cold download size: ${coldDownloadSize} bytes (eager ${coldEagerDownloadSize})`);
         debug(`Cold server requests: ${coldRequestCount}`);
     }
-
-    const coldArrays = emptyTimingArrays();
-    pushTiming(coldArrays, firstCold);
-    if (initialRender) await addStartup(page, timeout, coldArrays, verbose);
 
     // Additional cold loads + warm loads (external apps only)
     if (!isInternal) {

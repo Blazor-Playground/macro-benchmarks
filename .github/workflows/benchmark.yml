@@ -542,7 +542,8 @@ jobs:
           name: runtime-pack-coreclr
           path: ${{ env.ARTIFACTS_DIR }}/runtime-pack-coreclr
 
-      # Optional: absent when the runtime source does not produce the R2R toolchain.
+      # Optional: absent when the runtime source does not produce the R2R toolchain. Download under
+      # ARTIFACTS_DIR: in this container job ${{ runner.temp }} is the host path, not the container one.
       - name: Download CoreCLR R2R toolchain (if built from source)
         id: r2r-toolchain
         if: needs.resolve.outputs.runtime-build-required == 'true'
@@ -550,14 +551,14 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: runtime-r2r-coreclr
-          path: ${{ runner.temp }}/runtime-r2r-coreclr
+          path: ${{ env.ARTIFACTS_DIR }}/runtime-r2r-download
 
       - name: Extract CoreCLR R2R toolchain
         if: steps.r2r-toolchain.outcome == 'success'
         shell: bash
         run: |
           mkdir -p "${ARTIFACTS_DIR}/runtime-src-coreclr"
-          tar -xzf "${{ runner.temp }}/runtime-r2r-coreclr/runtime-r2r-coreclr.tar.gz" \
+          tar -xzf "${ARTIFACTS_DIR}/runtime-r2r-download/runtime-r2r-coreclr.tar.gz" \
             -C "${ARTIFACTS_DIR}/runtime-src-coreclr"
 
       - name: Download ASP.NET Core packages (if built from source)

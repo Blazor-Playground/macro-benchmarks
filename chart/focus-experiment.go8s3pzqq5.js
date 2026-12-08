@@ -140,6 +140,9 @@ function buildSourceChips(bundle) {
     return chips;
 }
 export function applyExperimentToFocusReport(report, bundle, presetOverride = 'auto') {
+    const measuredApps = [...new Set(bundle.cells
+            .filter(c => c.runtime === 'coreclr' && c.engine === 'chrome')
+            .map(c => c.app))];
     const availablePresets = PRESET_ORDER.filter(preset => bundle.cells.some(c => c.app === report.app && c.runtime === 'coreclr' && c.engine === 'chrome' && c.preset === preset));
     const effectiveOverride = presetOverride !== 'auto' && availablePresets.includes(presetOverride)
         ? presetOverride
@@ -157,12 +160,13 @@ export function applyExperimentToFocusReport(report, bundle, presetOverride = 'a
         harnessSha: bundle.workflow?.harnessSha ?? null,
         includeHostRuntime: Boolean(bundle.includeHostRuntime),
         switches,
+        measuredApps,
         availablePresets,
         selectedPresetOverride: effectiveOverride,
         chips: buildSourceChips(bundle),
     };
     const metrics = report.metrics.map(metric => {
-        const expCoreclrPreset = effectiveOverride !== 'auto'
+        const expCoreclrPreset = metric.coreclrPreset === 'aot' && effectiveOverride !== 'auto'
             ? effectiveOverride
             : availablePresets.includes(metric.coreclrPreset)
                 ? metric.coreclrPreset
@@ -194,6 +198,7 @@ export function applyExperimentToFocusReport(report, bundle, presetOverride = 'a
         const liveMono = metric.latest?.mono ?? null;
         const monoBaseline = monoValue ?? liveMono;
         const pctVsMono = percentVsMono(coreclrValue, monoBaseline);
+        const pctEagerVsMono = percentVsMono(coreclrEagerValue, monoBaseline);
         const pctVsLiveCoreclr = percentVsMono(coreclrValue, liveCoreclr);
         const pctEagerVsLiveCoreclr = percentVsMono(coreclrEagerValue, liveCoreclr);
         const shortLabel = expCoreclrPreset === metric.coreclrPreset && effectiveOverride === 'auto'
@@ -212,6 +217,7 @@ export function applyExperimentToFocusReport(report, bundle, presetOverride = 'a
             deltaVsLiveCoreclr: pctVsLiveCoreclr === null ? null : comparisonLabel(pctVsLiveCoreclr, metric.unit),
             deltaEagerVsLiveCoreclr: pctEagerVsLiveCoreclr === null ? null : comparisonLabel(pctEagerVsLiveCoreclr, metric.unit),
             deltaVsLiveMono: pctVsMono === null ? null : comparisonLabel(pctVsMono, metric.unit),
+            deltaEagerVsLiveMono: pctEagerVsMono === null ? null : comparisonLabel(pctEagerVsMono, metric.unit),
             replicas: coreclrCell?.replicas ?? null,
             measuredAt: coreclrCell?.measuredAt ?? bundle.createdAt,
         };

@@ -936,6 +936,10 @@ code {
     background: #fff;
 }
 
+.net12-focus .focus-card.has-experiment {
+    grid-template-columns: 244px minmax(0, 1fr);
+}
+
 .net12-focus .focus-card-summary {
     min-width: 0;
     border-right: 1px solid #eeeef4;
@@ -1062,23 +1066,91 @@ code {
 .net12-focus .focus-dot.mono { background: #f4b400; }
 .net12-focus .focus-dot.exp-coreclr { background: #0d9488; }
 .net12-focus .focus-dot.exp-coreclr-eager { background: #0284c7; }
+.net12-focus .focus-dot.exp-mono { background: #d97706; }
 
-.net12-focus .focus-exp-row {
-    padding-top: 5px;
-    margin-top: 7px !important;
-    border-top: 1px dashed #ccfbf1;
+.net12-focus .focus-kpi-source {
+    margin: 0 0 5px;
+}
+
+.net12-focus .focus-kpi-badge {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    line-height: 1.35;
+}
+
+.net12-focus .focus-kpi-badge.exp {
+    background: #ecfdf5;
+    border: 1px solid #99f6e4;
+    color: #0f766e;
+}
+
+.net12-focus .focus-kpi-badge.live {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #5b6378;
+}
+
+.net12-focus .focus-exp-caption {
+    font-size: 11px;
+    line-height: 1.4;
+    margin: 5px 0 0;
+    color: #5b6378;
+    font-variant-numeric: tabular-nums;
+}
+
+.net12-focus .focus-exp-caption .better,
+.net12-focus .focus-exp-caption .worse,
+.net12-focus .focus-exp-caption .neutral {
+    font-weight: 600;
+}
+
+.net12-focus .focus-live-subkpi {
+    margin-top: 10px;
+    padding: 7px 9px;
+    border-radius: 7px;
+    background: #f8fafc;
+    border: 1px solid #e6e8f0;
+    font-variant-numeric: tabular-nums;
+}
+
+.net12-focus .focus-subkpi-heading {
+    display: block;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #646c80;
+    margin-bottom: 2px;
+}
+
+.net12-focus .focus-subkpi-number {
+    display: block;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.net12-focus .focus-subkpi-avg {
+    display: block;
+    margin-top: 2px;
+    font-size: 10.5px;
+    line-height: 1.35;
+    color: #697184;
 }
 
 .net12-focus .focus-exp-subrow {
     margin-top: 3px !important;
 }
 
-.net12-focus .focus-exp-delta {
-    display: block;
-    font-size: 9.5px;
-    font-weight: 600;
-    text-align: right;
-    margin-top: 1px;
+.net12-focus .focus-live-first-row {
+    padding-top: 6px;
+    margin-top: 8px !important;
+    border-top: 1px dashed #e2e5ef;
 }
 
 .net12-focus .focus-card-chart {
@@ -1385,6 +1457,7 @@ code {
 
 @media (min-width: 1536px) {
     .net12-focus .focus-card { grid-template-columns: 252px minmax(0, 1fr); }
+    .net12-focus .focus-card.has-experiment { grid-template-columns: 268px minmax(0, 1fr); }
     .net12-focus .focus-percentage { font-size: 54px; }
 }
 

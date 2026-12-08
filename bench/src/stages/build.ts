@@ -1,5 +1,5 @@
 import { readFile, writeFile, readdir, rm, mkdir, stat } from 'node:fs/promises';
-import { join, basename } from 'node:path';
+import { join, basename, dirname } from 'node:path';
 import { recordRuntimeSdk, runtimeBuildContext, sdkInfoForRuntime, type BenchContext, type BuildManifestEntry } from '../context.js';
 import {
     Preset, type Runtime,
@@ -21,6 +21,7 @@ import { r2rSettings, readyToRunMetadata } from '../lib/r2r-settings.js';
 import { measurementEnvironment } from '../lib/environment.js';
 import { applyHostRuntimeOverlay, applySdkStaticWebAssetsOverlay } from '../lib/experiment-sources.js';
 import { computeTreeDigest } from '../lib/tree-digest.js';
+import { findNupkg, overlayWorkloadPack, WASM_WORKLOAD_SDK_PACK_ID } from '../lib/package-utils.js';
 
 // MSBuildProjectName drives the artifacts/{bin,obj}/<name>/<label>/<flavor>/<preset> layout
 // (see src/Directory.Build.props). appDir may be a .csproj (projectPath apps) or a directory.
@@ -408,6 +409,18 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
                 );
             }
             info(`wasm-tools workload installed: ${workloadVersion}`);
+
+            // A source-built CoreCLR runtime pack must be linked by the workload targets from the same source
+            // (native relink link inputs change with the runtime), so replace the installed workload SDK pack.
+            const workloadPackNupkg = ctx.runtimePackagesDir && sdk.runtimes.includes(R.CoreCLR)
+                ? await findNupkg(ctx.runtimePackagesDir, `${WASM_WORKLOAD_SDK_PACK_ID}.`)
+                : null;
+            if (workloadPackNupkg && sdk.runtimes.includes(R.Mono)) {
+                info(`Not overlaying ${basename(workloadPackNupkg)}: SDK ${sdk.sdkInfo.sdkVersion} also builds Mono`);
+            } else if (workloadPackNupkg) {
+                const versions = await overlayWorkloadPack(dirname(sdk.dotnetBin), WASM_WORKLOAD_SDK_PACK_ID, workloadPackNupkg);
+                info(`Overlaid ${WASM_WORKLOAD_SDK_PACK_ID} ${versions.join(', ')} with ${basename(workloadPackNupkg)}`);
+            }
 
             sdk.sdkInfo.workloadVersion = workloadVersion;
             if (ctx.sdkInfo.runtimeSources) {

@@ -416,8 +416,9 @@ jobs:
           retention-days: 3
 
       # CoreCLR R2R presets must compile with the crossgen2 and WebAssembly SDK pack from the
-      # same runtime source, not the daily SDK's. Mirror the clone layout that
-      # build-runtime.ts captureR2RArtifacts() reads; tar keeps crossgen2's executable bit.
+      # same runtime source, not the daily SDK's. The workload SDK pack (native relink targets) is
+      # staged too; the build stage overlays it onto the installed wasm-tools workload. Mirror the
+      # clone layout that build-runtime.ts captureR2RArtifacts() reads; tar keeps crossgen2's executable bit.
       - name: Stage R2R toolchain
         shell: bash
         run: |
@@ -434,6 +435,16 @@ jobs:
           mkdir -p "$STAGE/bin/coreclr/browser.wasm.Release/x64" "$STAGE/packages/Release/Shipping" runtime-r2r-coreclr
           cp -a "$CROSSGEN2_DIR" "$STAGE/bin/coreclr/browser.wasm.Release/x64/"
           cp "$WASM_SDK_PACK" "$STAGE/packages/Release/Shipping/"
+          WORKLOAD_SDK_PACK=$(find runtime-src/artifacts/packages/Release/Shipping \
+            -iname 'Microsoft.NET.Runtime.WebAssembly.Sdk.[0-9]*.nupkg' \
+            ! -iname '*.symbols.nupkg' \
+            -print -quit 2>/dev/null || true)
+          if [ -n "$WORKLOAD_SDK_PACK" ]; then
+            cp "$WORKLOAD_SDK_PACK" "$STAGE/packages/Release/Shipping/"
+            echo "Staged $(basename "$WORKLOAD_SDK_PACK")" >&2
+          else
+            echo "::warning::Microsoft.NET.Runtime.WebAssembly.Sdk not found; CoreCLR native relink will use the daily workload targets."
+          fi
           cp runtime-pack-coreclr/benchmark-source.json "$STAGE/"
           tar -czf runtime-r2r-coreclr/runtime-r2r-coreclr.tar.gz -C runtime-r2r-stage artifacts
           echo "Staged $(basename "$WASM_SDK_PACK") and $CROSSGEN2_DIR" >&2

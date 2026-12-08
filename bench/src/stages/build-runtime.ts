@@ -5,7 +5,7 @@ import { getRuntimeSource, type BenchContext, type RuntimeSourceInfo, type Runti
 import { Runtime } from '../enums.js';
 import { exec } from '../exec.js';
 import { banner, info } from '../log.js';
-import { findNupkg, parseVersionFromNupkg } from '../lib/package-utils.js';
+import { extractNupkg, findNupkg, parseVersionFromNupkg, WASM_WORKLOAD_SDK_PACK_ID } from '../lib/package-utils.js';
 import { checkoutAndComposeSource } from '../lib/experiment-sources.js';
 import { computeTreeDigest } from '../lib/tree-digest.js';
 // ── Constants ────────────────────────────────────────────────────────────────
@@ -236,33 +236,6 @@ async function buildFlavor(
             : [buildScript, 'packs.product', '-os', 'browser', '-arch', 'wasm', '-c', 'Release'];
 
         await exec(shell, packArgs, { cwd: cloneDir, label: `build packs.product (${flavor})` });
-    }
-}
-
-// ── Extract nupkg ────────────────────────────────────────────────────────────
-
-async function extractNupkg(nupkgPath: string, extractDir: string): Promise<void> {
-    await mkdir(extractDir, { recursive: true });
-    // nupkg files are zip archives
-    info(`Extracting ${basename(nupkgPath)} to ${extractDir}`);
-    try {
-        // Try using dotnet tool first (most reliable for nupkg)
-        await exec('tar', ['-xf', nupkgPath, '-C', extractDir], {
-            label: 'extract nupkg',
-            throwOnError: true,
-        });
-    } catch {
-        // Fallback: use unzip on Linux or PowerShell on Windows
-        if (process.platform === 'win32') {
-            await exec('powershell', [
-                '-Command',
-                `Expand-Archive -Path '${nupkgPath}' -DestinationPath '${extractDir}' -Force`,
-            ], { label: 'extract nupkg (PowerShell)' });
-        } else {
-            await exec('unzip', ['-o', nupkgPath, '-d', extractDir], {
-                label: 'extract nupkg (unzip)',
-            });
-        }
     }
 }
 
@@ -642,6 +615,10 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
                     throw new Error(`Missing ${WEBASSEMBLY_SDK_PACK_ID} nupkg in ${captured.runtimePackagesDir}`);
                 }
                 await cp(wasmPackNupkg, join(destWasmPack, basename(wasmPackNupkg)));
+                const workloadPackNupkg = await findNupkg(captured.runtimePackagesDir, `${WASM_WORKLOAD_SDK_PACK_ID}.`);
+                if (workloadPackNupkg) {
+                    await cp(workloadPackNupkg, join(destWasmPack, basename(workloadPackNupkg)));
+                }
                 let destHost: string | undefined;
                 if (hostOverlayDir) {
                     destHost = join(payloadDir, 'host-runtime');

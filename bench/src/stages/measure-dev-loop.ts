@@ -508,17 +508,20 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
                 ...(ctx.debugMonoFallback ? { monoFallback: ctx.debugMonoFallback } : {}),
                 ...(baseline ? { monoBaseline: baseline.baseline } : {}),
                 source: { harnessSha: sha, harnessDigest, appDigest: appDigests.get(app)! },
-                environment: {
-                    os: `${measurementEnvironment().os} ${release()}`, arch: arch(), cpu: cpus()[0]?.model || 'unknown',
-                    cpuCount: cpus().length, memoryBytes: totalmem(), browser: browserVersion,
-                    browserChannel: browserChannel || 'chromium', playwright: playwrightPackage.version, node: process.version,
-                    headless: ctx.headless, runnerClass: process.env.RUNNER_ENVIRONMENT || 'local-shared-host',
-                    runnerId: `${process.env.RUNNER_NAME || 'local'}:${runId}`, controlled: ctx.isCI,
-                    ...(baseline ? { comparisonScope: 'historical-baseline' as const }
-                        : ctx.runtimes.includes(Runtime.Mono) && ctx.runtimes.includes(Runtime.CoreCLR)
-                        ? { comparisonScope: ctx.isCI ? 'ci-paired' as const : 'local-paired' as const } : {}),
-                    policy: `${POLICY};watcher=${process.env.DOTNET_USE_POLLING_FILE_WATCHER || 'native'};verbose=${ctx.verbose}`,
-                },
+                environment: (() => {
+                    const hostEnv = measurementEnvironment();
+                    return {
+                        os: `${hostEnv.os} ${release()}`, arch: arch(), cpu: hostEnv.cpu || cpus()[0]?.model || 'unknown',
+                        cpuCount: cpus().length, memoryBytes: totalmem(), browser: browserVersion,
+                        browserChannel: browserChannel || 'chromium', playwright: playwrightPackage.version, node: process.version,
+                        headless: ctx.headless, runnerClass: process.env.RUNNER_ENVIRONMENT || 'local-shared-host',
+                        runnerId: `${process.env.RUNNER_NAME || 'local'}:${runId}`, controlled: ctx.isCI,
+                        ...(baseline ? { comparisonScope: 'historical-baseline' as const }
+                            : ctx.runtimes.includes(Runtime.Mono) && ctx.runtimes.includes(Runtime.CoreCLR)
+                            ? { comparisonScope: ctx.isCI ? 'ci-paired' as const : 'local-paired' as const } : {}),
+                        policy: `${POLICY};watcher=${process.env.DOTNET_USE_POLLING_FILE_WATCHER || 'native'};verbose=${ctx.verbose}`,
+                    };
+                })(),
                 runtimes: {
                     mono: baseline ? {
                         sdk: baseline.sdk, properties: { ...baseline.properties }, measurements: structuredClone(baseline.measurements),

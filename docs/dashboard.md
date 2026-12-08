@@ -242,7 +242,7 @@ when enabled, the SDK version/build day/commit timestamp/full hash, the VMR
 commit timestamp/full hash when available, and the runtime-pack
 version/commit timestamp/full hash. Focus results also show the recorded
 runtime commit author and subject. Hashes link to their repository commits.
-OS and architecture are shown per runtime; build time uses the build host.
+OS, architecture and CPU are shown per runtime; build time uses the build host.
 Missing environments and timestamps are **Not recorded**, not inferred. Keyboard users
 can focus a graph and press Enter or Space to toggle its latest visible point;
 Escape or the close button dismisses the panel.
@@ -265,9 +265,9 @@ Aborted selections cannot overwrite newer reports. Focus charts have a separate
 lifetime from Home charts.
 
 These are historical dimension-matched results, not certified same-environment
-experiments. New runs retain OS/architecture per metric, including replica and
+experiments. New runs retain OS, architecture and CPU per metric, including replica and
 build hosts. Older cells lack this data. Published cells still omit exact
-hardware/browser, evaluated build settings,
+browser version, evaluated build settings,
 methodology revision and reliable per-cell timestamps. The examined Havit runtime
 jobs used different runners. Header timestamps are representative; index refresh
 time is not measurement time. A stable marker does not prove atomic publication

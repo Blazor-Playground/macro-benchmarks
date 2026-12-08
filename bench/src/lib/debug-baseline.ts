@@ -89,7 +89,11 @@ export function createMonoBaseline(sources: readonly DebugBatch[], generation: s
         generation, outlierFilter: 'tukey-1.5-iqr', appDigest: sources[0].source.appDigest, methodology: DEBUG_METHOD,
         runs: sources.map(source => ({
             id: source.id, measuredAt: source.measuredAt,
-            environment: { os: source.environment.os, arch: source.environment.arch },
+            environment: {
+                os: source.environment.os,
+                arch: source.environment.arch,
+                ...(source.environment.cpu && source.environment.cpu !== 'unknown' ? { cpu: source.environment.cpu } : {}),
+            },
             values: Object.fromEntries(DEBUG_KEYS.map(key => [key, source.runtimes.mono.measurements[key].valueMs])) as DebugMonoBaselineRuntime['baseline']['runs'][number]['values'],
         })),
     };

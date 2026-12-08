@@ -154,7 +154,12 @@ export function parseFocusEnvironments(value: unknown, count: number, path: stri
             if (!Array.isArray(cell) || !cell.length) throw new FocusPublicationError(`${path}: expected recorded environments.`);
             return cell.map(raw => {
                 const env = record(raw, path);
-                return { os: text(env.os, `${path} OS`), arch: text(env.arch, `${path} architecture`) };
+                const cpu = optionalText(env.cpu, `${path} CPU`);
+                return {
+                    os: text(env.os, `${path} OS`),
+                    arch: text(env.arch, `${path} architecture`),
+                    ...(cpu ? { cpu } : {}),
+                };
             });
         })];
     }));

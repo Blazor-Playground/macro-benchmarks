@@ -175,9 +175,15 @@ export function focusPointDetail(metric: ComparisonMetric, point: ComparisonPoin
     sections.push({ title: 'Environment', rows: (['coreclr', 'mono'] as const).flatMap(runtime => {
         const environments = point.environments?.[runtime];
         const label = runtime === 'coreclr' ? 'CoreCLR' : 'Mono';
-        const values = (key: 'os' | 'arch') => environments?.length
-            ? [...new Set(environments.map(env => env[key]))].join('; ') : 'Not recorded';
-        return [{ label: `${label} OS`, value: values('os') }, { label: `${label} architecture`, value: values('arch') }];
+        const values = (key: 'os' | 'arch' | 'cpu') => {
+            const items = environments?.map(env => env[key]).filter((v): v is string => Boolean(v));
+            return items?.length ? [...new Set(items)].join('; ') : 'Not recorded';
+        };
+        return [
+            { label: `${label} OS`, value: values('os') },
+            { label: `${label} architecture`, value: values('arch') },
+            { label: `${label} CPU`, value: values('cpu') },
+        ];
     }) });
     if (point.monoBaseline) {
         const baseline = point.monoBaseline;

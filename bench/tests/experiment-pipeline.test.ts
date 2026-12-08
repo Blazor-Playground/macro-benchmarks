@@ -401,9 +401,9 @@ test('bundle-experiment pools replicas and publish-experiment enforces immutabil
     const resultsDir = join(root, 'results');
     await mkdir(resultsDir, { recursive: true });
 
-    for (const [replica, coldSamples, compileTime] of [
-        ['1', [920, 940, 930, 935], 26100],
-        ['2', [910, 925, 930, 928], 25900],
+    for (const [replica, coldSamples, compileTime, cpu] of [
+        ['1', [920, 940, 930, 935], 26100, 'Arm Neoverse-N1 (0x41:0xd0c r3p1)'],
+        ['2', [910, 925, 930, 928], 25900, 'Microsoft Azure Cobalt 100 (0x6d:0xd49 r0p0)'],
     ] as const) {
         await writeFile(join(resultsDir, `r${replica}.json`), JSON.stringify({
             meta: {
@@ -415,6 +415,8 @@ test('bundle-experiment pools replicas and publish-experiment enforces immutabil
                 benchmarkDateTime: '2026-12-05T18:00:00Z',
                 experimental: true,
                 experimentId: 'parallel-brotli-demo',
+                environment: { os: 'Ubuntu 24.04.5 LTS', arch: 'arm64', cpu },
+                buildEnvironment: { os: 'Ubuntu 24.04.5 LTS', arch: 'x64', cpu: 'AMD EPYC 7763 64-Core Processor' },
             },
             metrics: {
                 'time-to-first-render-cold': coldSamples[0],
@@ -468,6 +470,11 @@ test('bundle-experiment pools replicas and publish-experiment enforces immutabil
     const bundle = JSON.parse(await readFile(bundleJsonPath, 'utf8'));
     assert.equal(bundle.experimentId, 'parallel-brotli-demo');
     assert.equal(bundle.cells.length, 1);
+    assert.equal(bundle.cells[0].buildEnvironment.cpu, 'AMD EPYC 7763 64-Core Processor');
+    assert.deepEqual(
+        bundle.cells[0].environments.map((e: { cpu?: string }) => e.cpu),
+        ['Arm Neoverse-N1 (0x41:0xd0c r3p1)', 'Microsoft Azure Cobalt 100 (0x6d:0xd49 r0p0)'],
+    );
     assert.equal(bundle.cells[0].replicas, 2);
     assert.equal(bundle.cells[0].metrics['compile-time'], 26000);
     assert.equal(bundle.cells[0].metrics['time-to-first-render-cold'], 928);

@@ -34,6 +34,7 @@ export interface ExperimentCell {
     replicas: number;
     measuredAt?: string;
     environment?: MeasurementEnvironment;
+    environments?: MeasurementEnvironment[];
     buildEnvironment?: MeasurementEnvironment;
 }
 
@@ -180,6 +181,24 @@ export function validateExperimentBundle(raw: unknown, expectedExperimentId?: st
         if (!Number.isInteger(cell.replicas) || cell.replicas < 1) {
             throw new Error(`Invalid replica count '${String(cell.replicas)}' in cell '${key}'.`);
         }
+        const checkEnv = (env: unknown, label: string) => {
+            if (!env || typeof env !== 'object' || Array.isArray(env)) {
+                throw new Error(`Invalid ${label} in cell '${key}'.`);
+            }
+            const rec = env as Record<string, unknown>;
+            if (typeof rec.os !== 'string' || !rec.os || typeof rec.arch !== 'string' || !rec.arch
+                || (rec.cpu !== undefined && (typeof rec.cpu !== 'string' || !rec.cpu))) {
+                throw new Error(`Invalid ${label} fields in cell '${key}'.`);
+            }
+        };
+        if (cell.environment !== undefined) checkEnv(cell.environment, 'environment');
+        if (cell.buildEnvironment !== undefined) checkEnv(cell.buildEnvironment, 'buildEnvironment');
+        if (cell.environments !== undefined) {
+            if (!Array.isArray(cell.environments) || cell.environments.length === 0) {
+                throw new Error(`Invalid environments list in cell '${key}'.`);
+            }
+            for (const env of cell.environments) checkEnv(env, 'environments[]');
+        }
     }
 
     return bundle as ExperimentBundle;
@@ -237,6 +256,7 @@ export async function buildExperimentBundleFromResults(options: {
         engine: 'chrome' | 'firefox';
         measuredAt?: string;
         environment?: MeasurementEnvironment;
+        environments: MeasurementEnvironment[];
         buildEnvironment?: MeasurementEnvironment;
         replicas: Array<{ metrics: Record<string, number>; rawSamples?: Record<string, number[]> }>;
     }>();
@@ -271,13 +291,19 @@ export async function buildExperimentBundleFromResults(options: {
                 engine: m.engine as 'chrome' | 'firefox',
                 measuredAt: m.benchmarkDateTime,
                 environment: m.environment,
+                environments: [],
                 buildEnvironment: m.buildEnvironment,
                 replicas: [],
             };
             groups.set(key, group);
-        } else if (m.benchmarkDateTime && (!group.measuredAt || m.benchmarkDateTime > group.measuredAt)) {
-            group.measuredAt = m.benchmarkDateTime;
+        } else {
+            if (m.benchmarkDateTime && (!group.measuredAt || m.benchmarkDateTime > group.measuredAt)) {
+                group.measuredAt = m.benchmarkDateTime;
+            }
+            group.environment ??= m.environment;
+            group.buildEnvironment ??= m.buildEnvironment;
         }
+        if (m.environment) group.environments.push(m.environment);
         group.replicas.push({ metrics: parsed.metrics, rawSamples: parsed.rawSamples });
     }
 
@@ -306,6 +332,7 @@ export async function buildExperimentBundleFromResults(options: {
             replicas: group.replicas.length,
             ...(group.measuredAt ? { measuredAt: group.measuredAt } : {}),
             ...(group.environment ? { environment: group.environment } : {}),
+            ...(group.environments.length > 0 ? { environments: group.environments } : {}),
             ...(group.buildEnvironment ? { buildEnvironment: group.buildEnvironment } : {}),
         }))
         .sort((a, b) =>

@@ -1,4 +1,4 @@
-import { comparisonLabel, historyBounds, isPositive, percentVsMono, rollingWindows } from './focus-data.js';
+import { comparisonLabel, FOCUS_WINDOW_SIZE, historyBounds, isPositive, percentVsMono, rollingWindows } from './focus-data.js';
 import { DEBUG_METHOD, DEBUG_METRICS, type DebugBatch, type DebugMetricReport, type DebugPublication, type DebugReport } from './debug-types.js';
 import type { FocusRange } from './focus-types.js';
 
@@ -14,16 +14,8 @@ function comparisonWindows(batches: readonly DebugBatch[], values: (number | nul
     const source = (batch: DebugBatch) => !resetBaseline ? !!batch.monoFallback
         : batch.monoBaseline ? batch.monoBaseline.runs.map(run => run.id).join(',')
             : batch.monoFallback ? batch.runtimes.mono.sdk!.version : 'paired';
-    const result = [];
-    for (let start = 0; start < batches.length;) {
-        let end = start + 1;
-        while (end < batches.length && batches[end].methodology === batches[start].methodology
-            && source(batches[end]) === source(batches[start])) end++;
-        result.push(...rollingWindows(values.slice(start, end),
-            batches.slice(start, end).map(batch => ({ sdkVersion: batch.sdk.version, day: batch.sdk.day! }))));
-        start = end;
-    }
-    return result;
+    return rollingWindows(values, batches.map(batch => ({ sdkVersion: batch.sdk.version, day: batch.sdk.day! })),
+        FOCUS_WINDOW_SIZE, batches.map(batch => JSON.stringify([batch.methodology, source(batch)])));
 }
 
 function fallbackNote(batch: DebugBatch, key: string): string | null {

@@ -1,4 +1,5 @@
 import { cp, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { renameSync } from 'node:fs';
 import { join, basename, dirname, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { cpus, arch, platform, release, totalmem } from 'node:os';
@@ -114,6 +115,50 @@ interface TrialResult {
     cleanupFailed?: boolean;
 }
 
+function recordDebugTrial(runtime: DebugBatch['runtimes'][DebugRuntime], scenario: DebugScenario,
+    { attempt, buildMs, properties }: TrialResult, signal: AbortSignal): () => boolean {
+    if (Object.keys(properties).length) runtime.properties = properties;
+    const recordedAttempts = scenarioKeys(scenario).map(key => {
+        const recorded = {
+            ...attempt, valueMs: attempt.status === 'ok' && key === 'debug-incremental-build' ? buildMs : attempt.valueMs,
+        };
+        runtime.measurements[key].attempts.push(recorded);
+        return recorded;
+    });
+    return () => {
+        if (!signal.aborted) return false;
+        const signalReason = signal.reason instanceof Error ? signal.reason.message : String(signal.reason);
+        const reason = attempt.reason.includes(signalReason) ? attempt.reason : [attempt.reason, signalReason].filter(Boolean).join('; ');
+        const cancelled = { status: 'cancelled' as const, reason, valueMs: null };
+        Object.assign(attempt, cancelled);
+        for (const recorded of recordedAttempts) Object.assign(recorded, cancelled);
+        return true;
+    };
+}
+
+export async function saveDebugBatch(batch: DebugBatch, directory: string, signal: AbortSignal,
+    trial?: { runtime: DebugRuntime; scenario: DebugScenario; result: TrialResult }): Promise<void> {
+    const cancelTrial = trial && recordDebugTrial(batch.runtimes[trial.runtime], trial.scenario, trial.result, signal);
+    const file = join(directory, `debug-${batch.id}.json`), temporary = `${file}.tmp`;
+    const stage = async () => {
+        for (const runtime of ['mono', 'coreclr'] as const) {
+            if (runtime === 'mono' && batch.monoBaseline) continue;
+            for (const metric of Object.values(batch.runtimes[runtime].measurements)) {
+                Object.assign(metric, summarizeDebug(metric.attempts, metric.requested));
+            }
+        }
+        validateDebugBatch(batch);
+        await writeFile(temporary, JSON.stringify(batch, null, 2) + '\n');
+    };
+    const cancelled = cancelTrial?.();
+    await stage();
+    if (!cancelled && cancelTrial?.()) {
+        await stage();
+    }
+    // Do not yield between the last cancellation check and the atomic result replacement.
+    renameSync(temporary, file);
+}
+
 async function runTrial(options: TrialOptions): Promise<TrialResult> {
     const { ctx, app, runtime, scenario, trial, root, sdk, dotnet, browser, signal } = options;
     const attempt: DebugAttempt = {
@@ -151,16 +196,21 @@ async function runTrial(options: TrialOptions): Promise<TrialResult> {
     const stop = async () => {
         const proc = active.command;
         if (!proc) return;
-        await proc.close();
+        const monitoringFailure = await proc.close();
         logs += proc.output;
         active.command = null;
+        return monitoringFailure;
+    };
+    const stopChecked = async () => {
+        const monitoringFailure = await stop();
+        if (monitoringFailure) throw monitoringFailure;
     };
     const short = async (commandArgs: string[]) => {
         const proc = start(commandArgs);
         try {
             const output = await proc.wait(ctx.timeout, signal);
             return { output, duration: proc.ended - proc.started };
-        } finally { await stop(); }
+        } finally { await stopChecked(); }
     };
     const launch = (watch: boolean, noBuild = false) => {
         phase = 'launch';
@@ -280,7 +330,7 @@ async function runTrial(options: TrialOptions): Promise<TrialResult> {
             const beforeReset = probe.contextResets;
             const hostsBefore = await proc.hosts();
             attempt.hostPidsBefore = hostsBefore.map(host => host.pid);
-            if (scenario === 'incremental-run') await stop();
+            if (scenario === 'incremental-run') await stopChecked();
             const edited = source.replace('"before-0001"', '"after--0001"');
             if (edited === source) throw new Error('Controlled edit did not change its source');
             const pendingEdit = `${sourceFile}.pending`;
@@ -314,7 +364,7 @@ async function runTrial(options: TrialOptions): Promise<TrialResult> {
                 }
             } else {
                 if (scenario === 'rebuild') {
-                    await stop();
+                    await stopChecked();
                     phase = 'build';
                     buildMs = (await short(['build', project, ...args])).duration;
                     attempt.phases.build = buildMs;
@@ -345,7 +395,8 @@ async function runTrial(options: TrialOptions): Promise<TrialResult> {
             try { await action(); }
             catch (error) { cleanupFailures.push(`${label}: ${error instanceof Error ? error.message : error}`); }
         };
-        await clean('stop SDK command', stop);
+        let monitoringFailure: Error | undefined;
+        await clean('stop SDK command', async () => { monitoringFailure = await stop(); });
         const browserContext = context;
         if (browserContext) await clean('close browser context', () => browserContext.close());
         // A client still running could restart the compiler after shutdown.
@@ -359,10 +410,11 @@ async function runTrial(options: TrialOptions): Promise<TrialResult> {
             if (digest(await readFile(sourceFile)) !== attempt.sourceBefore) throw new Error('Source restoration failed');
         });
         await clean('write trial log', () => writeFile(join(root, 'trial.log'), sanitizeDebugLog(logs + (active.command?.output ?? ''))));
-        if (cleanupFailures.length) {
-            const reason = `Trial cleanup failed: ${cleanupFailures.join('; ')}`;
+        const cleanupReason = cleanupFailures.length ? `Trial cleanup failed: ${cleanupFailures.join('; ')}` : undefined;
+        const reason = [monitoringFailure?.message, cleanupReason].filter(message => message && !attempt.reason.includes(message)).join('; ');
+        if (reason) {
             err(reason);
-            attempt.status = signal.aborted ? 'cancelled' : 'invalid-sample';
+            if (attempt.status !== 'cancelled') attempt.status = 'invalid-sample';
             attempt.reason = [attempt.reason, reason].filter(Boolean).join('; ');
             attempt.valueMs = null;
         }
@@ -474,18 +526,7 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
                     coreclr: { sdk: primary.sdk, properties: {}, measurements: emptyDebugMeasurements(runs) },
                 },
             };
-            const save = async () => {
-                for (const rt of ['mono', 'coreclr'] as const) for (const key of Object.keys(batch.runtimes[rt].measurements)) {
-                    if (rt === 'mono' && baseline) continue;
-                    const metric = batch.runtimes[rt].measurements[key as keyof typeof batch.runtimes.mono.measurements];
-                    Object.assign(metric, summarizeDebug(metric.attempts, runs));
-                }
-                validateDebugBatch(batch);
-                const file = join(batchesDir, `debug-${batch.id}.json`);
-                await writeFile(`${file}.tmp`, JSON.stringify(batch, null, 2) + '\n');
-                await rename(`${file}.tmp`, file);
-            };
-            await save();
+            await saveDebugBatch(batch, batchesDir, signal);
             for (const scenario of scenarios) {
                 for (let trial = 1; trial <= runs; trial++) {
                     for (const runtime of (trial % 2 ? ['mono', 'coreclr'] : ['coreclr', 'mono']) as DebugRuntime[]) {
@@ -518,16 +559,9 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
                             }
                         }
 
-                        if (Object.keys(result.properties).length) batch.runtimes[runtime].properties = result.properties;
-                        for (const key of scenarioKeys(scenario)) {
-                            batch.runtimes[runtime].measurements[key].attempts.push({
-                                ...result.attempt, valueMs: result.attempt.status === 'ok' && key === 'debug-incremental-build'
-                                    ? result.buildMs : result.attempt.valueMs,
-                            });
-                        }
+                        await saveDebugBatch(batch, batchesDir, signal, { runtime, scenario, result });
                         info(`  ${result.attempt.status}${result.attempt.valueMs !== null ? `: ${result.attempt.valueMs.toFixed(1)} ms` : `: ${result.attempt.reason}`}`);
                         if (!['ok', 'unsupported-app', 'unsupported-runtime', 'not-run'].includes(result.attempt.status)) failed = true;
-                        await save();
                         if (result.cleanupFailed) throw new Error(`Clean-Debug trial cleanup failed; partial evidence is in ${batchesDir}`);
                         // Logs and records remain; bulky sandbox outputs are never needed to interpret a successful trial.
                         if (result.attempt.status === 'ok') await rm(join(root, 'artifacts'), { recursive: true, force: true });

@@ -55,7 +55,6 @@ export interface DebugMonoBaseline {
     generation: string;
     outlierFilter: 'tukey-1.5-iqr';
     appDigest: string;
-    methodology?: typeof DEBUG_METHOD;
     runs: {
         id: string;
         measuredAt: string;

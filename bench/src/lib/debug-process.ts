@@ -73,20 +73,39 @@ async function debugCompilerIdentity(pipe: string): Promise<DebugProcessIdentity
     return rows.length ? { pid: rows[0].pid, birth: rows[0].birth } : null;
 }
 
+async function terminateOwnedProcesses<T extends DebugProcessIdentity>(alive: () => Promise<T[]>): Promise<T[]> {
+    let survivors = await alive();
+    for (const signal of ['SIGTERM', 'SIGKILL'] as const) {
+        if (!survivors.length) break;
+        for (const row of survivors.reverse()) {
+            try { process.kill(row.pid, signal); }
+            catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error; }
+        }
+        const deadline = performance.now() + 5000;
+        survivors = await alive();
+        while (survivors.length && performance.now() < deadline) {
+            await sleep(50);
+            survivors = await alive();
+        }
+    }
+    return survivors;
+}
+
 /** Called after all trial clients have stopped, never for a default or shared pipe. */
 async function stopDebugCompiler(pipe: string): Promise<void> {
-    const owned = await debugCompilerIdentity(pipe);
-    if (!owned) return;
-    try { process.kill(owned.pid, 'SIGTERM'); }
-    catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error; }
-    const deadline = performance.now() + 5000;
-    while (performance.now() < deadline) {
+    let owned: DebugProcessIdentity | null = null;
+    const [survivor] = await terminateOwnedProcesses(async () => {
         const current = await debugCompilerIdentity(pipe);
-        if (!current) return;
-        if (!sameDebugProcess(current, owned)) break;
-        await sleep(50);
+        if (!current) return [];
+        owned ??= current;
+        if (!sameDebugProcess(current, owned)) {
+            throw new Error(`Private Debug compiler identity changed during shutdown: ${pipe} (PID ${owned.pid} -> ${current.pid})`);
+        }
+        return [current];
+    });
+    if (survivor) {
+        throw new Error(`Private Debug compiler did not stop cleanly: ${pipe} (PID ${survivor.pid}, birth=${survivor.birth})`);
     }
-    throw new Error(`Private Debug compiler did not stop cleanly: ${pipe} (PID ${owned.pid})`);
 }
 
 async function sampleDebugCompiler(pipe: string, logDir: string): Promise<DebugCompilerSample> {
@@ -174,8 +193,13 @@ export class DebugProcess {
         return tracked.filter(row => !protectedPids.has(row.pid));
     }
 
+    private monitoringFailure(): Error | undefined {
+        if (this.monitorError) return new Error(`Cannot monitor owned dotnet processes: ${this.monitorError}`, { cause: this.monitorError });
+    }
+
     check(): void {
-        if (this.monitorError) throw new Error(`Cannot monitor owned dotnet processes: ${this.monitorError}`);
+        const monitoringFailure = this.monitoringFailure();
+        if (monitoringFailure) throw monitoringFailure;
         if (this.spawnError) throw new DebugProcessError(this.spawnError.message, this.output);
         if (this.exited) throw new DebugProcessError(`dotnet exited (${this.exitCode}) before the expected event`, this.output);
     }
@@ -201,37 +225,17 @@ export class DebugProcess {
         return this.output;
     }
 
-    async close(): Promise<void> {
+    /** Rejects if shutdown is unverified; returns any earlier polling failure separately. */
+    async close(): Promise<Error | undefined> {
         clearInterval(this.timer);
         // Even if a poll failed, try a fresh ownership snapshot before giving up on cleanup.
         await this.tracking?.catch(error => { this.monitorError = error; });
         // Zombies have exited and cannot be killed; only their parent can reap them.
-        const alive = async () => (await this.track()).filter(row => !row.state.startsWith('Z'));
-        const waitForExit = async () => {
-            const deadline = performance.now() + 5000;
-            let survivors = await alive();
-            while (survivors.length && performance.now() < deadline) {
-                await sleep(50);
-                survivors = await alive();
-            }
-            return survivors;
-        };
-        const send = (rows: ProcessRow[], signal: NodeJS.Signals) => {
-            for (const row of rows.reverse()) {
-                try { process.kill(row.pid, signal); }
-                catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error; }
-            }
-        };
-        send(await alive(), 'SIGTERM');
-        let survivors = await waitForExit();
+        const survivors = await terminateOwnedProcesses(async () => (await this.track()).filter(row => !row.state.startsWith('Z')));
         if (survivors.length) {
-            send(survivors, 'SIGKILL');
-            survivors = await waitForExit();
-            if (survivors.length) {
-                throw new Error(`Owned dotnet processes did not terminate: ${survivors.map(row =>
-                    `pid=${row.pid} ppid=${row.ppid} state=${row.state} birth=${row.birth} command=${row.command}`).join('; ')}`);
-            }
+            throw new Error(`Owned dotnet processes did not terminate: ${survivors.map(row =>
+                `pid=${row.pid} ppid=${row.ppid} state=${row.state} birth=${row.birth} command=${row.command}`).join('; ')}`);
         }
-        if (this.monitorError) throw new Error(`Process monitoring failed: ${this.monitorError}`);
+        return this.monitoringFailure();
     }
 }

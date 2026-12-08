@@ -79,7 +79,8 @@ runtime. Headers retain both sources. Older results without the map remain
 same-source records.
 
 Edits occur only in isolated copies. Cancellation closes owned browser/app/watch
-processes, restores source and persists the cancelled attempt; repeated signals
+processes and the trial's compiler, restores source and discards timing for the
+cancelled attempt if the signal arrives before its result is committed. Repeated signals
 do not skip cleanup. Shared SDK build servers are never stopped. Process cleanup
 allows up to five seconds after each of SIGTERM and SIGKILL, ignores exited
 zombies awaiting parent reaping, and reports the identities and states of any

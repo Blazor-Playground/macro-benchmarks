@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFile, mkdtemp, rm, mkdir, writeFile } from 'node:fs/promises';
+import fs, { readFile, mkdtemp, rm, mkdir, writeFile } from 'node:fs/promises';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildContext } from '../src/args.js';
 import { ALL_PRESETS, Preset, Runtime } from '../src/enums.js';
 import { buildExecutionArgs, buildSettings, msbuildArgs } from '../src/lib/build-settings.js';
-import { summarizeDebug, hotReloadFailure, type RenderEvidence, type DebugAttempt } from '../src/lib/debug-results.js';
-import { debugBuildArgs, debugEntryHtml, snapshotDebugApp } from '../src/stages/measure-dev-loop.js';
+import { debugBatch, withPrivateDebugCompiler } from '../../tests/helpers/debug-fixture.mjs';
+import { summarizeDebug, hotReloadFailure, emptyDebugMeasurements, type DebugBatch, type RenderEvidence, type DebugAttempt } from '../src/lib/debug-results.js';
+import { debugBuildArgs, debugEntryHtml, saveDebugBatch, snapshotDebugApp } from '../src/stages/measure-dev-loop.js';
 import { DebugProcess } from '../src/lib/debug-process.js';
 import { DEBUG_BROWSER_SIGNAL_OPTIONS, waitForDebugOperation } from '../src/lib/debug-cancellation.js';
 import { measureFileSizes } from '../src/lib/measure-utils.js';
@@ -162,6 +164,51 @@ test('median counts keep failures and incomplete batches out of success', () => 
     assert.equal(result.successful, 2);
     assert.equal(result.attempts.length, 3);
     assert.throws(() => summarizeDebug([attempt(1, 0)], 1), /positive/);
+});
+
+test('an abort after staging results cancels both rebuild timings before publication', async t => {
+    const cwd = await mkdtemp(join(tmpdir(), 'debug-batch-cancellation-'));
+    const batch: DebugBatch = withPrivateDebugCompiler(debugBatch());
+    const file = join(cwd, `debug-${batch.id}.json`);
+    const rebuild = 'debug-rebuild-edit-to-render', build = 'debug-incremental-build';
+    const mono = batch.runtimes.mono;
+    const attempt = mono.measurements[rebuild].attempts[0];
+    mono.measurements = emptyDebugMeasurements(2);
+    const controller = new AbortController();
+    const save = (attempt: DebugAttempt, buildMs: number) => saveDebugBatch(batch, cwd, controller.signal, {
+        runtime: 'mono', scenario: 'rebuild', result: { attempt, buildMs, properties: {} },
+    });
+    try {
+        await save({ ...attempt, valueMs: 120 }, 45);
+        const previous = await readFile(file, 'utf8');
+        const originalWrite = fs.writeFile;
+        t.mock.method(fs, 'writeFile', async (...args: Parameters<typeof originalWrite>) => {
+            await originalWrite(...args);
+            if (args[0] === `${file}.tmp` && !controller.signal.aborted) {
+                const staged: DebugBatch = JSON.parse(await readFile(`${file}.tmp`, 'utf8'));
+                assert.equal(staged.runtimes.mono.measurements[rebuild].successful, 2);
+                assert.equal(staged.runtimes.mono.measurements[build].successful, 2);
+                assert.equal(await readFile(file, 'utf8'), previous);
+                controller.abort(new Error('Debug measurement cancelled by SIGTERM'));
+            }
+        });
+        syncBuiltinESMExports();
+        await save({ ...attempt, trial: 2, valueMs: 200 }, 60);
+        const persisted: DebugBatch = JSON.parse(await readFile(file, 'utf8'));
+        for (const [key, valueMs] of [[rebuild, 120], [build, 45]] as const) {
+            const { attempts, status, successful, valueMs: median } = persisted.runtimes.mono.measurements[key];
+            assert.equal(status, 'partial');
+            assert.equal(median, valueMs);
+            assert.equal(successful, 1);
+            assert.equal(attempts[1].status, 'cancelled');
+            assert.equal(attempts[1].valueMs, null);
+            assert.match(attempts[1].reason, /cancelled by SIGTERM/);
+        }
+    } finally {
+        t.mock.restoreAll();
+        syncBuiltinESMExports();
+        await rm(cwd, { recursive: true, force: true });
+    }
 });
 
 test('process timing and cleanup use a real isolated child', async () => {

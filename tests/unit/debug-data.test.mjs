@@ -259,7 +259,8 @@ test('compiler-policy changes keep legacy graph points visible without mixing ro
 
 test('reused Mono baselines for compiler policy v2 require matching methodology', () => {
     const reused = reusedMonoDebugBatch(monoSources().map(withPrivateDebugCompiler));
-    assert.equal(publication([reused]).batches[0].monoBaseline.methodology, 'debug-sdk-defaults-v2');
+    const report = buildDebugReport(publication([reused]), reused.app, '14d', now);
+    assert.equal(report.metrics[0].mono.valueMs, 1000);
     delete reused.monoBaseline.methodology;
     assert.throws(() => publication([reused]), /Invalid reused Mono baseline/);
 });

@@ -94,13 +94,48 @@ printf '%s %s %s %s %s %s %s\\n' "$pid" '${process.pid}' "$pid" "$birth" "$state
     });
 }
 
+test('a failed poll invalidates monitoring but does not prevent verified shutdown', {
+    skip: process.platform === 'win32',
+}, async t => {
+    const cwd = await mkdtemp(join(tmpdir(), 'debug-process-monitoring-'));
+    const previousPath = process.env.PATH;
+    let proc: DebugProcess | undefined;
+    try {
+        await writeFile(join(cwd, 'ps'), `#!/bin/sh
+if [ -f '${join(cwd, 'recovered')}' ]; then exit 0; fi
+echo 'fixture process table unavailable' >&2
+exit 1
+`, { mode: 0o755 });
+        process.env.PATH = `${cwd}:${previousPath ?? ''}`;
+        t.mock.timers.enable({ apis: ['setInterval'] });
+        proc = controlledChild(cwd);
+        t.mock.timers.tick(100);
+        await assert.rejects(proc.hosts(), /fixture process table unavailable/);
+        assert.throws(() => proc!.check(), /fixture process table unavailable/);
+        await assert.rejects(proc.close(), /fixture process table unavailable/);
+        await writeFile(join(cwd, 'exit'), '');
+        await proc.wait(10_000, new AbortController().signal);
+        await writeFile(join(cwd, 'recovered'), '');
+        const monitoringFailure = await proc.close();
+        assert.match(monitoringFailure?.message ?? '', /fixture process table unavailable/);
+    } finally {
+        if (previousPath === undefined) delete process.env.PATH;
+        else process.env.PATH = previousPath;
+        try {
+            if (proc) await proc.close();
+        } finally {
+            await rm(cwd, { recursive: true, force: true });
+        }
+    }
+});
+
 test('command cleanup spares reusable SDK server trees, not real hosts with compiler-like arguments', {
     skip: process.platform === 'win32',
 }, async t => {
     const cwd = await mkdtemp(join(tmpdir(), 'debug-server-ownership-'));
     const previousPath = process.env.PATH;
     let proc: DebugProcess | undefined;
-    const signals: number[] = [];
+    const signals: [number, NodeJS.Signals][] = [];
     try {
         await writeFile(join(cwd, 'table'), '');
         await writeFile(join(cwd, 'ps'), `#!/bin/sh\ncat '${join(cwd, 'table')}'`, { mode: 0o755 });
@@ -146,26 +181,36 @@ test('command cleanup spares reusable SDK server trees, not real hosts with comp
         add(base + 12, 1, 'dotnet', 'dotnet /sdk/unseen-adopted-child.dll');
         save();
         t.mock.method(process, 'kill', (target: number, signal: NodeJS.Signals) => {
-            assert.equal(signal, 'SIGTERM');
-            assert.ok(rows.delete(target));
+            signals.push([target, signal]);
+            if (target === base + 1 && signal === 'SIGTERM') return true; // Suspended compiler.
+            if (target === base + 13 && signal === 'SIGTERM') {
+                rows.set(target, rows.get(target)!.replace(birth, 'Wed Oct 14 17:36:38 2026'));
+            } else {
+                assert.ok(rows.delete(target));
+            }
             save();
-            signals.push(target);
             return true;
         });
         await proc.close();
         const clients = [base + 7, base + 8, base + 10, base + 11, base + 12];
-        assert.deepEqual(signals.toSorted((a, b) => a - b), clients);
+        assert.deepEqual(signals.toSorted(([a], [b]) => a - b), clients.map(pid => [pid, 'SIGTERM']));
         add(base + 13, 1, 'VBCSCompiler', `/other-sdk/VBCSCompiler -pipename:${pipe}`, base + 13);
         save();
         await assert.rejects(() => compiler.close(), /ownership is ambiguous/);
+        assert.equal(signals.length, clients.length);
         rows.delete(base + 13);
         save();
         await compiler.close();
-        assert.deepEqual(signals.toSorted((a, b) => a - b), [base + 1, ...clients]);
+        assert.deepEqual(signals.slice(clients.length), [[base + 1, 'SIGTERM'], [base + 1, 'SIGKILL']]);
         assert.ok(rows.has(base + 2));
         assert.ok(rows.has(base + 14));
         assert.ok(rows.has(base + 9));
         assert.deepEqual(await compiler.sample(), { server: null, completed: 0 });
+
+        add(base + 13, 1, 'VBCSCompiler', `VBCSCompiler -pipename:${pipe}`, base + 13);
+        save();
+        await assert.rejects(() => compiler.close(), /identity changed during shutdown/);
+        assert.deepEqual(signals.slice(clients.length + 2), [[base + 13, 'SIGTERM']]);
     } finally {
         t.mock.restoreAll();
         try {

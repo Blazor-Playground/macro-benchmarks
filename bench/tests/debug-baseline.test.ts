@@ -47,10 +47,13 @@ test('a new GA release requires measurement and never borrows the previous relea
 });
 
 test('legacy results remain readable but cannot provide a corrected compiler-policy baseline', () => {
-    const legacy: DebugBatch = monoGaDebugBatch('havit-bootstrap', '2026-09-19');
-    validateDebugBatch(legacy);
-    assert.deepEqual(select([legacy]), []);
-    assert.throws(() => createMonoBaseline([legacy, ...select(sources()).slice(0, 9)], 'e'.repeat(64)), /current-policy/);
+    const legacy: DebugBatch[] = Array.from({ length: 10 }, (_, i) => monoGaDebugBatch('havit-bootstrap', `2026-09-${20 + i}`));
+    const retained: DebugBatch = reusedMonoDebugBatch(legacy);
+    validateDebugBatch(legacy[0]);
+    validateDebugBatch(retained);
+    assert.deepEqual(select(legacy), []);
+    assert.throws(() => createMonoBaseline(legacy, 'e'.repeat(64)), /current-policy/);
+
     const current: DebugBatch = reusedMonoDebugBatch(select(sources()));
     delete current.monoBaseline!.methodology;
     assert.throws(() => validateDebugBatch(current), /Invalid/);

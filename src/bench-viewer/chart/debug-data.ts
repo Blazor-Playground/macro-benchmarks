@@ -1,5 +1,5 @@
-import { comparisonLabel, historyBounds, isPositive, percentVsMono, rollingWindows } from './focus-data.js';
-import { DEBUG_METRICS, type DebugBatch, type DebugMetricReport, type DebugPublication, type DebugReport } from './debug-types.js';
+import { comparisonLabel, FOCUS_WINDOW_SIZE, historyBounds, isPositive, percentVsMono, rollingWindows } from './focus-data.js';
+import { DEBUG_METHOD, DEBUG_METRICS, type DebugBatch, type DebugMetricReport, type DebugPublication, type DebugReport } from './debug-types.js';
 import type { FocusRange } from './focus-types.js';
 
 function measurementWindows(batches: readonly DebugBatch[], runtime: 'mono' | 'coreclr', key: string) {
@@ -14,15 +14,8 @@ function comparisonWindows(batches: readonly DebugBatch[], values: (number | nul
     const source = (batch: DebugBatch) => !resetBaseline ? !!batch.monoFallback
         : batch.monoBaseline ? batch.monoBaseline.runs.map(run => run.id).join(',')
             : batch.monoFallback ? batch.runtimes.mono.sdk!.version : 'paired';
-    const result = [];
-    for (let start = 0; start < batches.length;) {
-        let end = start + 1;
-        while (end < batches.length && source(batches[end]) === source(batches[start])) end++;
-        result.push(...rollingWindows(values.slice(start, end),
-            batches.slice(start, end).map(batch => ({ sdkVersion: batch.sdk.version, day: batch.sdk.day! }))));
-        start = end;
-    }
-    return result;
+    return rollingWindows(values, batches.map(batch => ({ sdkVersion: batch.sdk.version, day: batch.sdk.day! })),
+        FOCUS_WINDOW_SIZE, batches.map(batch => JSON.stringify([batch.methodology, source(batch)])));
 }
 
 function fallbackNote(batch: DebugBatch, key: string): string | null {
@@ -34,6 +27,11 @@ function fallbackNote(batch: DebugBatch, key: string): string | null {
     const days = batch.monoBaseline.runs.map(source => source.measuredAt.slice(0, 10)).sort();
     if (metric.valueMs === null) return `${fallback} Historical Mono baseline: ${metric.reason}`;
     return `${fallback} Historical Mono mean: ${metric.successful}/${metric.requested} prior runs retained (${days[0]} to ${days.at(-1)} UTC). ${metric.reason} Not a same-runner pair.`;
+}
+
+function compilerPolicyNote(batch: DebugBatch): string {
+    return batch.methodology === DEBUG_METHOD ? 'Compiler policy v2: private Roslyn compiler reused for edited builds; MSBuild server and node reuse off.'
+        : 'Legacy compiler policy v1: compiler state was not verified.';
 }
 
 export function buildDebugReport(publication: DebugPublication, app: string, range: FocusRange,
@@ -74,7 +72,8 @@ export function buildDebugReport(publication: DebugPublication, app: string, ran
                     coreclr: [{ os: batch.environment.os, arch: batch.environment.arch }],
                 },
                 mono: mono?.valueMs ?? null, coreclr: coreclr?.valueMs ?? null, percent,
-                issue: match || batch.monoBaseline ? note : 'No complete same-batch paired measurement',
+                issue: [compilerPolicyNote(batch), match || batch.monoBaseline ? note : 'No complete same-batch paired measurement']
+                    .filter(Boolean).join(' '),
                 ...(batch.monoBaseline ? { monoBaselineNote: note!, monoFixed: true } : {}),
                 monoWindow: null, coreclrWindow: null, percentWindow: null,
             };
@@ -114,7 +113,7 @@ export function buildDebugReport(publication: DebugPublication, app: string, ran
             smoke: batch?.smoke ?? false, controlled: batch?.environment.controlled ?? false,
             localPaired: batch?.environment.comparisonScope === 'local-paired',
             reusedMono: !!batch?.monoBaseline,
-            comparisonNote: batch ? fallbackNote(batch, definition.key) : null,
+            comparisonNote: batch ? [compilerPolicyNote(batch), fallbackNote(batch, definition.key)].filter(Boolean).join(' ') : null,
         };
     });
     return {

@@ -71,10 +71,12 @@ quartiles are medians of the lower and upper five values.
 Compatibility requires matching app source, SDK/runtime, host RID, methodology,
 build settings and measurement policy. Unrelated harness and browser-version
 changes do not restart collection.
+Legacy points remain visible and labelled, but never contribute to v2 baselines.
+All rolling windows reset when the [compiler policy](metrics.md#clean-debug-developer-loop) changes.
 Reused batches retain input medians, source generation/run IDs, environments and
 exclusions. Original runs are unchanged. Reuse is labelled historical, not a
 same-runner pair or new Mono observation. Percentage windows reset on baseline
-changes; CoreCLR's averaging is unchanged.
+changes; those baseline changes do not reset CoreCLR's window.
 Cards separately show latest values and **5 avg** trailing means of up to five
 complete, non-smoke observations, including available counts. Gaps reset each
 runtime's window; unsupported values remain unavailable. Percentage averages

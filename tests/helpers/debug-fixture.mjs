@@ -89,10 +89,32 @@ export function monoGaDebugBatch(app = 'havit-bootstrap', day = '2026-09-29') {
     return batch;
 }
 
+export function withPrivateDebugCompiler(batch) {
+    batch.methodology = 'debug-sdk-defaults-v2';
+    batch.environment.policy += ';trial-private-roslyn;msbuild-reuse-off';
+    for (const runtime of Object.values(batch.runtimes)) {
+        runtime.properties.UseSharedCompilation = '';
+        for (const metric of Object.values(runtime.measurements)) for (const attempt of metric.attempts) {
+            const server = { pid: 4000 + attempt.trial, birth: batch.measuredAt };
+            attempt.properties.UseSharedCompilation = '';
+            attempt.compiler = {
+                pipe: `mb-${'0123456789abcdef01234567'}`,
+                beforeLaunch: { server: null, completed: 0 },
+                afterLaunch: { server, completed: 1 },
+                afterEdit: { server: { ...server }, completed: 2 },
+                stopped: true,
+            };
+        }
+    }
+    return batch;
+}
+
 export function reusedMonoDebugBatch(sources, day = '2026-09-30') {
     const batch = monoGaDebugBatch(sources[0].app, day);
+    if (sources[0].methodology === 'debug-sdk-defaults-v2') withPrivateDebugCompiler(batch);
     batch.monoBaseline = {
         generation: 'e'.repeat(64), outlierFilter: 'tukey-1.5-iqr', appDigest: sources[0].source.appDigest,
+        ...(batch.methodology === 'debug-sdk-defaults-v2' ? { methodology: batch.methodology } : {}),
         runs: sources.map(source => ({
             id: source.id, measuredAt: source.measuredAt,
             environment: { os: source.environment.os, arch: source.environment.arch },

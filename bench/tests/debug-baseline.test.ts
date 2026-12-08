@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { monoGaDebugBatch, reusedMonoDebugBatch } from '../../tests/helpers/debug-fixture.mjs';
+import { monoGaDebugBatch, reusedMonoDebugBatch, withPrivateDebugCompiler } from '../../tests/helpers/debug-fixture.mjs';
 import { createMonoBaseline, publishedDebugHistory, selectMonoBaseline } from '../src/lib/debug-baseline.js';
 import { emptyDebugMeasurements, validateDebugBatch, type DebugBatch } from '../src/lib/debug-results.js';
 import { populateVersionFields } from '../src/lib/version-utils.js';
@@ -21,8 +21,9 @@ const sdk = populateVersionFields({
     aspnetCoreCommitDateTime: '', aspnetCoreCommitAuthor: '', aspnetCoreCommitMessage: '',
     aspnetCoreVersion: '11.0.0', workloadVersion: '', bootstrapSdkVersion: '', releaseDate: '2026-09-10',
 });
+const privateMonoBatch = (app?: string, day?: string): DebugBatch => withPrivateDebugCompiler(monoGaDebugBatch(app, day));
 const sources = (): DebugBatch[] => Array.from({ length: 12 }, (_, i) =>
-    monoGaDebugBatch('havit-bootstrap', `2026-09-${18 + i}`));
+    privateMonoBatch('havit-bootstrap', `2026-09-${18 + i}`));
 const select = (batches: DebugBatch[], release = sdk, appDigest = 'c'.repeat(64)) =>
     selectMonoBaseline(batches, 'havit-bootstrap', appDigest, release, 'linux-arm64');
 
@@ -45,8 +46,32 @@ test('a new GA release requires measurement and never borrows the previous relea
     assert.deepEqual(select([]), []);
 });
 
+test('legacy results remain readable but cannot provide a corrected compiler-policy baseline', () => {
+    const legacy: DebugBatch[] = Array.from({ length: 10 }, (_, i) => monoGaDebugBatch('havit-bootstrap', `2026-09-${20 + i}`));
+    const retained: DebugBatch = reusedMonoDebugBatch(legacy);
+    validateDebugBatch(legacy[0]);
+    validateDebugBatch(retained);
+    assert.deepEqual(select(legacy), []);
+    assert.throws(() => createMonoBaseline(legacy, 'e'.repeat(64)), /current-policy/);
+
+    const current: DebugBatch = reusedMonoDebugBatch(select(sources()));
+    delete current.monoBaseline!.methodology;
+    assert.throws(() => validateDebugBatch(current), /Invalid/);
+});
+
+test('baseline construction rejects duplicate runs and mixed app or measurement policy cohorts', () => {
+    const selected = select(sources()), generation = 'e'.repeat(64);
+    for (const other of [
+        selected[0],
+        privateMonoBatch('empty-blazor', '2026-09-30'),
+        { ...selected[9], environment: { ...selected[9].environment, policy: 'another policy' } },
+    ]) {
+        assert.throws(() => createMonoBaseline([...selected.slice(0, 9), other], generation), /distinct, compatible/);
+    }
+});
+
 test('smoke, incomplete, unverified, foreign-host and incompatible Mono runs are not baseline inputs', () => {
-    const good: DebugBatch = monoGaDebugBatch();
+    const good = privateMonoBatch();
     for (const change of [
         (b: DebugBatch) => { b.smoke = true; },
         (b: DebugBatch) => { b.environment.controlled = false; },
@@ -67,7 +92,7 @@ test('unrelated harness or browser-version changes do not restart baseline colle
         (b: DebugBatch) => { b.source.harnessDigest = 'new-harness'; },
         (b: DebugBatch) => { b.environment.browser = '146.0'; },
     ]) {
-        const batches = sources(), newest: DebugBatch = monoGaDebugBatch('havit-bootstrap', '2026-09-30');
+        const batches = sources(), newest = privateMonoBatch('havit-bootstrap', '2026-09-30');
         change(newest);
         const selected = select([...batches, newest]);
         assert.equal(selected.length, 10);
@@ -80,7 +105,7 @@ test('different build settings or measurement policies do not mix into a baselin
         (b: DebugBatch) => { b.runtimes.mono.properties.PublishTrimmed = 'true'; },
         (b: DebugBatch) => { b.environment.policy += ';watcher=polling'; },
     ]) {
-        const newest: DebugBatch = monoGaDebugBatch('havit-bootstrap', '2026-09-30');
+        const newest = privateMonoBatch('havit-bootstrap', '2026-09-30');
         change(newest);
         assert.deepEqual(select([...sources(), newest]).map(batch => batch.id), [newest.id]);
     }

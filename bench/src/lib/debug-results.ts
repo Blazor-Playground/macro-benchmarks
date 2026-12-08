@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto';
 import { median, sortedMedian } from './stats.js';
 
-export const DEBUG_METHOD = 'debug-sdk-defaults-v1';
+export const LEGACY_DEBUG_METHOD = 'debug-sdk-defaults-v1';
+export const DEBUG_METHOD = 'debug-sdk-defaults-v2';
+export const DEBUG_COMPILER_PIPE = /^mb-[a-f0-9]{24}$/;
 export const DEBUG_APPS = ['empty-blazor', 'havit-bootstrap'] as const;
 export const DEBUG_SCENARIOS = ['first-run', 'incremental-run', 'rebuild', 'hot-reload', 'walkthrough'] as const;
 export type DebugScenario = typeof DEBUG_SCENARIOS[number];
@@ -30,6 +32,25 @@ export interface RenderEvidence {
     runtime: DebugRuntime;
 }
 
+export interface DebugProcessIdentity { pid: number; birth: string }
+
+export function sameDebugProcess(a?: DebugProcessIdentity | null, b?: DebugProcessIdentity | null): boolean {
+    return !!a && !!b && a.pid === b.pid && a.birth === b.birth;
+}
+
+export interface DebugCompilerSample {
+    server: DebugProcessIdentity | null;
+    completed: number;
+}
+
+export interface DebugCompilerEvidence {
+    pipe: string;
+    beforeLaunch?: DebugCompilerSample;
+    afterLaunch?: DebugCompilerSample;
+    afterEdit?: DebugCompilerSample;
+    stopped?: boolean;
+}
+
 export interface DebugAttempt {
     trial: number;
     status: DebugOutcome;
@@ -47,6 +68,7 @@ export interface DebugAttempt {
     hostPidsBefore?: number[];
     hostPidsAfter?: number[];
     properties?: Record<string, string>;
+    compiler?: DebugCompilerEvidence;
 }
 
 export interface DebugMeasurement {
@@ -116,6 +138,7 @@ export interface DebugMonoBaseline {
     generation: string;
     outlierFilter: 'tukey-1.5-iqr';
     appDigest: string;
+    methodology?: typeof DEBUG_METHOD;
     runs: {
         id: string;
         measuredAt: string;
@@ -195,6 +218,32 @@ export function hotReloadFailure(before: RenderEvidence, after: RenderEvidence, 
     return null;
 }
 
+export function allowsSharedCompilation(value: unknown): boolean {
+    // The SDK defaults the empty property during the build, not evaluation.
+    return typeof value === 'string' && (value === '' || value.toLowerCase() === 'true');
+}
+
+export function compilerReused(before: DebugCompilerSample, after: DebugCompilerSample): boolean {
+    return sameDebugProcess(before.server, after.server) && after.completed > before.completed;
+}
+
+function validCompilerSample(sample?: DebugCompilerSample): sample is DebugCompilerSample {
+    return !!sample && Number.isSafeInteger(sample.completed) && sample.completed >= 0
+        && (sample.server === null ? sample.completed === 0 : Number.isSafeInteger(sample.server?.pid)
+            && sample.server.pid > 0 && typeof sample.server.birth === 'string' && !!sample.server.birth);
+}
+
+function validCompilerEvidence(evidence: DebugCompilerEvidence | undefined, key: DebugKey): boolean {
+    if (!evidence || typeof evidence.pipe !== 'string' || !DEBUG_COMPILER_PIPE.test(evidence.pipe)
+        || evidence.stopped !== true) return false;
+    const { beforeLaunch, afterLaunch, afterEdit } = evidence;
+    if (!validCompilerSample(beforeLaunch) || beforeLaunch.server !== null || !validCompilerSample(afterLaunch)) return false;
+    if (key === 'debug-hot-reload-edit-to-render') return true; // Watch's managed delta is not a Csc server request.
+    if (!afterLaunch?.server || afterLaunch.completed === 0) return false;
+    if (key !== 'debug-incremental-run-to-first-render' && key !== 'debug-rebuild-edit-to-render' && key !== 'debug-incremental-build') return true;
+    return validCompilerSample(afterEdit) && compilerReused(afterLaunch, afterEdit);
+}
+
 /** Reject malformed input before any publication can turn failed trials into numbers. */
 export function validateDebugBatch(value: unknown): asserts value is DebugBatch {
     const fail = () => { throw new Error('Invalid clean-Debug result schema'); };
@@ -202,7 +251,7 @@ export function validateDebugBatch(value: unknown): asserts value is DebugBatch 
     const b = value as DebugBatch;
     if (b.kind !== 'debug-dev-loop' || b.schemaVersion !== 1 || (b.preset !== 'dev-loop' && b.preset !== 'debug') || b.configuration !== 'Debug'
         || typeof b.id !== 'string' || !b.id || typeof b.app !== 'string' || !/^[a-z0-9-]+$/.test(b.app)
-        || b.methodology !== DEBUG_METHOD || !Number.isFinite(Date.parse(b.measuredAt))
+        || (b.methodology !== DEBUG_METHOD && b.methodology !== LEGACY_DEBUG_METHOD) || !Number.isFinite(Date.parse(b.measuredAt))
         || typeof b.smoke !== 'boolean' || !validDebugSdk(b.sdk)
         || !b.source || Object.values(b.source).length !== 3 || Object.values(b.source).some(v => typeof v !== 'string' || !v)
         || !b.environment || typeof b.environment.runnerId !== 'string' || !b.environment.runnerId
@@ -215,6 +264,7 @@ export function validateDebugBatch(value: unknown): asserts value is DebugBatch 
         if (!b.monoFallback || !baseline || !/^[a-f0-9]{64}$/.test(baseline.generation)
             || baseline.outlierFilter !== 'tukey-1.5-iqr'
             || baseline.appDigest !== b.source.appDigest
+            || baseline.methodology !== (b.methodology === DEBUG_METHOD ? DEBUG_METHOD : undefined)
             || !Array.isArray(baseline.runs) || baseline.runs.length !== 10
             || new Set(baseline.runs.map(run => run.id)).size !== baseline.runs.length
             || baseline.runs.some(run => !run || typeof run.id !== 'string' || !run.id || run.id === b.id
@@ -259,6 +309,8 @@ export function validateDebugBatch(value: unknown): asserts value is DebugBatch 
                 trials.add(a.trial);
                 if (a.status === 'ok' && (r.properties.Configuration !== 'Debug' || !r.properties.TargetFramework
                     || a.properties?.Configuration !== 'Debug' || !a.properties.TargetFramework)) return fail();
+                if (a.status === 'ok' && b.methodology === DEBUG_METHOD
+                    && (!allowsSharedCompilation(a.properties?.UseSharedCompilation) || !validCompilerEvidence(a.compiler, key))) return fail();
                 if (a.status === 'ok' && r.sdk && (a.properties?.NETCoreSdkVersion !== r.sdk.version
                     || r.properties.NETCoreSdkVersion !== r.sdk.version)) return fail();
                 if (a.status === 'ok' && b.monoFallback) {

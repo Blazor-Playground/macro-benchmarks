@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { debugBatch, debugResources, mono11DebugBatch, monoGaDebugBatch, reusedMonoDebugBatch } from '../helpers/debug-fixture.mjs';
+import { debugBatch, debugResources, mono11DebugBatch, monoGaDebugBatch, reusedMonoDebugBatch, withPrivateDebugCompiler } from '../helpers/debug-fixture.mjs';
 import { parseDebugIndex, parseDebugPayload, DebugLoader } from '../../src/bench-viewer/wwwroot/chart/debug-loader.js';
 import { buildDebugReport } from '../../src/bench-viewer/wwwroot/chart/debug-data.js';
 import { DebugSession } from '../../src/bench-viewer/wwwroot/chart/debug-interop.js';
@@ -225,6 +225,44 @@ test('rolling summaries reset at the cross-version Mono baseline transition', ()
     assert.equal(metric.latest.monoWindow.count, 1);
     assert.equal(metric.latest.coreclrWindow.count, 1);
     assert.equal(metric.latest.percentWindow.count, 1);
+});
+
+test('compiler-policy changes keep legacy graph points visible without mixing rolling windows', () => {
+    const old = scaledBatch('2026-09-27', 4);
+    setMonoValue(old, 'debug-first-run-to-first-render', 2500);
+    const first = withPrivateDebugCompiler(scaledBatch('2026-09-28', 2));
+    const latest = withPrivateDebugCompiler(debugBatch());
+    const report = buildDebugReport(publication([old, first, latest]), latest.app, '14d', now);
+    for (const metric of report.metrics) {
+        assert.equal(metric.points.length, 3);
+        assert.match(metric.points[0].issue, /Legacy compiler policy v1/);
+        assert.match(metric.points[1].issue, /Compiler policy v2/);
+        assert.match(metric.comparisonNote, /Compiler policy v2/);
+        for (const key of ['monoWindow', 'coreclrWindow', 'percentWindow']) {
+            if (!metric.latest[key]) continue;
+            assert.equal(metric.points[1][key].count, 1);
+            assert.equal(metric.latest[key].count, 2);
+        }
+    }
+    const metric = report.metrics[0];
+    assert.equal(metric.averageComparison.value, 25);
+    const visibility = { measurements: true, percentage: true };
+    const raw = focusChartModel(metric, false, false, visibility);
+    const averaged = focusChartModel(metric, true, true, visibility);
+    const series = (model, key) => model.series.find(series => series.key === key);
+    assert.deepEqual(series(raw, 'coreclr').data.map(point => point.y), [5, 2.5, 1.25]);
+    assert.deepEqual(series(averaged, 'coreclr').data.map(point => point.y), [5, 2.5, 1.875]);
+    assert.deepEqual(series(averaged, 'mono').data.map(point => point.y), [2.5, 2, 1.5]);
+    assert.deepEqual(series(averaged, 'percent').data.map(point => point.y), [100, 25, 25]);
+    assert.equal(series(averaged, 'coreclr').windows[1].max, 2500);
+});
+
+test('reused Mono baselines for compiler policy v2 require matching methodology', () => {
+    const reused = reusedMonoDebugBatch(monoSources().map(withPrivateDebugCompiler));
+    const report = buildDebugReport(publication([reused]), reused.app, '14d', now);
+    assert.equal(report.metrics[0].mono.valueMs, 1000);
+    delete reused.monoBaseline.methodology;
+    assert.throws(() => publication([reused]), /Invalid reused Mono baseline/);
 });
 test('date cropping, unavailable apps and older complete pairs stay honest', () => {
     const old = debugBatch('havit-bootstrap', '2026-09-28'), latest = debugBatch();

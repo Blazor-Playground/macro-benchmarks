@@ -2,7 +2,7 @@
 // A controlled subprocess fixture, never a real SDK or a source of benchmark samples.
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { appendFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -11,13 +11,22 @@ if (!root) throw new Error('Missing cancellation-test directory');
 const command = process.argv[2];
 const version = '12.0.100-cancellation-fixture';
 if (command === '--version') console.log(version);
-else if (command === '--list-sdks') console.log(`${version} [${join(root, 'sdk')}]`);
+else if (command === '--list-sdks') {
+    const dir = join(root, 'sdk', version);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'Microsoft.NETCoreSdk.BundledVersions.props'), `<Project>
+        <BundledNETCoreAppPackageVersion>12.0.0</BundledNETCoreAppPackageVersion>
+        <NETCoreSdkRuntimeIdentifier>fixture-host</NETCoreSdkRuntimeIdentifier>
+    </Project>`);
+    console.log(`${version} [${join(root, 'sdk')}]`);
+}
 else if (command === 'restore') console.log('Fixture restore complete');
 else if (command === 'msbuild') {
     console.log(JSON.stringify({ Properties: {
         NETCoreSdkVersion: version, TargetFramework: 'net12.0', Configuration: 'Debug',
         RuntimeFlavor: 'Mono', RunArguments: 'blazor-devserver.dll',
         BundledNETCoreAppPackageVersion: '12.0.0', NETCoreSdkRuntimeIdentifier: 'fixture-host',
+        SharedCompilationId: process.env.SharedCompilationId, UseSharedCompilation: '',
     } }));
 } else if (command === 'run' || command === 'host') {
     appendFileSync(join(root, 'owned-pids'), `${process.pid}\n`);

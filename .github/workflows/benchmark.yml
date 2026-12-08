@@ -276,7 +276,8 @@ jobs:
     if: needs.resolve.outputs.runtime-build-required == 'true'
     outputs:
       runtime-pack-version: ${{ steps.pack.outputs.runtime-pack-version }}
-    runs-on: ubuntu-latest
+    # Match the browser-bench-build container (ubuntu:24.04): host tools built here run in it.
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     timeout-minutes: 120
@@ -347,7 +348,9 @@ jobs:
     if: needs.resolve.outputs.runtime-build-required == 'true'
     outputs:
       runtime-pack-version: ${{ steps.pack.outputs.runtime-pack-version }}
-    runs-on: ubuntu-latest
+    # Match the browser-bench-build container (ubuntu:24.04): crossgen2 and its JIT built here run in it,
+    # and a newer runner glibc makes them unloadable there.
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     timeout-minutes: 120

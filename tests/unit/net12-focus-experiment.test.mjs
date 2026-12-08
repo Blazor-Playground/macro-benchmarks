@@ -160,6 +160,7 @@ test('applyExperimentToFocusReport attaches horizontal lines across all four met
         ],
     );
     assert(overlaid.experiment.availablePresets.includes('r2r-pgo'));
+    assert.deepEqual(overlaid.experiment.measuredApps, ['havit-bootstrap']);
 
     for (const metric of overlaid.metrics) {
         assert(metric.experiment.coreclrValue > 0, `expected horizontal line value for ${metric.id}`);
@@ -226,6 +227,8 @@ test('applyExperimentToFocusReport attaches horizontal lines across all four met
     assert.equal(downloadMetric.experiment.shortLabel, 'Exp CoreCLR (r2r-split)');
     assert.equal(downloadMetric.experiment.coreclrValue, 8_297_000);
     assert.equal(downloadMetric.experiment.coreclrEagerValue, 5_038_000);
+    assert(downloadMetric.experiment.deltaVsLiveMono !== null, 'primary KPI comparison vs Mono exists');
+    assert(downloadMetric.experiment.deltaEagerVsLiveMono !== null, 'eager comparison vs Mono exists');
     const dlModel = focusChartModel(downloadMetric, false, false, { measurements: true, percentage: false });
     assert.deepEqual(dlModel.experimentLines.map(l => l.key), ['exp-coreclr', 'exp-coreclr-eager']);
 });

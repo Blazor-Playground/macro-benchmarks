@@ -24,6 +24,7 @@ public partial class Net12Focus
     private string startupProfile = "";
     private string experimentPreset = "auto";
     private string loadedExperimentId = "";
+    private string autoSelectedExperimentId = "";
     private FocusConfiguration? configuration;
     private bool averaged;
     private bool showBands = true;
@@ -153,6 +154,24 @@ public partial class Net12Focus
                 var index = DashboardConfig.AppOrder.IndexOf(id);
                 return index < 0 ? int.MaxValue : index;
             }).ThenBy(id => id, StringComparer.Ordinal).ToList();
+            if (requestedExperiment.Length > 0 && autoSelectedExperimentId != requestedExperiment)
+            {
+                autoSelectedExperimentId = requestedExperiment;
+                if (report.Experiment is { MeasuredApps.Count: > 0 } expSummary && !expSummary.MeasuredApps.Contains(app))
+                {
+                    var fallbackApp = apps.FirstOrDefault(id => expSummary.MeasuredApps.Contains(id)) ?? expSummary.MeasuredApps[0];
+                    if (apps.Contains(fallbackApp))
+                    {
+                        app = fallbackApp;
+                        await Load(false);
+                        return;
+                    }
+                }
+            }
+            else if (requestedExperiment.Length == 0)
+            {
+                autoSelectedExperimentId = "";
+            }
             loading = false;
             renderCharts = true;
         }
@@ -216,6 +235,10 @@ public partial class Net12Focus
             return;
         }
         flavor = option.Id;
+        if (option.CoreclrPreset != "aot" && experimentPreset != "auto")
+        {
+            experimentPreset = "auto";
+        }
         await Load(false);
     }
 

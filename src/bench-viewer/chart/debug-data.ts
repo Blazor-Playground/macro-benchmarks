@@ -68,8 +68,8 @@ export function buildDebugReport(publication: DebugPublication, app: string, ran
                 }, position,
                 environments: {
                     mono: batch.monoBaseline ? batch.monoBaseline.runs.filter(source => !mono.excludedBatchIds?.includes(source.id)).map(source => source.environment)
-                        : [{ os: batch.environment.os, arch: batch.environment.arch }],
-                    coreclr: [{ os: batch.environment.os, arch: batch.environment.arch }],
+                        : [{ os: batch.environment.os, arch: batch.environment.arch, ...(batch.environment.cpu && batch.environment.cpu !== 'unknown' ? { cpu: batch.environment.cpu } : {}) }],
+                    coreclr: [{ os: batch.environment.os, arch: batch.environment.arch, ...(batch.environment.cpu && batch.environment.cpu !== 'unknown' ? { cpu: batch.environment.cpu } : {}) }],
                 },
                 mono: mono?.valueMs ?? null, coreclr: coreclr?.valueMs ?? null, percent,
                 issue: [compilerPolicyNote(batch), match || batch.monoBaseline ? note : 'No complete same-batch paired measurement']

@@ -50,13 +50,13 @@ test('loader includes GA11 references and advertised per-cell environments', asy
     const ga = fixture.buckets.at(-1);
     ga.header.environments = { 'havit-bootstrap': ['compile-time'] };
     ga.environments = { 'havit-bootstrap': { 'compile-time': {
-        'mono/no-workload/desktop/chrome': [[{ os: 'Ubuntu 24.04', arch: 'x64' }]],
+        'mono/no-workload/desktop/chrome': [[{ os: 'Ubuntu 24.04', arch: 'x64', cpu: 'AMD EPYC 7763 64-Core Processor' }]],
     } } };
     const http = server(fixtureResources(fixture));
     const data = await new FocusLoader(root, http.request).load('havit-bootstrap', signal());
     assert.equal(data.buckets.length, 3);
     assert.deepEqual(data.buckets.at(-1).environments['compile-time']['mono/no-workload/desktop/chrome'][0],
-        [{ os: 'Ubuntu 24.04', arch: 'x64' }]);
+        [{ os: 'Ubuntu 24.04', arch: 'x64', cpu: 'AMD EPYC 7763 64-Core Processor' }]);
     assert(http.requests.includes('releases/net11/havit-bootstrap_compile-time.environment.json'));
     const broken = server(fixtureResources(fixture), key => key.endsWith('.environment.json') ? new Response('', { status: 500 }) : undefined);
     await assert.rejects(new FocusLoader(root, broken.request).load('havit-bootstrap', signal()), /HTTP 500/);

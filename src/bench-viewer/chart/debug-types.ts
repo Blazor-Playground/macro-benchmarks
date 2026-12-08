@@ -58,7 +58,7 @@ export interface DebugMonoBaseline {
     runs: {
         id: string;
         measuredAt: string;
-        environment: { os: string; arch: string };
+        environment: { os: string; arch: string; cpu?: string };
         values: Record<string, number | null>;
     }[];
 }

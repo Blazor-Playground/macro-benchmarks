@@ -187,7 +187,8 @@ export function parseDebugPayload(value: unknown, index: DebugIndex, app: string
                         : typeof value !== 'number' || !Number.isFinite(value) || value <= 0) throw new Error('Invalid Mono baseline source value');
                     values[key] = value as number | null;
                 }
-                return { id: text(run.id), measuredAt, environment: { os: text(env.os), arch: text(env.arch) }, values };
+                const cpu = optionalText(env.cpu);
+                return { id: text(run.id), measuredAt, environment: { os: text(env.os), arch: text(env.arch), ...(cpu ? { cpu } : {}) }, values };
             });
             if (runs.some(run => run.id === id) || new Set(runs.map(run => run.id)).size !== runs.length) {
                 throw new Error('Invalid Mono baseline source IDs');

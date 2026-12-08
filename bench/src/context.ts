@@ -69,6 +69,7 @@ export interface SdkInfo {
 export interface MeasurementEnvironment {
     os: string;
     arch: string;
+    cpu?: string;
 }
 
 export interface BuildManifestEntry {

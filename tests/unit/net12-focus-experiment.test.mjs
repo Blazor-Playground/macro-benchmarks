@@ -203,7 +203,13 @@ test('applyExperimentToFocusReport attaches horizontal lines across all four met
                     'time-to-first-render-cold': 1320,
                     'havit-walkthrough': 7500,
                 },
-                replicas: 2,
+                replicas: 3,
+                buildEnvironment: { os: 'Ubuntu 24.04.5 LTS', arch: 'x64', cpu: 'AMD EPYC 7763 64-Core Processor' },
+                environments: [
+                    { os: 'Ubuntu 24.04.5 LTS', arch: 'arm64', cpu: 'Arm Neoverse-N1 (0x41:0xd0c r3p1)' },
+                    { os: 'Ubuntu 24.04.5 LTS', arch: 'arm64', cpu: 'Arm Neoverse-N1 (0x41:0xd0c r3p1)' },
+                    { os: 'Ubuntu 24.04.5 LTS', arch: 'arm64', cpu: 'Microsoft Azure Cobalt 100 (0x6d:0xd49 r0p0)' },
+                ],
             },
             {
                 app: 'havit-bootstrap',
@@ -231,6 +237,14 @@ test('applyExperimentToFocusReport attaches horizontal lines across all four met
     assert(downloadMetric.experiment.deltaEagerVsLiveMono !== null, 'eager comparison vs Mono exists');
     const dlModel = focusChartModel(downloadMetric, false, false, { measurements: true, percentage: false });
     assert.deepEqual(dlModel.experimentLines.map(l => l.key), ['exp-coreclr', 'exp-coreclr-eager']);
+
+    const splitDetail = focusExperimentDetail(splitOverlaid, splitOnlyBundle);
+    const execEnv = splitDetail.sections.find(s => s.title === 'Execution environments (havit-bootstrap)');
+    assert(execEnv, 'expected Execution environments section');
+    assert(execEnv.rows.some(r => r.label === 'Build host' && r.value.includes('AMD EPYC 7763')));
+    assert(execEnv.rows.some(r => r.label === 'coreclr/r2r-split (desktop)'
+        && r.value.includes('2× Ubuntu 24.04.5 LTS · arm64 · Arm Neoverse-N1')
+        && r.value.includes('1× Ubuntu 24.04.5 LTS · arm64 · Microsoft Azure Cobalt 100')));
 });
 
 test('FocusCharts draws horizontal experiment lines across full chart width without altering datasets', () => {

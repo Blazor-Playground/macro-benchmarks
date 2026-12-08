@@ -14,19 +14,16 @@ import { info, err } from '../log.js';
 import { installedDebugSdk } from '../lib/debug-sdk.js';
 import { hashDebugSource as hashTree, isStagedBrowserAsset, SHARED_SOURCE_FILES } from '../lib/debug-source.js';
 import { measurementEnvironment } from '../lib/environment.js';
-import { runHavitWalkthrough } from '../lib/havit-walkthrough.js';
+import { getDebugApp } from '../lib/debug-apps.js';
 import { DebugProcess, DebugProcessError, prepareDebugCompiler } from '../lib/debug-process.js';
 import { DEBUG_BROWSER_SIGNAL_OPTIONS, installDebugCancellation, waitForDebugOperation } from '../lib/debug-cancellation.js';
 import { DebugProbe, type ObservedRender } from '../lib/debug-probe.js';
 import {
-    DEBUG_APPS, DEBUG_METHOD, DEBUG_SCENARIOS, allowsSharedCompilation, compilerReused, emptyDebugMeasurements, digest, hotReloadFailure,
+    DEBUG_METHOD, DEBUG_SCENARIOS, allowsSharedCompilation, compilerReused, emptyDebugMeasurements, digest, hotReloadFailure,
     sameDebugProcess, scenarioKeys, summarizeDebug, validateDebugBatch,
     type DebugAttempt, type DebugBatch, type DebugCompilerEvidence, type DebugOutcome, type DebugRuntime, type DebugScenario,
 } from '../lib/debug-results.js';
 
-const PROJECTS: Record<string, string> = {
-    'empty-blazor': 'EmptyBlazor.csproj', 'havit-bootstrap': 'HavitBootstrap.csproj',
-};
 const PROPERTY_NAMES = [
     'NETCoreSdkVersion', 'NETCoreSdkRuntimeIdentifier', 'TargetFramework', 'Configuration', 'BenchmarkPreset', 'RuntimeFlavor', 'UseMonoRuntime',
     'RuntimeIdentifier', 'RuntimeFrameworkVersion', 'BundledNETCoreAppPackageVersion',
@@ -60,6 +57,8 @@ async function availablePort(): Promise<number> {
 }
 
 export async function snapshotDebugApp(repoRoot: string, app: string, runtime: DebugRuntime, root: string, sdk: string): Promise<string> {
+    const adapter = getDebugApp(app);
+    if (!adapter) throw new Error(`No clean-Debug project for ${app}`);
     await mkdir(join(root, 'src'), { recursive: true });
     for (const name of SHARED_SOURCE_FILES) {
         await cp(join(repoRoot, 'src', name), join(root, 'src', name));
@@ -84,7 +83,7 @@ export async function snapshotDebugApp(repoRoot: string, app: string, runtime: D
     const index = join(appDir, 'wwwroot', 'index.html');
     await writeFile(index, debugEntryHtml(await readFile(index, 'utf8')));
     await writeFile(join(root, 'global.json'), JSON.stringify({ sdk: { version: sdk, rollForward: 'disable', allowPrerelease: true } }));
-    return join(appDir, PROJECTS[app]);
+    return join(appDir, adapter.project);
 }
 
 function failureOutcome(error: unknown, phase: string, output: string): DebugOutcome {
@@ -115,14 +114,16 @@ interface TrialResult {
     cleanupFailed?: boolean;
 }
 
-function recordDebugTrial(runtime: DebugBatch['runtimes'][DebugRuntime], scenario: DebugScenario,
+function recordDebugTrial(runtime: DebugBatch['runtimes'][DebugRuntime], app: string, scenario: DebugScenario,
     { attempt, buildMs, properties }: TrialResult, signal: AbortSignal): () => boolean {
     if (Object.keys(properties).length) runtime.properties = properties;
-    const recordedAttempts = scenarioKeys(scenario).map(key => {
+    const recordedAttempts = scenarioKeys(scenario, app).map(key => {
+        const measurement = runtime.measurements[key];
+        if (!measurement) throw new Error(`Missing Debug outcome for ${app}/${key}`);
         const recorded = {
             ...attempt, valueMs: attempt.status === 'ok' && key === 'debug-incremental-build' ? buildMs : attempt.valueMs,
         };
-        runtime.measurements[key].attempts.push(recorded);
+        measurement.attempts.push(recorded);
         return recorded;
     });
     return () => {
@@ -138,7 +139,7 @@ function recordDebugTrial(runtime: DebugBatch['runtimes'][DebugRuntime], scenari
 
 export async function saveDebugBatch(batch: DebugBatch, directory: string, signal: AbortSignal,
     trial?: { runtime: DebugRuntime; scenario: DebugScenario; result: TrialResult }): Promise<void> {
-    const cancelTrial = trial && recordDebugTrial(batch.runtimes[trial.runtime], trial.scenario, trial.result, signal);
+    const cancelTrial = trial && recordDebugTrial(batch.runtimes[trial.runtime], batch.app, trial.scenario, trial.result, signal);
     const file = join(directory, `debug-${batch.id}.json`), temporary = `${file}.tmp`;
     const stage = async () => {
         for (const runtime of ['mono', 'coreclr'] as const) {
@@ -304,8 +305,10 @@ async function runTrial(options: TrialOptions): Promise<TrialResult> {
             attempt.after = initial.evidence;
         } else if (scenario === 'walkthrough') {
             phase = 'walkthrough';
+            const walkthrough = getDebugApp(app)?.walkthrough;
+            if (!walkthrough) throw new Error(`No clean-Debug walkthrough for ${app}`);
             attempt.valueMs = await waitForDebugOperation(signal,
-                () => runHavitWalkthrough({ page, url, timeout: ctx.timeout, verbose: ctx.verbose }));
+                () => walkthrough.run({ page, url, timeout: ctx.timeout, verbose: ctx.verbose }));
             attempt.after = initial.evidence;
         } else if (scenario === 'hot-reload' && !initial.evidence.metadataUpdates) {
             attempt.status = 'unsupported-runtime';
@@ -440,7 +443,7 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
         throw new Error('A separate Mono SDK requires the explicit release/11.0 fallback context from bench/prepare-dev-loop.ts');
     }
     const appDigests = new Map(await Promise.all(ctx.apps.map(async app => [app,
-        (DEBUG_APPS as readonly string[]).includes(app) ? await hashTree(join(ctx.repoRoot, 'src', app)) : 'unsupported',
+        getDebugApp(app) ? await hashTree(join(ctx.repoRoot, 'src', app)) : 'unsupported',
     ] as const)));
     const baselines = ctx.debugMonoBaselines ?? {};
     for (const app of ctx.apps) {
@@ -499,7 +502,7 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
         const browserVersion = browser.version();
         const playwrightPackage = JSON.parse(await readFile(join(ctx.repoRoot, 'node_modules', 'playwright', 'package.json'), 'utf8'));
         for (const app of ctx.apps) {
-            const supported = (DEBUG_APPS as readonly string[]).includes(app);
+            const adapter = getDebugApp(app);
             const baseline = ctx.runtimes.includes(Runtime.Mono) ? baselines[app] : undefined;
             const batch: DebugBatch = {
                 kind: 'debug-dev-loop', schemaVersion: 1, methodology: DEBUG_METHOD, id: `${runId}-${app}`,
@@ -522,8 +525,8 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
                 runtimes: {
                     mono: baseline ? {
                         sdk: baseline.sdk, properties: { ...baseline.properties }, measurements: structuredClone(baseline.measurements),
-                    } : { sdk: baselines[app]?.sdk ?? mono.sdk, properties: {}, measurements: emptyDebugMeasurements(runs) },
-                    coreclr: { sdk: primary.sdk, properties: {}, measurements: emptyDebugMeasurements(runs) },
+                    } : { sdk: baselines[app]?.sdk ?? mono.sdk, properties: {}, measurements: emptyDebugMeasurements(runs, app) },
+                    coreclr: { sdk: primary.sdk, properties: {}, measurements: emptyDebugMeasurements(runs, app) },
                 },
             };
             await saveDebugBatch(batch, batchesDir, signal);
@@ -533,15 +536,16 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
                         if (!ctx.runtimes.some(value => value === runtime) || (runtime === 'mono' && baseline)) continue;
                         const { dotnet, sdk: runtimeSdk } = sdks[runtime];
                         const sdk = runtimeSdk.version;
-                        const unsupported = !supported ? `No clean-Debug render/edit adapter for ${app}`
-                            : scenario === 'walkthrough' && app !== 'havit-bootstrap' ? 'This app has no elapsed-time walkthrough'
+                        const noWalkthrough = scenario === 'walkthrough' && !adapter?.walkthrough;
+                        const unsupported = !adapter ? `No clean-Debug render/edit adapter for ${app}`
+                            : noWalkthrough ? 'This app has no elapsed-time walkthrough'
                                 : runtime === 'coreclr' && Number(sdk.split('.')[0]) < 11 ? 'CoreCLR browser runtime requires SDK 11 or later' : null;
                         info(`Clean Debug ${app}/${runtime}/${scenario} ${trial}/${runs}`);
                         const root = join(runRoot, `${app}-${runtime}-${scenario}-${trial}`);
                         let result: TrialResult;
                         if (unsupported || signal.aborted) {
                             const attempt: DebugAttempt = {
-                                trial, status: signal.aborted ? 'cancelled' : !supported || scenario === 'walkthrough' ? 'unsupported-app' : 'unsupported-runtime',
+                                trial, status: signal.aborted ? 'cancelled' : !adapter || noWalkthrough ? 'unsupported-app' : 'unsupported-runtime',
                                 reason: signal.aborted ? String(signal.reason) : unsupported!, startedAt: new Date().toISOString(), valueMs: null,
                                 phases: {}, commands: [], sourceBefore: '', sourceAfter: '',
                             };

@@ -6,21 +6,22 @@ import { parseArgs, promisify } from 'node:util';
 import type { BenchContext } from './src/context.js';
 import { installedDebugSdk, publishedDebugSdk, selectDebugMonoSdk } from './src/lib/debug-sdk.js';
 import { resolveGitHubToken } from './src/lib/http.js';
-import { DEBUG_APPS, type DebugMonoBaselineRuntime } from './src/lib/debug-results.js';
+import { DEBUG_APPS, getDebugApp } from './src/lib/debug-apps.js';
+import type { DebugMonoBaselineRuntime } from './src/lib/debug-results.js';
 import { createMonoBaseline, publishedDebugHistory, selectMonoBaseline } from './src/lib/debug-baseline.js';
 import { hashDebugSource } from './src/lib/debug-source.js';
 
 const { values } = parseArgs({ options: {
     dotnet: { type: 'string' }, context: { type: 'string' },
     'install-script': { type: 'string' }, 'mono-sdk-dir': { type: 'string' },
-    app: { type: 'string', default: DEBUG_APPS.join(',') },
+    app: { type: 'string' },
 } });
 if (!values.dotnet || !values.context || !values['install-script'] || !values['mono-sdk-dir']) {
     throw new Error('Required: --dotnet <path> --context <json> --install-script <dotnet-install.sh> --mono-sdk-dir <owned-directory>');
 }
 const context: Partial<BenchContext> = JSON.parse(await readFile(values.context, 'utf8'));
-const apps = values.app!.split(',');
-if (!apps.length || apps.some(app => !(DEBUG_APPS as readonly string[]).includes(app))
+const apps = values.app ? values.app.split(',') : DEBUG_APPS;
+if (apps.some(app => !getDebugApp(app))
     || new Set(apps).size !== apps.length) throw new Error('Expected supported dev-loop applications');
 const primary = await installedDebugSdk(values.dotnet, context.sdkInfo);
 const token = await resolveGitHubToken();

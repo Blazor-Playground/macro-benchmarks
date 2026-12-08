@@ -1,9 +1,9 @@
 // Synthetic protocol fixtures, not measured performance results.
 import { routeLocalNavigation } from './local-navigation-fixture.mjs';
 
-export const debugKeys = [
+const debugKeys = [
     'debug-first-run-to-first-render', 'debug-incremental-run-to-first-render',
-    'debug-rebuild-edit-to-render', 'debug-incremental-build', 'debug-hot-reload-edit-to-render', 'havit-walkthrough',
+    'debug-rebuild-edit-to-render', 'debug-incremental-build', 'debug-hot-reload-edit-to-render',
 ];
 
 export function debugBatch(app = 'havit-bootstrap', day = '2026-09-29') {
@@ -12,7 +12,8 @@ export function debugBatch(app = 'havit-bootstrap', day = '2026-09-29') {
     const vmrCommitDateTime = new Date(Date.parse(`${day}T04:30:00Z`) - 86_400_000).toISOString();
     const before = { version: 'before-0001', documentId: 'fixture-document', runtimeId: 'fixture-runtime',
         generation: 0, counter: 1, debuggerAttached: false, metadataUpdates: true, runtime: 'mono' };
-    const measurements = runtime => Object.fromEntries(debugKeys.map((key, index) => {
+    const walkthrough = app === 'radzen-blazor' ? 'radzen-walkthrough' : 'havit-walkthrough';
+    const measurements = runtime => Object.fromEntries([...debugKeys, walkthrough].map((key, index) => {
         const unsupported = (key === 'debug-hot-reload-edit-to-render' && runtime === 'coreclr')
             || (key === 'havit-walkthrough' && app !== 'havit-bootstrap');
         const status = unsupported ? key === 'havit-walkthrough' ? 'unsupported-app' : 'unsupported-runtime' : 'ok';
@@ -111,6 +112,7 @@ export function withPrivateDebugCompiler(batch) {
 
 export function reusedMonoDebugBatch(sources, day = '2026-09-30') {
     const batch = monoGaDebugBatch(sources[0].app, day);
+    const keys = Object.keys(batch.runtimes.mono.measurements);
     if (sources[0].methodology === 'debug-sdk-defaults-v2') withPrivateDebugCompiler(batch);
     batch.monoBaseline = {
         generation: 'e'.repeat(64), outlierFilter: 'tukey-1.5-iqr', appDigest: sources[0].source.appDigest,
@@ -118,14 +120,14 @@ export function reusedMonoDebugBatch(sources, day = '2026-09-30') {
         runs: sources.map(source => ({
             id: source.id, measuredAt: source.measuredAt,
             environment: { os: source.environment.os, arch: source.environment.arch },
-            values: Object.fromEntries(debugKeys.map(key => [key, source.runtimes.mono.measurements[key].valueMs])),
+            values: Object.fromEntries(keys.map(key => [key, source.runtimes.mono.measurements[key].valueMs])),
         })),
     };
     batch.source.harnessDigest = 'd'.repeat(64);
     batch.environment.comparisonScope = 'historical-baseline';
     batch.runtimes.mono = {
         sdk: { ...sources[0].runtimes.mono.sdk }, properties: { ...sources[0].runtimes.mono.properties },
-        measurements: Object.fromEntries(debugKeys.map(key => {
+        measurements: Object.fromEntries(keys.map(key => {
             const values = sources.map(source => source.runtimes.mono.measurements[key].valueMs);
             const unavailable = values.every(value => value === null), sorted = [...values].sort((a, b) => a - b);
             const median = a => (a[Math.floor((a.length - 1) / 2)] + a[Math.floor(a.length / 2)]) / 2;

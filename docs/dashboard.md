@@ -39,7 +39,7 @@ full commit hashes.
 ## NET12 dev-loop
 
 **NET12 dev-loop** at `/net12-debug` uses the existing configuration-only Debug
-preset. Havit is the default app; Empty Blazor is also supported. Measurements
+preset. Havit is the default app; Empty Blazor and Radzen Blazor are also supported. Measurements
 use desktop/unthrottled Chromium without a managed debugger. The
 [issue's scenarios](https://github.com/dotnet/runtime/issues/133691) are grouped by
 what the user is waiting for:
@@ -49,6 +49,7 @@ what the user is waiting for:
 - **Incremental development loop:** hot reload and incremental rebuild.
   Both start at saving an edit; only rebuild stops and restarts the app.
 - **Walkthrough (optional):** interactions after startup, excluding initial loading.
+  Radzen uses its offline gallery walkthrough; Empty Blazor has no walkthrough.
 
 Cards show timer boundaries, medians, trial counts and failure/unsupported
 reasons. Build-only time is an expandable rebuild breakdown, not another primary

@@ -26,3 +26,18 @@ test('real browser observer joins handler ordering and detects document reloads'
     expect(hotReloadFailure(before, probe.events.at(-1).evidence, probe.navigations - navigations, probe.contextResets - resets, [1], [1]))
         .toBe('unexpected-reload');
 });
+
+test('Radzen render evidence requires gallery links rather than a loading heading', async ({ page }) => {
+    const probe = new DebugProbe();
+    await probe.install(page, 'radzen-blazor');
+    await page.route('**/radzen-probe-fixture', route => route.fulfill({ contentType: 'text/html',
+        body: '<div id="app"><h1>Loading</h1><main id="page-content"></main></div><aside id="debug-benchmark-probe" data-version="before-0001"></aside>' }));
+    await page.goto('/radzen-probe-fixture');
+    await page.evaluate(() => globalThis.debugBenchmark.rendered('before-0001', 'runtime', 0, 0, false, true, 'mono'));
+    expect(probe.events).toHaveLength(0);
+    await page.evaluate(async () => {
+        document.getElementById('page-content').innerHTML = '<a data-benchmark-route="accordion">Accordion</a>';
+        await globalThis.debugBenchmark.rendered('before-0001', 'runtime', 0, 0, false, true, 'mono');
+    });
+    expect(probe.events).toHaveLength(1);
+});

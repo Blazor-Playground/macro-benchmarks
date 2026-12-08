@@ -123,9 +123,15 @@ export function focusPointDetail(metric, point, averaged) {
     sections.push({ title: 'Environment', rows: ['coreclr', 'mono'].flatMap(runtime => {
             const environments = point.environments?.[runtime];
             const label = runtime === 'coreclr' ? 'CoreCLR' : 'Mono';
-            const values = (key) => environments?.length
-                ? [...new Set(environments.map(env => env[key]))].join('; ') : 'Not recorded';
-            return [{ label: `${label} OS`, value: values('os') }, { label: `${label} architecture`, value: values('arch') }];
+            const values = (key) => {
+                const items = environments?.map(env => env[key]).filter((v) => Boolean(v));
+                return items?.length ? [...new Set(items)].join('; ') : 'Not recorded';
+            };
+            return [
+                { label: `${label} OS`, value: values('os') },
+                { label: `${label} architecture`, value: values('arch') },
+                { label: `${label} CPU`, value: values('cpu') },
+            ];
         }) });
     if (point.monoBaseline) {
         const baseline = point.monoBaseline;

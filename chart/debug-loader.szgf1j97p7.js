@@ -1,3 +1,4 @@
+import { DEBUG_METHOD, LEGACY_DEBUG_METHOD } from './debug-types.js';
 function record(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value))
         throw new Error('Invalid Debug publication: expected object');
@@ -181,7 +182,7 @@ export function parseDebugPayload(value, index, app) {
         }
         if (b.kind !== 'debug-dev-loop' || b.schemaVersion !== 1 || b.app !== app
             || (b.preset !== 'dev-loop' && b.preset !== 'debug') || b.configuration !== 'Debug'
-            || b.methodology !== 'debug-sdk-defaults-v1')
+            || (b.methodology !== DEBUG_METHOD && b.methodology !== LEGACY_DEBUG_METHOD))
             throw new Error('Not a supported clean-Debug cohort');
         let monoBaseline;
         if (b.monoBaseline !== undefined) {
@@ -189,6 +190,7 @@ export function parseDebugPayload(value, index, app) {
             const generation = text(baseline.generation);
             if (!b.monoFallback || baseline.outlierFilter !== 'tukey-1.5-iqr' || !/^[a-f0-9]{64}$/.test(generation)
                 || !Array.isArray(baseline.runs) || baseline.runs.length !== 10
+                || baseline.methodology !== (b.methodology === DEBUG_METHOD ? DEBUG_METHOD : undefined)
                 || baseline.appDigest !== source.appDigest || comparisonScope !== 'historical-baseline') {
                 throw new Error('Invalid reused Mono baseline');
             }
@@ -204,7 +206,8 @@ export function parseDebugPayload(value, index, app) {
                         throw new Error('Invalid Mono baseline source value');
                     values[key] = value;
                 }
-                return { id: text(run.id), measuredAt, environment: { os: text(env.os), arch: text(env.arch) }, values };
+                const cpu = optionalText(env.cpu);
+                return { id: text(run.id), measuredAt, environment: { os: text(env.os), arch: text(env.arch), ...(cpu ? { cpu } : {}) }, values };
             });
             if (runs.some(run => run.id === id) || new Set(runs.map(run => run.id)).size !== runs.length) {
                 throw new Error('Invalid Mono baseline source IDs');

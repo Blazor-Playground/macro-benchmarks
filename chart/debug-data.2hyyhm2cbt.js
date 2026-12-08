@@ -1,5 +1,5 @@
-import { comparisonLabel, historyBounds, isPositive, percentVsMono, rollingWindows } from './focus-data.js';
-import { DEBUG_METRICS } from './debug-types.js';
+import { comparisonLabel, FOCUS_WINDOW_SIZE, historyBounds, isPositive, percentVsMono, rollingWindows } from './focus-data.js';
+import { DEBUG_METHOD, DEBUG_METRICS } from './debug-types.js';
 function measurementWindows(batches, runtime, key) {
     return comparisonWindows(batches, batches.map(batch => {
         const metric = batch.runtimes[runtime].measurements[key];
@@ -11,15 +11,7 @@ function comparisonWindows(batches, values, resetBaseline = true) {
     const source = (batch) => !resetBaseline ? !!batch.monoFallback
         : batch.monoBaseline ? batch.monoBaseline.runs.map(run => run.id).join(',')
             : batch.monoFallback ? batch.runtimes.mono.sdk.version : 'paired';
-    const result = [];
-    for (let start = 0; start < batches.length;) {
-        let end = start + 1;
-        while (end < batches.length && source(batches[end]) === source(batches[start]))
-            end++;
-        result.push(...rollingWindows(values.slice(start, end), batches.slice(start, end).map(batch => ({ sdkVersion: batch.sdk.version, day: batch.sdk.day }))));
-        start = end;
-    }
-    return result;
+    return rollingWindows(values, batches.map(batch => ({ sdkVersion: batch.sdk.version, day: batch.sdk.day })), FOCUS_WINDOW_SIZE, batches.map(batch => JSON.stringify([batch.methodology, source(batch)])));
 }
 function fallbackNote(batch, key) {
     const fallback = batch.monoFallback
@@ -32,6 +24,10 @@ function fallbackNote(batch, key) {
     if (metric.valueMs === null)
         return `${fallback} Historical Mono baseline: ${metric.reason}`;
     return `${fallback} Historical Mono mean: ${metric.successful}/${metric.requested} prior runs retained (${days[0]} to ${days.at(-1)} UTC). ${metric.reason} Not a same-runner pair.`;
+}
+function compilerPolicyNote(batch) {
+    return batch.methodology === DEBUG_METHOD ? 'Compiler policy v2: private Roslyn compiler reused for edited builds; MSBuild server and node reuse off.'
+        : 'Legacy compiler policy v1: compiler state was not verified.';
 }
 export function buildDebugReport(publication, app, range, now = new Date()) {
     const bounds = historyBounds(range, now);
@@ -66,11 +62,12 @@ export function buildDebugReport(publication, app, range, now = new Date()) {
                 }, position,
                 environments: {
                     mono: batch.monoBaseline ? batch.monoBaseline.runs.filter(source => !mono.excludedBatchIds?.includes(source.id)).map(source => source.environment)
-                        : [{ os: batch.environment.os, arch: batch.environment.arch }],
-                    coreclr: [{ os: batch.environment.os, arch: batch.environment.arch }],
+                        : [{ os: batch.environment.os, arch: batch.environment.arch, ...(batch.environment.cpu && batch.environment.cpu !== 'unknown' ? { cpu: batch.environment.cpu } : {}) }],
+                    coreclr: [{ os: batch.environment.os, arch: batch.environment.arch, ...(batch.environment.cpu && batch.environment.cpu !== 'unknown' ? { cpu: batch.environment.cpu } : {}) }],
                 },
                 mono: mono?.valueMs ?? null, coreclr: coreclr?.valueMs ?? null, percent,
-                issue: match || batch.monoBaseline ? note : 'No complete same-batch paired measurement',
+                issue: [compilerPolicyNote(batch), match || batch.monoBaseline ? note : 'No complete same-batch paired measurement']
+                    .filter(Boolean).join(' '),
                 ...(batch.monoBaseline ? { monoBaselineNote: note, monoFixed: true } : {}),
                 monoWindow: null, coreclrWindow: null, percentWindow: null,
             };
@@ -110,7 +107,7 @@ export function buildDebugReport(publication, app, range, now = new Date()) {
             smoke: batch?.smoke ?? false, controlled: batch?.environment.controlled ?? false,
             localPaired: batch?.environment.comparisonScope === 'local-paired',
             reusedMono: !!batch?.monoBaseline,
-            comparisonNote: batch ? fallbackNote(batch, definition.key) : null,
+            comparisonNote: batch ? [compilerPolicyNote(batch), fallbackNote(batch, definition.key)].filter(Boolean).join(' ') : null,
         };
     });
     return {

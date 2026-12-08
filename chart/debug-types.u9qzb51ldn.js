@@ -1,3 +1,5 @@
+export const LEGACY_DEBUG_METHOD = 'debug-sdk-defaults-v1';
+export const DEBUG_METHOD = 'debug-sdk-defaults-v2';
 export const DEBUG_METRICS = [
     { id: 'first-run', key: 'debug-first-run-to-first-render', title: 'First dotnet run', unit: 's', divisor: 1000,
         boundary: 'Start dotnet run to first render',

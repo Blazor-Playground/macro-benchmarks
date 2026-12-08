@@ -1,0 +1,624 @@
+{
+  "schemaVersion": 1,
+  "kind": "macro-benchmarks-experiment",
+  "experimental": true,
+  "experimentId": "pavel-p1-sd-run1",
+  "title": "p1: split composite R2R (SD, Havit MIBC) + download scheduling",
+  "createdAt": "2026-12-08T12:39:38.240Z",
+  "sdkVersion": "12.0.100-alpha.1.26607.110",
+  "sdkGitHash": "cb0e97eb5d11f03bf1407b816b5c5d3bbd94794c",
+  "runtimeGitHash": "be9f6a3c4845af4e0daf6d9655d9be00366385dc",
+  "aspnetCoreGitHash": "e7fd04c32aaf80580669136dd8b269fca6ba9960",
+  "vmrGitHash": "ad92c335dbd495e5c098ae6c27eeee7f4eb9aeb5",
+  "bundledFrameworkTfm": null,
+  "workflow": {
+    "repository": "Blazor-Playground/macro-benchmarks",
+    "runId": 48050822459,
+    "runUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/48050822459",
+    "harnessSha": "664d73deb3f62128fad5903f43b4bba3c0f246a0"
+  },
+  "sources": {
+    "coreclr": {
+      "component": "runtime",
+      "base": {
+        "repo": "dotnet/runtime",
+        "ref": "be9f6a3c4845af4e0daf6d9655d9be00366385dc",
+        "commit": "be9f6a3c4845af4e0daf6d9655d9be00366385dc",
+        "committedAt": "2026-12-07T12:16:47Z",
+        "commitAuthor": "pavelsavara",
+        "commitMessage": "HACK [wasm] Keep the R2RPgo benchmark preset unsplit",
+        "url": "https://github.com/dotnet/runtime/commit/be9f6a3c4845af4e0daf6d9655d9be00366385dc"
+      },
+      "overlays": [],
+      "mergedCommit": "be9f6a3c4845af4e0daf6d9655d9be00366385dc"
+    },
+    "mono": {
+      "component": "runtime",
+      "base": {
+        "repo": "dotnet/runtime",
+        "ref": "release/11.0",
+        "commit": "b959b66e4f53477a9623cb741a556278d17df111",
+        "committedAt": "2026-12-08T00:30:57Z",
+        "commitAuthor": "Larry Ewing",
+        "commitMessage": "[release/11.0] Mitigate macOS FSEvents race in TokensFiredForNewDirectoryContentsOnRename (#138435)",
+        "url": "https://github.com/dotnet/runtime/commit/b959b66e4f53477a9623cb741a556278d17df111"
+      },
+      "overlays": [],
+      "mergedCommit": "b959b66e4f53477a9623cb741a556278d17df111"
+    }
+  },
+  "artifacts": [
+    {
+      "logicalName": "publish:havit-bootstrap/coreclr/no-workload",
+      "treeSha256": "207869be5b8fc933adf289b70e3d3936e5550e37a3d43734b1baa950af0303de",
+      "fileCount": 346,
+      "totalBytes": 44829316
+    },
+    {
+      "logicalName": "publish:havit-bootstrap/coreclr/aot",
+      "treeSha256": "d0f026aa69f14bb688e8517381cb451931b7036dc0f1d50687ae95b933002424",
+      "fileCount": 344,
+      "totalBytes": 77177593
+    },
+    {
+      "logicalName": "publish:havit-bootstrap/coreclr/r2r-pgo",
+      "treeSha256": "3b313ca4192df8d7e23980df0258753c58eef47fc7d6a453e568f4e77788440c",
+      "fileCount": 341,
+      "totalBytes": 45130974
+    },
+    {
+      "logicalName": "publish:radzen-blazor/coreclr/no-workload",
+      "treeSha256": "b8a147527645f85b634f74590930f951fcc2681f27a0f870df28a4587d1c6a78",
+      "fileCount": 604,
+      "totalBytes": 79571922
+    },
+    {
+      "logicalName": "publish:radzen-blazor/coreclr/aot",
+      "treeSha256": "8d7d32cf70ba0c93ce954b0275d0aa533a9d684ea5bcb51adaa4dfbbac5725f2",
+      "fileCount": 602,
+      "totalBytes": 190206958
+    },
+    {
+      "logicalName": "publish:radzen-blazor/coreclr/r2r-pgo",
+      "treeSha256": "0adc4cf227eeb11452810774de820e96a499d029a64ff95fc2b531f796b45880",
+      "fileCount": 599,
+      "totalBytes": 80099819
+    }
+  ],
+  "cells": [
+    {
+      "app": "havit-bootstrap",
+      "runtime": "coreclr",
+      "preset": "aot",
+      "profile": "desktop",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 1388,
+        "time-to-first-render-warm": 826,
+        "time-to-content-ready-cold": 1325,
+        "time-to-content-ready-warm": 767,
+        "time-to-runtime-initialized-cold": 383,
+        "time-to-runtime-initialized-warm": 247,
+        "time-to-runtime-ready-cold": 595,
+        "time-to-runtime-ready-warm": 424,
+        "first-interaction-cold": 223,
+        "first-interaction-warm": 227,
+        "compile-time": 116863,
+        "disk-size-native": 1266722,
+        "disk-size-assemblies": 5999127,
+        "download-size-cold": 8597733,
+        "download-size-warm": 244,
+        "download-size-eager-cold": 6667801,
+        "download-size-eager-warm": 244,
+        "server-requests-cold": 97,
+        "server-requests-warm": 1,
+        "time-to-reach-managed-warm": 448,
+        "time-to-reach-managed-cold": 629,
+        "time-to-create-dotnet-warm": 373,
+        "time-to-create-dotnet-cold": 397,
+        "wasm-memory-size": 104377003,
+        "memory-peak": 29402641,
+        "havit-walkthrough": 6442
+      },
+      "replicas": 3,
+      "measuredAt": "2026-12-08T12:04:06.750Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64"
+      },
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64"
+      }
+    },
+    {
+      "app": "havit-bootstrap",
+      "runtime": "coreclr",
+      "preset": "aot",
+      "profile": "mobile",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 6426,
+        "time-to-first-render-warm": 2635,
+        "time-to-content-ready-cold": 6252,
+        "time-to-content-ready-warm": 2474,
+        "time-to-runtime-initialized-cold": 3087,
+        "time-to-runtime-initialized-warm": 597,
+        "time-to-runtime-ready-cold": 3884,
+        "time-to-runtime-ready-warm": 1309,
+        "first-interaction-cold": 883,
+        "first-interaction-warm": 871,
+        "compile-time": 116863,
+        "disk-size-native": 1266722,
+        "disk-size-assemblies": 5999127,
+        "download-size-cold": 8597733,
+        "download-size-warm": 244,
+        "download-size-eager-cold": 6667801,
+        "download-size-eager-warm": 244,
+        "server-requests-cold": 97,
+        "server-requests-warm": 1,
+        "time-to-reach-managed-warm": 1379,
+        "time-to-reach-managed-cold": 3793,
+        "time-to-create-dotnet-warm": 1120,
+        "time-to-create-dotnet-cold": 3061,
+        "wasm-memory-size": 81526784,
+        "memory-peak": 44446240
+      },
+      "replicas": 3,
+      "measuredAt": "2026-12-08T12:06:19.455Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64"
+      },
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64"
+      }
+    },
+    {
+      "app": "havit-bootstrap",
+      "runtime": "coreclr",
+      "preset": "no-workload",
+      "profile": "desktop",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 2368,
+        "time-to-first-render-warm": 1742,
+        "time-to-content-ready-cold": 2316,
+        "time-to-content-ready-warm": 1650,
+        "time-to-runtime-initialized-cold": 385,
+        "time-to-runtime-initialized-warm": 190,
+        "time-to-runtime-ready-cold": 692,
+        "time-to-runtime-ready-warm": 253,
+        "first-interaction-cold": 598,
+        "first-interaction-warm": 588,
+        "compile-time": 54156,
+        "disk-size-native": 1266722,
+        "disk-size-assemblies": 2432578,
+        "download-size-cold": 5030960,
+        "download-size-warm": 244,
+        "download-size-eager-cold": 5030960,
+        "download-size-eager-warm": 244,
+        "server-requests-cold": 97,
+        "server-requests-warm": 1,
+        "time-to-reach-managed-warm": 454,
+        "time-to-reach-managed-cold": 895,
+        "time-to-create-dotnet-warm": 216,
+        "time-to-create-dotnet-cold": 487,
+        "wasm-memory-size": 132907008,
+        "memory-peak": 7798432,
+        "havit-walkthrough": 16794
+      },
+      "replicas": 3,
+      "measuredAt": "2026-12-08T12:05:01.281Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64"
+      },
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64"
+      }
+    },
+    {
+      "app": "havit-bootstrap",
+      "runtime": "coreclr",
+      "preset": "no-workload",
+      "profile": "mobile",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 9065,
+        "time-to-first-render-warm": 6124,
+        "time-to-content-ready-cold": 8899,
+        "time-to-content-ready-warm": 5942,
+        "time-to-runtime-initialized-cold": 2680,
+        "time-to-runtime-initialized-warm": 499,
+        "time-to-runtime-ready-cold": 3277,
+        "time-to-runtime-ready-warm": 910,
+        "first-interaction-cold": 2135,
+        "first-interaction-warm": 2125,
+        "compile-time": 54156,
+        "disk-size-native": 1266722,
+        "disk-size-assemblies": 2432578,
+        "download-size-cold": 5030960,
+        "download-size-warm": 244,
+        "download-size-eager-cold": 5030960,
+        "download-size-eager-warm": 244,
+        "server-requests-cold": 97,
+        "server-requests-warm": 1,
+        "time-to-reach-managed-warm": 1582,
+        "time-to-reach-managed-cold": 3719,
+        "time-to-create-dotnet-warm": 710,
+        "time-to-create-dotnet-cold": 2437,
+        "wasm-memory-size": 89194496,
+        "memory-peak": 16588868
+      },
+      "replicas": 3,
+      "measuredAt": "2026-12-08T12:08:01.178Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64"
+      },
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64"
+      }
+    },
+    {
+      "app": "havit-bootstrap",
+      "runtime": "coreclr",
+      "preset": "r2r-pgo",
+      "profile": "desktop",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 2997,
+        "time-to-first-render-warm": 2367,
+        "time-to-content-ready-cold": 2942,
+        "time-to-content-ready-warm": 2271,
+        "time-to-runtime-initialized-cold": 396,
+        "time-to-runtime-initialized-warm": 198,
+        "time-to-runtime-ready-cold": 666,
+        "time-to-runtime-ready-warm": 266,
+        "first-interaction-cold": 667,
+        "first-interaction-warm": 664,
+        "compile-time": 40055,
+        "disk-size-native": 1266722,
+        "disk-size-assemblies": 2485037,
+        "download-size-cold": 5083227,
+        "download-size-warm": 244,
+        "download-size-eager-cold": 5083227,
+        "download-size-eager-warm": 244,
+        "server-requests-cold": 96,
+        "server-requests-warm": 1,
+        "time-to-reach-managed-warm": 556,
+        "time-to-reach-managed-cold": 954,
+        "time-to-create-dotnet-warm": 225,
+        "time-to-create-dotnet-cold": 458,
+        "wasm-memory-size": 132317184,
+        "memory-peak": 7987464,
+        "havit-walkthrough": 32987
+      },
+      "replicas": 3,
+      "measuredAt": "2026-12-08T12:06:49.643Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64"
+      },
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64"
+      }
+    },
+    {
+      "app": "havit-bootstrap",
+      "runtime": "coreclr",
+      "preset": "r2r-pgo",
+      "profile": "mobile",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 11707,
+        "time-to-first-render-warm": 8490,
+        "time-to-content-ready-cold": 11530,
+        "time-to-content-ready-warm": 8290,
+        "time-to-runtime-initialized-cold": 2701,
+        "time-to-runtime-initialized-warm": 553,
+        "time-to-runtime-ready-cold": 3492,
+        "time-to-runtime-ready-warm": 1016,
+        "first-interaction-cold": 2468,
+        "first-interaction-warm": 2402,
+        "compile-time": 40055,
+        "disk-size-native": 1266722,
+        "disk-size-assemblies": 2485037,
+        "download-size-cold": 5083227,
+        "download-size-warm": 244,
+        "download-size-eager-cold": 5083227,
+        "download-size-eager-warm": 244,
+        "server-requests-cold": 96,
+        "server-requests-warm": 1,
+        "time-to-reach-managed-warm": 2017,
+        "time-to-reach-managed-cold": 4271,
+        "time-to-create-dotnet-warm": 802,
+        "time-to-create-dotnet-cold": 2622,
+        "wasm-memory-size": 88080384,
+        "memory-peak": 15175988
+      },
+      "replicas": 3,
+      "measuredAt": "2026-12-08T12:10:38.558Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64"
+      },
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64"
+      }
+    },
+    {
+      "app": "radzen-blazor",
+      "runtime": "coreclr",
+      "preset": "aot",
+      "profile": "desktop",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 1518,
+        "time-to-first-render-warm": 960,
+        "time-to-content-ready-cold": 1333,
+        "time-to-content-ready-warm": 826,
+        "time-to-runtime-initialized-cold": 343,
+        "time-to-runtime-initialized-warm": 338,
+        "time-to-runtime-ready-cold": 682,
+        "time-to-runtime-ready-warm": 535,
+        "first-interaction-cold": 332,
+        "first-interaction-warm": 324,
+        "compile-time": 355078,
+        "disk-size-native": 1266722,
+        "disk-size-assemblies": 16554612,
+        "download-size-cold": 20114223,
+        "download-size-warm": 6595141,
+        "download-size-eager-cold": 13519326,
+        "download-size-eager-warm": 244,
+        "server-requests-cold": 89,
+        "server-requests-warm": 2,
+        "time-to-reach-managed-warm": 567,
+        "time-to-reach-managed-cold": 886,
+        "time-to-create-dotnet-warm": 479,
+        "time-to-create-dotnet-cold": 583,
+        "wasm-memory-size": 189661184,
+        "memory-peak": 41195400,
+        "radzen-walkthrough": 47032
+      },
+      "replicas": 3,
+      "measuredAt": "2026-12-08T12:07:20.177Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64"
+      },
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64"
+      }
+    },
+    {
+      "app": "radzen-blazor",
+      "runtime": "coreclr",
+      "preset": "aot",
+      "profile": "mobile",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 8501,
+        "time-to-first-render-warm": 3351,
+        "time-to-content-ready-cold": 7858,
+        "time-to-content-ready-warm": 2903,
+        "time-to-runtime-initialized-cold": 2921,
+        "time-to-runtime-initialized-warm": 1055,
+        "time-to-runtime-ready-cold": 5768,
+        "time-to-runtime-ready-warm": 1906,
+        "first-interaction-cold": 1213,
+        "first-interaction-warm": 1150,
+        "compile-time": 355078,
+        "disk-size-native": 1266722,
+        "disk-size-assemblies": 16554612,
+        "download-size-cold": 20114223,
+        "download-size-warm": 6595141,
+        "download-size-eager-cold": 11702445,
+        "download-size-eager-warm": 244,
+        "server-requests-cold": 89,
+        "server-requests-warm": 2,
+        "time-to-reach-managed-warm": 1759,
+        "time-to-reach-managed-cold": 6306,
+        "time-to-create-dotnet-warm": 1505,
+        "time-to-create-dotnet-cold": 5373,
+        "wasm-memory-size": 109707264,
+        "memory-peak": 60717188
+      },
+      "replicas": 3,
+      "measuredAt": "2026-12-08T12:09:53.975Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64"
+      },
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64"
+      }
+    },
+    {
+      "app": "radzen-blazor",
+      "runtime": "coreclr",
+      "preset": "no-workload",
+      "profile": "desktop",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 2235,
+        "time-to-first-render-warm": 1785,
+        "time-to-content-ready-cold": 1639,
+        "time-to-content-ready-warm": 1208,
+        "time-to-runtime-initialized-cold": 301,
+        "time-to-runtime-initialized-warm": 224,
+        "time-to-runtime-ready-cold": 614,
+        "time-to-runtime-ready-warm": 335,
+        "first-interaction-cold": 814,
+        "first-interaction-warm": 802,
+        "compile-time": 116299,
+        "disk-size-native": 1266722,
+        "disk-size-assemblies": 6071088,
+        "download-size-cold": 7813656,
+        "download-size-warm": 244,
+        "download-size-eager-cold": 7813656,
+        "download-size-eager-warm": 244,
+        "server-requests-cold": 89,
+        "server-requests-warm": 1,
+        "time-to-reach-managed-warm": 532,
+        "time-to-reach-managed-cold": 847,
+        "time-to-create-dotnet-warm": 312,
+        "time-to-create-dotnet-cold": 503,
+        "wasm-memory-size": 292487168,
+        "memory-peak": 3335768,
+        "radzen-walkthrough": 219309
+      },
+      "replicas": 3,
+      "measuredAt": "2026-12-08T12:22:34.201Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64"
+      },
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64"
+      }
+    },
+    {
+      "app": "radzen-blazor",
+      "runtime": "coreclr",
+      "preset": "no-workload",
+      "profile": "mobile",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 9723,
+        "time-to-first-render-warm": 6364,
+        "time-to-content-ready-cold": 7635,
+        "time-to-content-ready-warm": 4355,
+        "time-to-runtime-initialized-cold": 2650,
+        "time-to-runtime-initialized-warm": 442,
+        "time-to-runtime-ready-cold": 4033,
+        "time-to-runtime-ready-warm": 1143,
+        "first-interaction-cold": 2914,
+        "first-interaction-warm": 2956,
+        "compile-time": 116299,
+        "disk-size-native": 1266722,
+        "disk-size-assemblies": 6071088,
+        "download-size-cold": 7813656,
+        "download-size-warm": 244,
+        "download-size-eager-cold": 7813656,
+        "download-size-eager-warm": 244,
+        "server-requests-cold": 89,
+        "server-requests-warm": 1,
+        "time-to-reach-managed-warm": 1879,
+        "time-to-reach-managed-cold": 4841,
+        "time-to-create-dotnet-warm": 1023,
+        "time-to-create-dotnet-cold": 3640,
+        "wasm-memory-size": 108724224,
+        "memory-peak": 5834488
+      },
+      "replicas": 3,
+      "measuredAt": "2026-12-08T12:25:53.937Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64"
+      },
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64"
+      }
+    },
+    {
+      "app": "radzen-blazor",
+      "runtime": "coreclr",
+      "preset": "r2r-pgo",
+      "profile": "desktop",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 3074,
+        "time-to-first-render-warm": 2570,
+        "time-to-content-ready-cold": 2000,
+        "time-to-content-ready-warm": 1518,
+        "time-to-runtime-initialized-cold": 290,
+        "time-to-runtime-initialized-warm": 227,
+        "time-to-runtime-ready-cold": 607,
+        "time-to-runtime-ready-warm": 305,
+        "first-interaction-cold": 1272,
+        "first-interaction-warm": 1250,
+        "compile-time": 80634,
+        "disk-size-native": 1266722,
+        "disk-size-assemblies": 6172492,
+        "download-size-cold": 7914817,
+        "download-size-warm": 244,
+        "download-size-eager-cold": 7914817,
+        "download-size-eager-warm": 244,
+        "server-requests-cold": 88,
+        "server-requests-warm": 1,
+        "time-to-reach-managed-warm": 594,
+        "time-to-reach-managed-cold": 953,
+        "time-to-create-dotnet-warm": 293,
+        "time-to-create-dotnet-cold": 521,
+        "wasm-memory-size": 242876416,
+        "memory-peak": 3500760,
+        "radzen-walkthrough": 356557
+      },
+      "replicas": 3,
+      "measuredAt": "2026-12-08T12:34:43.986Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64"
+      },
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64"
+      }
+    },
+    {
+      "app": "radzen-blazor",
+      "runtime": "coreclr",
+      "preset": "r2r-pgo",
+      "profile": "mobile",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 12356,
+        "time-to-first-render-warm": 8974,
+        "time-to-content-ready-cold": 8742,
+        "time-to-content-ready-warm": 5400,
+        "time-to-runtime-initialized-cold": 2651,
+        "time-to-runtime-initialized-warm": 447,
+        "time-to-runtime-ready-cold": 3984,
+        "time-to-runtime-ready-warm": 1118,
+        "first-interaction-cold": 4305,
+        "first-interaction-warm": 4402,
+        "compile-time": 80634,
+        "disk-size-native": 1266722,
+        "disk-size-assemblies": 6172492,
+        "download-size-cold": 7914817,
+        "download-size-warm": 244,
+        "download-size-eager-cold": 7914817,
+        "download-size-eager-warm": 244,
+        "server-requests-cold": 88,
+        "server-requests-warm": 1,
+        "time-to-reach-managed-warm": 2098,
+        "time-to-reach-managed-cold": 5025,
+        "time-to-create-dotnet-warm": 999,
+        "time-to-create-dotnet-cold": 3598,
+        "wasm-memory-size": 108724224,
+        "memory-peak": 6845540
+      },
+      "replicas": 3,
+      "measuredAt": "2026-12-08T12:38:56.629Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64"
+      },
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64"
+      }
+    }
+  ]
+}

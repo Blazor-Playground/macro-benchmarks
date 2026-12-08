@@ -1,4 +1,4 @@
-<article class="focus-card @(!GraphsEnabled ? "focus-summary-only" : "")" data-metric="@Metric.Id" data-profile="@Metric.Profile"
+<article class="focus-card @(!GraphsEnabled ? "focus-summary-only" : "") @(Metric.Experiment != null ? "has-experiment" : "")" data-metric="@Metric.Id" data-profile="@Metric.Profile"
          data-coreclr-row="@Metric.CoreclrRowKey" data-mono-row="@Metric.MonoRowKey"
          data-status="@(Loading ? "loading" : LoadError != null ? "error" : Metric.Status)">
     <div class="focus-card-summary">
@@ -15,8 +15,64 @@
         {
             <p class="focus-summary-note">Mono baseline: .NET11 GA SDK @baseline.SdkVersion (@baseline.Day). Cross-version comparison.</p>
         }
-        @if (!Loading && LoadError == null && Metric.Comparison is { } comparison)
+        @if (!Loading && LoadError == null && Metric.Experiment is { CoreclrValue: > 0, DeltaVsLiveMono: { } expComparison } expCard)
         {
+            <div class="focus-kpi-source">
+                <span class="focus-kpi-badge exp">@($"{expCard.ShortLabel} vs {(expCard.MonoValue is > 0 ? "Exp Mono" : "Mono")}")</span>
+            </div>
+            <div class="focus-kpi @expComparison.Tone" aria-label="@($"{Metric.Title} ({expCard.ShortLabel} vs Mono): {expComparison.Magnitude} {expComparison.Verdict}")">
+                <span class="focus-percentage">@expComparison.Magnitude</span>
+                <span class="focus-verdict">@expComparison.Verdict</span>
+            </div>
+            @if (expCard.DeltaEagerVsLiveMono is { } eagerVsMono)
+            {
+                <p class="focus-exp-caption">
+                    Eager vs Mono: <span class="@eagerVsMono.Tone">@eagerVsMono.Magnitude @eagerVsMono.Verdict</span>
+                </p>
+            }
+            @if (expCard.DeltaVsLiveCoreclr is { } vsLiveCoreclr)
+            {
+                <p class="focus-exp-caption">
+                    vs latest live CoreCLR: <span class="@vsLiveCoreclr.Tone">@vsLiveCoreclr.Magnitude @vsLiveCoreclr.Verdict</span>@if (expCard.DeltaEagerVsLiveCoreclr is { } eagerVsLive) { <span> · eager <span class="@eagerVsLive.Tone">@eagerVsLive.Magnitude @eagerVsLive.Verdict</span></span> }
+                </p>
+            }
+            @if (Metric.Comparison is { } liveComparison)
+            {
+                <div class="focus-live-subkpi" aria-label="@($"Latest live CoreCLR vs Mono: {liveComparison.Magnitude} {liveComparison.Verdict}")">
+                    <span class="focus-subkpi-heading">Latest live CoreCLR vs Mono</span>
+                    <span class="focus-subkpi-number @liveComparison.Tone">@liveComparison.Magnitude @liveComparison.Verdict</span>
+                    @if (Metric.AverageComparison is { } liveAvg && Metric.Latest?.PercentWindow is { } liveWin)
+                    {
+                        <span class="focus-subkpi-avg" title="@AverageDescription(liveAvg, liveWin)" aria-label="@AverageDescription(liveAvg, liveWin)"
+                              data-average="@liveWin.Mean.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-count="@liveWin.Count"
+                              data-end-sdk="@liveWin.LastSdk">
+                            (<span class="@liveAvg.Tone">@liveAvg.Magnitude @liveAvg.Verdict</span><span> · <span class="focus-average-label">5 avg</span></span>)
+                        </span>
+                    }
+                </div>
+            }
+            <dl class="focus-values">
+                <div><dt><span class="focus-dot exp-coreclr"></span>@expCard.ShortLabel</dt><dd>@Metric.FormatValue(expCard.CoreclrValue)</dd></div>
+                @if (expCard.CoreclrEagerValue is > 0)
+                {
+                    <div class="focus-exp-subrow"><dt><span class="focus-dot exp-coreclr-eager"></span>@($"{expCard.ShortLabel} eager")</dt><dd>@Metric.FormatValue(expCard.CoreclrEagerValue)</dd></div>
+                }
+                @if (expCard.MonoValue is > 0)
+                {
+                    <div><dt><span class="focus-dot exp-mono"></span>@($"Exp {Metric.MonoLabel}")</dt><dd>@Metric.FormatValue(expCard.MonoValue)</dd></div>
+                }
+                <div class="focus-live-first-row"><dt><span class="focus-dot coreclr"></span>@($"Live {Metric.CoreclrLabel}")</dt><dd>@Metric.FormatValue(Metric.Latest?.Coreclr)</dd></div>
+                <div><dt><span class="focus-dot mono"></span>@Metric.MonoLabel</dt><dd>@Metric.FormatValue(Metric.Latest?.Mono)</dd></div>
+            </dl>
+        }
+        else if (!Loading && LoadError == null && Metric.Comparison is { } comparison)
+        {
+            @if (Metric.Experiment != null)
+            {
+                <div class="focus-kpi-source">
+                    <span class="focus-kpi-badge live">Latest live vs Mono (not in experiment)</span>
+                </div>
+            }
             <div class="focus-kpi @comparison.Tone" aria-label="@($"{Metric.Title}: {comparison.Magnitude} {comparison.Verdict}")">
                 <span class="focus-percentage">@comparison.Magnitude</span>
                 <span class="focus-verdict">@comparison.Verdict</span>
@@ -45,32 +101,6 @@
                 @if (IsLocalComparison && Metric.CoreclrBeforeLabel.Length > 0)
                 {
                     <div><dt><span class="focus-dot" style="background:#72a5c4"></span>@Metric.CoreclrBeforeLabel</dt><dd>@Metric.FormatValue(Metric.Latest?.CoreclrBefore)</dd></div>
-                }
-                @if (Metric.Experiment is { CoreclrValue: > 0 } expOverlay)
-                {
-                    <div class="focus-exp-row">
-                        <dt><span class="focus-dot exp-coreclr"></span>@expOverlay.ShortLabel</dt>
-                        <dd>
-                            @Metric.FormatValue(expOverlay.CoreclrValue)
-                            @if (expOverlay.DeltaVsLiveCoreclr is { } expDelta)
-                            {
-                                <span class="focus-exp-delta @expDelta.Tone" title="Experiment CoreCLR vs latest live CoreCLR">(@expDelta.Magnitude @expDelta.Verdict)</span>
-                            }
-                        </dd>
-                    </div>
-                    @if (expOverlay.CoreclrEagerValue is > 0)
-                    {
-                        <div class="focus-exp-subrow">
-                            <dt><span class="focus-dot exp-coreclr-eager"></span>@($"{expOverlay.ShortLabel} eager")</dt>
-                            <dd>
-                                @Metric.FormatValue(expOverlay.CoreclrEagerValue)
-                                @if (expOverlay.DeltaEagerVsLiveCoreclr is { } eagerDelta)
-                                {
-                                    <span class="focus-exp-delta @eagerDelta.Tone" title="Experiment eager startup download vs latest live CoreCLR">(@eagerDelta.Magnitude @eagerDelta.Verdict)</span>
-                                }
-                            </dd>
-                        </div>
-                    }
                 }
             </dl>
         }

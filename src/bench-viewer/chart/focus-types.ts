@@ -211,6 +211,7 @@ export interface FocusExperimentSummary {
     harnessSha: string | null;
     includeHostRuntime: boolean;
     switches: string[];
+    measuredApps: string[];
     availablePresets: string[];
     selectedPresetOverride: string;
     chips: FocusExperimentChip[];
@@ -229,6 +230,7 @@ export interface FocusMetricExperimentOverlay {
     deltaVsLiveCoreclr: FocusComparison | null;
     deltaEagerVsLiveCoreclr?: FocusComparison | null;
     deltaVsLiveMono: FocusComparison | null;
+    deltaEagerVsLiveMono?: FocusComparison | null;
     replicas: number | null;
     measuredAt: string | null;
 }

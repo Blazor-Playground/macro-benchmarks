@@ -155,6 +155,7 @@ public sealed class FocusExperimentSummary
     public string? HarnessSha { get; init; }
     public bool IncludeHostRuntime { get; init; }
     public List<string> Switches { get; init; } = new();
+    public List<string> MeasuredApps { get; init; } = new();
     public List<string> AvailablePresets { get; init; } = new();
     public string SelectedPresetOverride { get; init; } = "auto";
     public List<FocusExperimentChip> Chips { get; init; } = new();
@@ -174,6 +175,7 @@ public sealed class FocusMetricExperimentOverlay
     public FocusComparison? DeltaVsLiveCoreclr { get; init; }
     public FocusComparison? DeltaEagerVsLiveCoreclr { get; init; }
     public FocusComparison? DeltaVsLiveMono { get; init; }
+    public FocusComparison? DeltaEagerVsLiveMono { get; init; }
     public int? Replicas { get; init; }
     public string? MeasuredAt { get; init; }
 }

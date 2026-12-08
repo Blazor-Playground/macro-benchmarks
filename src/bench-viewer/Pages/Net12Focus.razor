@@ -19,11 +19,41 @@ else
                 {
                     <option value="havit-bootstrap">Blazor Havit</option>
                 }
-                @foreach (var appId in apps)
+                else if (report?.Experiment is { MeasuredApps.Count: > 0 } appExp)
                 {
-                    <option value="@appId" selected="@(appId == app)">@AppName(appId)</option>
+                    var expApps = apps.Where(id => appExp.MeasuredApps.Contains(id)).ToList();
+                    var otherApps = apps.Where(id => !appExp.MeasuredApps.Contains(id)).ToList();
+                    @if (expApps.Count > 0)
+                    {
+                        <optgroup label="@($"Measured in experiment ({expApps.Count})")">
+                            @foreach (var appId in expApps)
+                            {
+                                <option value="@appId" selected="@(appId == app)">@AppName(appId) (exp)</option>
+                            }
+                        </optgroup>
+                    }
+                    @if (otherApps.Count > 0)
+                    {
+                        <optgroup label="Live data only">
+                            @foreach (var appId in otherApps)
+                            {
+                                <option value="@appId" selected="@(appId == app)">@AppName(appId)</option>
+                            }
+                        </optgroup>
+                    }
+                }
+                else
+                {
+                    @foreach (var appId in apps)
+                    {
+                        <option value="@appId" selected="@(appId == app)">@AppName(appId)</option>
+                    }
                 }
             </select>
+            @if (report?.Experiment is { MeasuredApps.Count: > 0 } expAppNote)
+            {
+                <p class="focus-selection-note">Experiment measured: @string.Join(", ", apps.Where(id => expAppNote.MeasuredApps.Contains(id)).Select(AppName))</p>
+            }
             <div class="focus-selection-control">
                 <label for="focus-flavor">Flavor comparison (CoreCLR vs Mono)</label>
                 <select id="focus-flavor" value="@flavor" @onchange="ChangeFlavor" disabled="@(configuration == null)">
@@ -110,17 +140,22 @@ else
                             }
                         </div>
                         <div class="focus-experiment-actions">
-                            @if (exp.AvailablePresets.Contains("r2r-split") || exp.AvailablePresets.Contains("r2r-pgo"))
+                            @{
+                                var r2rPresets = exp.AvailablePresets.Where(p => p is "aot" or "r2r-split" or "r2r-pgo").ToList();
+                            }
+                            @if (r2rPresets.Count > 1)
                             {
-                                <label class="focus-experiment-preset-label">
+                                var isR2RFlavor = SelectedFlavor?.CoreclrPreset == "aot";
+                                var defaultR2RPreset = exp.AvailablePresets.Contains("aot") ? "aot" : r2rPresets[0];
+                                <label class="focus-experiment-preset-label" title="@(isR2RFlavor ? "Choose which R2R preset from this experiment is overlaid" : "Applies to publish/R2R comparison flavors")">
                                     <span>Line preset:</span>
-                                    <select value="@experimentPreset" @onchange="ChangeExperimentPreset" aria-label="Experiment CoreCLR preset">
-                                        <option value="auto">Match selected flavor</option>
-                                        @if (exp.AvailablePresets.Contains("r2r-split"))
+                                    <select value="@experimentPreset" disabled="@(!isR2RFlavor)" @onchange="ChangeExperimentPreset" aria-label="Experiment CoreCLR preset">
+                                        <option value="auto">@(defaultR2RPreset == "aot" ? "Full R2R (aot)" : $"Default ({defaultR2RPreset})")</option>
+                                        @if (exp.AvailablePresets.Contains("r2r-split") && defaultR2RPreset != "r2r-split")
                                         {
                                             <option value="r2r-split">R2R split-PGO (r2r-split)</option>
                                         }
-                                        @if (exp.AvailablePresets.Contains("r2r-pgo"))
+                                        @if (exp.AvailablePresets.Contains("r2r-pgo") && defaultR2RPreset != "r2r-pgo")
                                         {
                                             <option value="r2r-pgo">R2R partial-PGO (r2r-pgo)</option>
                                         }

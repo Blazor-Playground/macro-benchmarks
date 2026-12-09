@@ -59,6 +59,7 @@ export const METRIC_UNITS: Record<string, string> = {
     'havit-walkthrough': 'ms',
     'mud-walkthrough': 'ms',
     'radzen-walkthrough': 'ms',
+    'telerik-walkthrough': 'ms',
     'uno-walkthrough': 'ms',
     'semi-walkthrough': 'ms',
     'blazor-js-to-cs-number': 'ops/sec',
@@ -133,6 +134,7 @@ export const METRIC_DISPLAY: Record<string, string> = {
     'mud-walkthrough': 'MudBlazor Walkthrough',
     'igniteui-walkthrough': 'Ignite Walkthrough',
     'radzen-walkthrough': 'Radzen Blazor Walkthrough',
+    'telerik-walkthrough': 'Telerik Blazor Walkthrough',
     'uno-walkthrough': 'Uno Gallery Walkthrough',
     'semi-walkthrough': 'Semi Avalonia Walkthrough',
 
@@ -228,7 +230,7 @@ export const BUILD_METRICS = new Set([
 
 // Walkthrough metrics are only collected for chrome/desktop (includes avalonia-bench scenarios)
 export const WALKTHROUGH_METRICS = new Set([
-    'pizza-walkthrough', 'havit-walkthrough', 'mud-walkthrough', 'radzen-walkthrough', 'uno-walkthrough', 'semi-walkthrough',
+    'pizza-walkthrough', 'havit-walkthrough', 'mud-walkthrough', 'radzen-walkthrough', 'telerik-walkthrough', 'uno-walkthrough', 'semi-walkthrough',
     'avalonia-virtualized-scroll-ops', 'avalonia-control-templates-ops',
     'avalonia-text-layout-ops', 'avalonia-skia-drawing-ops',
     'avalonia-fps-layout-resize', 'avalonia-fps-render-transforms',

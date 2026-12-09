@@ -14,6 +14,7 @@ Daily performance tracking for .NET WebAssembly in browsers. Automatically build
 | **mud-blazor** | MUD Blazor Material Design component library |
 | **igniteui-light** | Infragistics FOSS component library |
 | **radzen-blazor** | Offline Radzen component gallery using the NuGet library, with a full-page navigation walkthrough (.NET 9+) |
+| **telerik-blazor** | Offline Telerik UI for Blazor Healthcare and Financial Dashboard samples using the commercial NuGet library, with a full-page navigation walkthrough (.NET 10+; built without a license key and never deployed) |
 | **avalonia-bench** | Minimal Avalonia app — startup plus virtualization, templates, styling, text, Skia drawing, rendering (FPS) and dispatcher scenarios |
 
 ## Pipeline stages

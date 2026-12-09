@@ -1,0 +1,24 @@
+@namespace TelerikBlazorDemos
+@page "/"
+@inherits BenchmarkComponentBase
+
+<PageTitle>Telerik UI for Blazor Gallery</PageTitle>
+
+<h1>Telerik UI for Blazor sample applications</h1>
+<p>
+    Two complete Telerik sample applications with in-memory data, combined into one offline
+    Blazor WebAssembly app. Each page below renders with its original layout and theme.
+</p>
+
+@foreach (var group in GalleryPages.All.GroupBy(entry => entry.Application))
+{
+    <section class="gallery-section">
+        <h2>@group.Key</h2>
+        <ul class="gallery-links">
+            @foreach (var entry in group)
+            {
+                <li><a href="@entry.Path" data-benchmark-route="@entry.Path">@entry.Title</a></li>
+            }
+        </ul>
+    </section>
+}

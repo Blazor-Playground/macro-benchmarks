@@ -24,6 +24,7 @@ public static class DashboardConfig
         "mud-blazor" => "Mud Blazor",
         "igniteui-light" => "Ignite UI Light",
         "radzen-blazor" => "Radzen Blazor",
+        "telerik-blazor" => "Telerik Blazor",
         "uno-gallery" => "Uno Gallery",
         "semi-avalonia" => "Semi Avalonia",
         "avalonia-bench" => "Avalonia Bench",
@@ -47,7 +48,7 @@ public static class DashboardConfig
     // Preferred app display order
     public static readonly List<string> AppOrder = new()
     {
-        "havit-bootstrap", "blazing-pizza", "mud-blazor", "igniteui-light", "radzen-blazor", "blazor-perf", "empty-blazor",
+        "havit-bootstrap", "blazing-pizza", "mud-blazor", "igniteui-light", "radzen-blazor", "telerik-blazor", "blazor-perf", "empty-blazor",
         "semi-avalonia", "avalonia-bench", "uno-gallery",
         "empty-browser", "empty-browser",
         "micro-benchmarks", "blazor-perf",
@@ -57,7 +58,7 @@ public static class DashboardConfig
     // Preferred metric display order
     public static readonly List<string> MetricOrder = new()
     {
-        "pizza-walkthrough", "havit-walkthrough", "mud-walkthrough", "igniteui-walkthrough", "radzen-walkthrough", "semi-walkthrough", "uno-walkthrough",
+        "pizza-walkthrough", "havit-walkthrough", "mud-walkthrough", "igniteui-walkthrough", "radzen-walkthrough", "telerik-walkthrough", "semi-walkthrough", "uno-walkthrough",
         "blazor-counter-heavy-wasm", "blazor-counter-heavy-server",
         "blazor-params-count-wasm", "blazor-params-count-server", "blazor-params-count-ssr", "blazor-params-count-htmlrenderer",
         "blazor-params-count-ssr-stress", "blazor-params-count-htmlrenderer-stress", "blazor-params-count-server-stress",
@@ -88,6 +89,12 @@ public static class DashboardConfig
     // Apps that are Blazor-based (cannot run in v8/node CLI engines)
     public static readonly HashSet<string> BlazorApps = new()
     {
-        "empty-blazor", "blazing-pizza", "havit-bootstrap", "bench-viewer", "mud-blazor", "igniteui-light", "radzen-blazor", "blazor-perf"
+        "empty-blazor", "blazing-pizza", "havit-bootstrap", "bench-viewer", "mud-blazor", "igniteui-light", "radzen-blazor", "telerik-blazor", "blazor-perf"
+    };
+
+    // Apps measured but never published to GitHub Pages (commercially licensed binaries).
+    public static readonly HashSet<string> UndeployedApps = new()
+    {
+        "telerik-blazor"
     };
 }

@@ -1,0 +1,1002 @@
+/* Poppins is served locally (SIL OFL 1.1, see fonts/OFL-poppins.txt). */
+@font-face {
+    font-family: 'Poppins';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('../fonts/poppins-latin-400.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: 'Poppins';
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url('../fonts/poppins-latin-500.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: 'Poppins';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('../fonts/poppins-latin-600.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: 'Poppins';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('../fonts/poppins-latin-700.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+    --kendo-font-family: "Poppins", sans-serif;
+    --kendo-color-primary: #334155;
+    --kendo-color-secondary: #5558e8;
+    --kendo-color-app-surface: #ffffff;
+    --kendo-color-surface: #f9fafb;
+    --kendo-color-surface-alt: #ffffff;
+    --kendo-color-base: #f3f5f7;
+    --kendo-spacing-base: 0.25rem;
+    --kendo-border-radius-base: 0.375rem;
+    --kendo-icon-size: 1rem;
+    --kendo-translucency-base: 28%;
+    --kendo-translucency-blur-base: 8px;
+    --kendo-translucency-blur-step: 2px;
+}
+
+html, body {
+    font-family: var(--kendo-font-family);
+    background: var(--kendo-color-app-surface);
+}
+
+.hc-card,
+.hc-right-card,
+.hc-grid-card,
+.hc-pd-header-card,
+.hc-pd-card,
+.hc-ca-card,
+.hc-ai-panel,
+.hc-chat-wrapper,
+.hc-profile-modal.k-window,
+.hc-modal.k-window,
+.hc-notif-popover.k-popover,
+.hc-github-popover.k-popover {
+    background-color: color-mix(
+        in srgb,
+        var(--kendo-color-surface-alt) calc(100% - var(--kendo-translucency-base)),
+        transparent
+    ) !important;
+    backdrop-filter: blur(var(--kendo-translucency-blur-base));
+}
+
+a, .btn-link {
+    color: var(--kendo-color-info);
+}
+
+.btn-primary {
+    color: var(--kendo-color-surface-alt);
+    background-color: var(--kendo-color-primary);
+    border-color: var(--kendo-color-primary-active);
+}
+
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem var(--kendo-color-info);
+}
+
+.content {
+    padding-top: 1.1rem;
+}
+
+h1:focus {
+    outline: none;
+}
+
+.valid.modified:not([type=checkbox]) {
+    outline: 1px solid var(--kendo-color-success);
+}
+
+.invalid {
+    outline: 1px solid var(--kendo-color-error);
+}
+
+.validation-message {
+    color: var(--kendo-color-error);
+}
+
+.blazor-error-boundary {
+    background: url(data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTYiIGhlaWdodD0iNDkiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIG92ZXJmbG93PSJoaWRkZW4iPjxkZWZzPjxjbGlwUGF0aCBpZD0iY2xpcDAiPjxyZWN0IHg9IjIzNSIgeT0iNTEiIHdpZHRoPSI1NiIgaGVpZ2h0PSI0OSIvPjwvY2xpcFBhdGg+PC9kZWZzPjxnIGNsaXAtcGF0aD0idXJsKCNjbGlwMCkiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0yMzUgLTUxKSI+PHBhdGggZD0iTTI2My41MDYgNTFDMjY0LjcxNyA1MSAyNjUuODEzIDUxLjQ4MzcgMjY2LjYwNiA1Mi4yNjU4TDI2Ny4wNTIgNTIuNzk4NyAyNjcuNTM5IDUzLjYyODMgMjkwLjE4NSA5Mi4xODMxIDI5MC41NDUgOTIuNzk1IDI5MC42NTYgOTIuOTk2QzI5MC44NzcgOTMuNTEzIDI5MSA5NC4wODE1IDI5MSA5NC42NzgyIDI5MSA5Ny4wNjUxIDI4OS4wMzggOTkgMjg2LjYxNyA5OUwyNDAuMzgzIDk5QzIzNy45NjMgOTkgMjM2IDk3LjA2NTEgMjM2IDk0LjY3ODIgMjM2IDk0LjM3OTkgMjM2LjAzMSA5NC4wODg2IDIzNi4wODkgOTMuODA3MkwyMzYuMzM4IDkzLjAxNjIgMjM2Ljg1OCA5Mi4xMzE0IDI1OS40NzMgNTMuNjI5NCAyNTkuOTYxIDUyLjc5ODUgMjYwLjQwNyA1Mi4yNjU4QzI2MS4yIDUxLjQ4MzcgMjYyLjI5NiA1MSAyNjMuNTA2IDUxWk0yNjMuNTg2IDY2LjAxODNDMjYwLjczNyA2Ni4wMTgzIDI1OS4zMTMgNjcuMTI0NSAyNTkuMzEzIDY5LjMzNyAyNTkuMzEzIDY5LjYxMDIgMjU5LjMzMiA2OS44NjA4IDI1OS4zNzEgNzAuMDg4N0wyNjEuNzk1IDg0LjAxNjEgMjY1LjM4IDg0LjAxNjEgMjY3LjgyMSA2OS43NDc1QzI2Ny44NiA2OS43MzA5IDI2Ny44NzkgNjkuNTg3NyAyNjcuODc5IDY5LjMxNzkgMjY3Ljg3OSA2Ny4xMTgyIDI2Ni40NDggNjYuMDE4MyAyNjMuNTg2IDY2LjAxODNaTTI2My41NzYgODYuMDU0N0MyNjEuMDQ5IDg2LjA1NDcgMjU5Ljc4NiA4Ny4zMDA1IDI1OS43ODYgODkuNzkyMSAyNTkuNzg2IDkyLjI4MzcgMjYxLjA0OSA5My41Mjk1IDI2My41NzYgOTMuNTI5NSAyNjYuMTE2IDkzLjUyOTUgMjY3LjM4NyA5Mi4yODM3IDI2Ny4zODcgODkuNzkyMSAyNjcuMzg3IDg3LjMwMDUgMjY2LjExNiA4Ni4wNTQ3IDI2My41NzYgODYuMDU0N1oiIGZpbGw9IiNGRkU1MDAiIGZpbGwtcnVsZT0iZXZlbm9kZCIvPjwvZz48L3N2Zz4=) no-repeat 1rem/1.8rem, var(--kendo-color-error);
+    padding: 1rem 1rem 1rem 3.7rem;
+    color: white;
+}
+
+    .blazor-error-boundary::after {
+        content: "An error has occurred."
+    }
+
+.darker-border-checkbox.form-check-input {
+    border-color: var(--kendo-color-border);
+}
+
+.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
+    color: var(--bs-secondary-color);
+    text-align: end;
+}
+
+.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
+    text-align: start;
+}
+
+/* ========== PROFILE MODAL (global — TelerikWindow portals outside scoped CSS) ========== */
+.hc-profile-modal.k-window {
+    border-radius: 20px !important;
+    overflow: hidden;
+    font-family: var(--kendo-font-family);
+    box-shadow: var(--kendo-elevation-5);
+}
+.hc-profile-modal .k-window-titlebar {
+    padding: 20px 24px 12px;
+    background: var(--kendo-color-surface-alt) !important;
+    background-color: var(--kendo-color-surface-alt) !important;
+    border-bottom: none !important;
+    border-bottom-width: 0 !important;
+    box-shadow: none !important;
+}
+.hc-profile-modal .k-window-titlebar .k-window-title {
+    font-family: var(--kendo-font-family);
+    font-weight: 700;
+    font-size: 20px;
+    color: var(--kendo-color-on-app-surface);
+}
+.hc-profile-modal .k-window-titlebar .k-window-action {
+    color: var(--kendo-color-subtle);
+    border-radius: var(--kendo-border-radius-lg);
+}
+.hc-profile-modal .k-window-titlebar .k-window-action:hover {
+    background: rgba(35, 42, 54, 0.06);
+    color: var(--kendo-color-on-app-surface);
+}
+.hc-profile-modal .k-window-content {
+    padding: 0;
+    background: var(--kendo-color-surface-alt);
+}
+.hc-pm-body {
+    display: flex;
+    flex-direction: column;
+    padding: 0 24px 24px;
+    gap: 0;
+    font-family: var(--kendo-font-family);
+}
+.hc-pm-section-label {
+    font-weight: 500;
+    font-size: 14px;
+    color: var(--kendo-color-subtle);
+    margin-bottom: 12px;
+}
+.hc-pm-photo-area {
+    width: 100%;
+    height: 260px;
+    border-radius: var(--kendo-border-radius-xl);
+    background: linear-gradient(135deg, var(--kendo-color-base-hover) 0%, var(--kendo-color-primary-emphasis) 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+    overflow: hidden;
+}
+.hc-pm-photo {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+    font-weight: 600;
+    color: var(--kendo-color-subtle);
+}
+.hc-pm-upload-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 20px;
+    background: var(--kendo-color-primary);
+    border: none;
+    border-radius: 10px;
+    color: var(--kendo-color-surface-alt);
+    font-family: var(--kendo-font-family);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background var(--kendo-duration-rapid) var(--kendo-easing-standard);
+    margin-bottom: 24px;
+}
+.hc-pm-upload-btn:hover { background: var(--kendo-color-primary-hover); }
+.hc-pm-upload-btn .k-svg-icon,
+.hc-pm-upload-btn svg { width: 16px; height: 16px; }
+.hc-pm-section-title {
+    font-weight: 600;
+    font-size: 16px;
+    color: var(--kendo-color-on-app-surface);
+    margin-bottom: 16px;
+}
+.hc-pm-policy {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    background: var(--kendo-color-secondary-subtle);
+    border-left: 3px solid var(--kendo-color-secondary-emphasis);
+    border-radius: var(--kendo-border-radius-lg);
+    margin-bottom: 20px;
+    font-size: 13px;
+    color: var(--kendo-color-secondary-active);
+    line-height: 160%;
+}
+.hc-pm-policy strong {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--kendo-color-secondary-active);
+}
+.hc-pm-form.k-form {
+    gap: 0;
+    padding: 0;
+}
+.hc-pm-form .k-form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+}
+.hc-pm-form .k-form-buttons {
+    padding: 0;
+    margin: 0;
+}
+.hc-pm-label {
+    font-weight: 500;
+    font-size: 14px;
+    color: var(--kendo-color-on-app-surface);
+}
+.hc-pm-form .k-textbox {
+    border-radius: 10px;
+    border: 1px solid rgba(23, 56, 99, 0.12);
+    font-family: var(--kendo-font-family);
+    font-size: 14px;
+}
+.hc-pm-form .k-textbox:focus-within {
+    border-color: rgba(99, 102, 251, 0.4);
+    box-shadow: 0 0 0 2px rgba(99, 102, 251, 0.1);
+}
+.hc-pm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 8px;
+    padding-top: 16px;
+}
+.hc-pm-btn {
+    padding: 10px 24px;
+    border-radius: 10px;
+    font-family: var(--kendo-font-family);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: background var(--kendo-duration-rapid) var(--kendo-easing-standard), box-shadow var(--kendo-duration-rapid) var(--kendo-easing-standard);
+}
+.hc-pm-btn-clear {
+    background: var(--kendo-color-primary-subtle);
+    color: var(--kendo-color-subtle);
+}
+.hc-pm-btn-clear:hover { background: var(--kendo-color-base-hover); }
+.hc-pm-btn-submit {
+    background: var(--kendo-color-primary);
+    color: var(--kendo-color-surface-alt);
+}
+.hc-pm-btn-submit:hover { background: var(--kendo-color-primary-hover); }
+
+/* ========== NOTIFICATION POPOVER (global — TelerikPopover portals outside scoped CSS) ========== */
+.hc-notif-popover.k-popover {
+    width: 360px;
+    border-radius: 20px;
+    box-shadow: var(--kendo-elevation-3);
+    font-family: var(--kendo-font-family);
+}
+.k-animation-container:has(.hc-notif-popover) {
+    transform: translateX(calc(-50% + 15px));
+}
+.hc-notif-popover .k-popover-body {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.hc-notif-popover .k-popover-callout {
+    display: none;
+}
+.hc-notif-popover .hc-notif-popup-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+.hc-notif-popover .hc-notif-popup-title {
+    font-weight: 700;
+    font-size: 18px;
+    color: var(--kendo-color-on-app-surface);
+}
+.hc-notif-popover .hc-notif-mark-read {
+    background: none;
+    border: none;
+    font-family: var(--kendo-font-family);
+    font-size: 13px;
+    color: var(--kendo-color-subtle);
+    cursor: pointer;
+    padding: 0;
+}
+.hc-notif-popover .hc-notif-mark-read:hover { color: var(--kendo-color-on-app-surface); }
+.hc-notif-popover .hc-notif-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid rgba(23, 56, 99, 0.06);
+}
+.hc-notif-popover .hc-notif-item:first-of-type { border-top: none; }
+.hc-notif-popover .hc-notif-item-icon {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--kendo-color-base-hover) 0%, var(--kendo-color-primary-emphasis) 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--kendo-color-subtle);
+}
+.hc-notif-popover .hc-notif-item-icon .k-svg-icon { width: 18px; height: 18px; }
+.hc-notif-popover .hc-notif-item-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+.hc-notif-popover .hc-notif-item-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--kendo-color-on-app-surface);
+    line-height: 142%;
+}
+.hc-notif-popover .hc-notif-item-desc {
+    font-size: 13px;
+    color: var(--kendo-color-subtle);
+    line-height: 142%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.hc-notif-popover .hc-notif-item-time {
+    font-size: 12px;
+    color: var(--kendo-color-subtle);
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding-top: 2px;
+}
+
+/* ========== GITHUB POPOVER (global — TelerikPopover portals outside scoped CSS) ========== */
+.hc-github-popover.k-popover {
+    width: 250px;
+    border-radius: 20px;
+    box-shadow: var(--kendo-elevation-3);
+    font-family: var(--kendo-font-family);
+}
+.k-animation-container:has(.hc-github-popover) {
+    transform: translateX(calc(-50% + 15px));
+}
+.hc-github-popover .k-popover-body {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+.hc-github-popover .k-popover-callout {
+    display: none;
+}
+.hc-github-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    color: var(--kendo-color-on-app-surface);
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 142%;
+}
+.hc-github-link:hover {
+    text-decoration: underline;
+    color: var(--kendo-color-on-app-surface);
+}
+.hc-github-link svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+}
+.hc-github-copyright {
+    font-size: 12px;
+    color: var(--kendo-color-subtle);
+    text-align: center;
+    line-height: 142%;
+}
+
+/* ========== AI CHAT POPUP (global — TelerikPopup portals outside scoped CSS) ========== */
+.hc-chat-popup.k-animation-container {
+    z-index: 1100 !important;
+    border-radius: 20px;
+    overflow: hidden;
+}
+.hc-chat-popup .k-child-animation-container,
+.hc-chat-popup .k-popup {
+    height: 100%;
+}
+.hc-chat-popup .k-popup {
+    background: var(--kendo-color-surface-alt);
+    border-radius: 20px;
+    box-shadow: var(--kendo-elevation-5);
+    overflow: hidden;
+    border: none;
+}
+
+/* ========== AI CHAT PANEL (global — shared between popup and inline modes) ========== */
+.hc-aichat-panel {
+    display: flex;
+    flex-direction: column;
+    font-family: var(--kendo-font-family);
+    overflow: hidden;
+}
+.hc-chat-popup .hc-aichat-panel {
+    height: 100%;
+}
+
+/* Header */
+.hc-aichat-panel .hc-aichat-header {
+    padding: 14px 20px;
+    background: var(--kendo-color-surface-alt);
+    color: var(--kendo-color-on-app-surface);
+    display: flex; align-items: center; gap: 10px;
+    flex-shrink: 0;
+    border-bottom: 1px solid rgba(23, 56, 99, 0.08);
+}
+.hc-aichat-panel .hc-aichat-header-icon {
+    width: 24px; height: 24px; min-width: 24px;
+    display: flex; align-items: center; justify-content: center;
+}
+.hc-aichat-panel .hc-aichat-header-icon svg { width: 20px; height: 20px; }
+.hc-aichat-panel .hc-aichat-header-text { display: flex; flex-direction: column; flex: 1; }
+.hc-aichat-panel .hc-aichat-header-title { font-weight: 700; font-size: 15px; line-height: 140%; color: var(--kendo-color-on-app-surface); }
+.hc-aichat-panel .hc-aichat-header-sub { display: none; }
+.hc-aichat-panel .hc-aichat-close {
+    background: none; border: none; cursor: pointer;
+    color: var(--kendo-color-subtle);
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: var(--kendo-border-radius-lg);
+    transition: background var(--kendo-duration-rapid) var(--kendo-easing-standard), color var(--kendo-duration-rapid) var(--kendo-easing-standard);
+}
+.hc-aichat-panel .hc-aichat-close:hover { background: rgba(35, 42, 54, 0.06); color: var(--kendo-color-on-app-surface); }
+.hc-aichat-panel .hc-aichat-close svg { width: 16px; height: 16px; }
+
+/* Welcome template */
+.hc-aichat-panel .hc-aichat-welcome {
+    text-align: center;
+    padding: 24px 20px 8px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.hc-aichat-panel .hc-aichat-welcome-date {
+    font-size: 12px; color: var(--kendo-color-subtle);
+    background: var(--kendo-color-primary-subtle); border-radius: var(--kendo-border-radius-full);
+    padding: 4px 12px;
+}
+.hc-aichat-panel .hc-aichat-welcome-greeting {
+    font-size: 14px; color: var(--kendo-color-on-app-surface); line-height: 160%;
+}
+.hc-aichat-panel .hc-aichat-welcome-greeting strong { display: block; font-size: 16px; margin-bottom: 4px; }
+
+/* TelerikChat overrides */
+.hc-aichat-panel .k-chat {
+    border: none;
+    font-family: var(--kendo-font-family);
+    background: var(--kendo-color-surface-alt);
+    flex: 1;
+    min-height: 0;
+}
+.hc-aichat-panel .k-chat .k-message-list {
+    background: var(--kendo-color-surface-alt);
+}
+.hc-aichat-panel .k-chat .k-bubble {
+    border-radius: var(--kendo-border-radius-xxl);
+    font-size: 14px;
+    line-height: 160%;
+    font-family: var(--kendo-font-family);
+}
+.hc-aichat-panel .k-chat .k-message-group-receiver .k-bubble {
+    background: var(--kendo-color-surface);
+    border: 1px solid rgba(23, 56, 99, 0.08);
+    color: var(--kendo-color-on-app-surface);
+    border-bottom-left-radius: 4px;
+}
+.hc-aichat-panel .k-chat .k-message-group-sender .k-bubble {
+    background: var(--kendo-color-inverse);
+    border: none;
+    color: var(--kendo-color-surface-alt);
+    border-bottom-right-radius: 4px;
+}
+.hc-aichat-panel .k-chat .k-quick-replies .k-quick-reply {
+    border-radius: var(--kendo-border-radius-full);
+    padding: 8px 14px;
+    font-family: var(--kendo-font-family);
+    font-size: 13px;
+    color: var(--kendo-color-primary);
+    border: 1px solid rgba(23, 56, 99, 0.12);
+    background: var(--kendo-color-surface-alt);
+    transition: background var(--kendo-duration-rapid) var(--kendo-easing-standard), border-color var(--kendo-duration-rapid) var(--kendo-easing-standard), box-shadow var(--kendo-duration-rapid) var(--kendo-easing-standard);
+}
+.hc-aichat-panel .k-chat .k-quick-replies .k-quick-reply:hover {
+    background: var(--kendo-color-primary-subtle);
+    border-color: rgba(99, 102, 251, 0.3);
+    box-shadow: 0px 2px 8px rgba(99, 102, 251, 0.1);
+}
+.hc-aichat-panel .k-chat .k-message-box-wrapper {
+    border-top: 1px solid rgba(23, 56, 99, 0.08);
+    padding: 8px 12px;
+}
+.hc-aichat-panel .k-chat .k-prompt-box {
+    font-family: var(--kendo-font-family);
+    border: 1px solid rgba(23, 56, 99, 0.12);
+    border-radius: var(--kendo-border-radius-xl);
+    background: var(--kendo-color-surface);
+}
+.hc-aichat-panel .k-chat .k-prompt-box:focus-within {
+    border-color: rgba(99, 102, 251, 0.4);
+    box-shadow: 0 0 0 2px rgba(99, 102, 251, 0.1);
+}
+.hc-aichat-panel .k-chat .k-prompt-box-textarea.k-input-inner {
+    font-family: var(--kendo-font-family);
+    font-size: 14px;
+    color: var(--kendo-color-on-app-surface);
+}
+.hc-aichat-panel .k-chat .k-suggestion {
+    border-radius: var(--kendo-border-radius-full);
+}
+.hc-aichat-panel .k-chat .k-message-author {
+    display: none;
+}
+.hc-aichat-panel .k-chat .k-timestamp {
+    display: none;
+}
+.hc-aichat-panel .k-chat .k-no-avatar {
+    margin-left: 0;
+}
+
+/* ========== SEARCH AUTOCOMPLETE (global — popup portals outside scoped CSS) ========== */
+.hc-search-popup.k-animation-container .k-list-container,
+.hc-search-popup .k-list-container {
+    border-radius: var(--kendo-border-radius-xxl);
+}
+.hc-ca-dropdown-popup .k-list-item-text { white-space: nowrap; }
+.hc-search .k-autocomplete,
+.hc-search .k-input {
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    font-family: var(--kendo-font-family);
+    font-size: 16px;
+    height: 100%;
+}
+.hc-search .k-autocomplete .k-input-inner,
+.hc-search .k-input .k-input-inner {
+    font-family: var(--kendo-font-family);
+    font-size: 16px;
+    color: var(--kendo-color-on-app-surface);
+    padding: 4px 8px;
+}
+.hc-search .k-autocomplete .k-input-inner::placeholder,
+.hc-search .k-input .k-input-inner::placeholder {
+    color: var(--kendo-color-subtle);
+}
+.hc-search .k-clear-value {
+    color: var(--kendo-color-subtle);
+}
+.hc-search .k-input-prefix {
+    color: var(--kendo-color-subtle);
+}
+.hc-search .k-input-prefix .k-svg-icon {
+    width: 16px;
+    height: 16px;
+}
+
+/* ========== TRANSPARENT MODE (toggled via appbar button) ========== */
+.hc-dashboard.hc-transparent .hc-card,
+.hc-dashboard.hc-transparent .hc-right-card,
+.hc-dashboard.hc-transparent .hc-info-card,
+.hc-dashboard.hc-transparent .hc-grid-card,
+.hc-dashboard.hc-transparent .hc-pd-header-card,
+.hc-dashboard.hc-transparent .hc-pd-card,
+.hc-dashboard.hc-transparent .hc-ca-card,
+.hc-dashboard.hc-transparent .hc-ai-panel,
+.hc-dashboard.hc-transparent .hc-chat-wrapper,
+.hc-dashboard.hc-transparent .hc-task-item,
+.hc-dashboard.hc-transparent .hc-appbar.k-appbar {
+    background: rgba(255, 255, 255, 0.7) !important;
+}
+
+/* ========== MODAL DIALOGS (global — TelerikWindow portals outside scoped CSS) ========== */
+.hc-modal.k-window {
+    border-radius: 20px !important;
+    overflow: hidden;
+    font-family: var(--kendo-font-family);
+    box-shadow: var(--kendo-elevation-5);
+}
+.hc-modal .k-window-titlebar {
+    padding: 24px 28px 16px;
+    background: var(--kendo-color-surface-alt);
+    border-bottom: none;
+    border-radius: 20px 20px 0 0;
+}
+.hc-modal .k-window-titlebar .k-window-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--kendo-color-on-app-surface);
+}
+.hc-modal .k-window-titlebar .k-window-action {
+    color: var(--kendo-color-subtle);
+    opacity: 0.7;
+}
+.hc-modal .k-window-titlebar .k-window-action:hover {
+    color: var(--kendo-color-on-app-surface);
+    opacity: 1;
+    background: transparent;
+}
+.hc-modal .k-window-content {
+    padding: 0;
+    border-radius: 0 0 20px 20px;
+}
+.hc-modal-body {
+    padding: 0 28px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+.hc-modal-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.hc-modal-label {
+    font-weight: 500;
+    font-size: 14px;
+    color: var(--kendo-color-on-app-surface);
+}
+.hc-modal .k-dropdownlist,
+.hc-modal .k-multiselect,
+.hc-modal .k-textbox {
+    border-radius: 10px !important;
+    background: var(--kendo-color-surface);
+    border: 1px solid rgba(23, 56, 99, 0.12);
+}
+.hc-modal .k-dropdownlist:focus-within,
+.hc-modal .k-multiselect:focus-within,
+.hc-modal .k-textbox:focus-within {
+    border-color: rgba(99, 102, 251, 0.4);
+    box-shadow: 0 0 0 2px rgba(99, 102, 251, 0.1);
+}
+/* TelerikTextArea inside modal */
+.hc-modal-textarea {
+    border-radius: 10px !important;
+    background: var(--kendo-color-surface);
+    border: 1px solid rgba(23, 56, 99, 0.12);
+    font-family: var(--kendo-font-family);
+    font-size: 14px;
+    color: var(--kendo-color-on-app-surface);
+    padding: 10px 14px;
+    outline: none;
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 120px;
+    resize: vertical;
+}
+.hc-modal-textarea:focus-within,
+.hc-modal-textarea:focus {
+    border-color: rgba(99, 102, 251, 0.4);
+    box-shadow: 0 0 0 2px rgba(99, 102, 251, 0.1);
+}
+.hc-modal-textarea .k-input-inner {
+    min-height: 160px;
+}
+/* Native text input inside modal (Schedule) */
+.hc-modal-input {
+    font-family: var(--kendo-font-family);
+    font-size: 14px;
+    color: var(--kendo-color-on-app-surface);
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--kendo-color-surface);
+    border: 1px solid rgba(23, 56, 99, 0.12);
+    outline: none;
+    width: 100%;
+    box-sizing: border-box;
+}
+.hc-modal-input:focus {
+    border-color: rgba(99, 102, 251, 0.4);
+    box-shadow: 0 0 0 2px rgba(99, 102, 251, 0.1);
+}
+/* Modal popup overrides (DropDown/MultiSelect popups inside modals) */
+.hc-modal-popup.k-animation-container {
+    border-radius: 10px;
+    overflow: hidden;
+}
+.hc-modal-popup .k-list-content,
+.hc-modal-popup .k-popup {
+    border-radius: 10px;
+}
+/* Lab test checklist inside modal */
+.hc-lab-checklist {
+    max-height: 250px;
+    overflow-y: auto;
+    border: 1px solid rgba(23, 56, 99, 0.08);
+    border-radius: 10px;
+    background: var(--kendo-color-surface-alt);
+}
+.hc-lab-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    border-bottom: 1px solid rgba(23, 56, 99, 0.06);
+    transition: box-shadow var(--kendo-duration-rapid) var(--kendo-easing-standard);
+}
+.hc-lab-row:last-child {
+    border-bottom: none;
+}
+.hc-lab-row:hover {
+    box-shadow: 0px 8px 20px rgba(0, 100, 200, 0.1);
+    z-index: 1;
+    position: relative;
+}
+.hc-lab-row-selected {
+    background: rgba(99, 102, 251, 0.04);
+}
+.hc-lab-check {
+    width: 22px;
+    height: 22px;
+    min-width: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--kendo-color-primary-emphasis);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background var(--kendo-duration-quick) var(--kendo-easing-standard), border-color var(--kendo-duration-quick) var(--kendo-easing-standard);
+}
+.hc-lab-check svg {
+    width: 12px;
+    height: 12px;
+}
+.hc-lab-checked {
+    background: var(--kendo-color-primary);
+    border-color: var(--kendo-color-primary);
+}
+.hc-lab-name {
+    font-size: 14px;
+    color: var(--kendo-color-on-app-surface);
+    line-height: 150%;
+}
+/* Modal action buttons */
+.hc-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    padding-top: 4px;
+}
+.hc-modal-btn {
+    font-family: var(--kendo-font-family);
+    font-size: 14px;
+    font-weight: 500;
+    padding: 10px 24px;
+    border-radius: var(--kendo-border-radius-xl);
+    cursor: pointer;
+    border: none;
+    transition: background var(--kendo-duration-rapid) var(--kendo-easing-standard);
+}
+.hc-modal-btn-secondary {
+    background: transparent;
+    color: var(--kendo-color-subtle);
+}
+.hc-modal-btn-secondary:hover {
+    background: rgba(35, 42, 54, 0.06);
+}
+.hc-modal-btn-primary {
+    background: var(--kendo-color-primary);
+    color: var(--kendo-color-surface-alt);
+    padding: 10px 28px;
+}
+.hc-modal-btn-primary:hover {
+    background: var(--kendo-color-primary-hover);
+}
+/* Priority segmented control inside modal (Schedule) */
+.hc-priority-seg {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    background: linear-gradient(0deg, rgba(35, 42, 54, 0.08), rgba(35, 42, 54, 0.08)), var(--kendo-color-base-subtle);
+    border-radius: var(--kendo-border-radius-full);
+    align-self: flex-start;
+}
+.hc-priority-seg-btn {
+    font-family: var(--kendo-font-family);
+    font-size: 14px;
+    font-weight: 500;
+    padding: 6px 16px;
+    border: none;
+    background: transparent;
+    color: var(--kendo-color-subtle);
+    cursor: pointer;
+    border-radius: var(--kendo-border-radius-full);
+    transition: background var(--kendo-duration-quick) var(--kendo-easing-standard), color var(--kendo-duration-quick) var(--kendo-easing-standard);
+}
+.hc-priority-seg-btn:hover {
+    background: rgba(255, 255, 255, 0.5);
+}
+.hc-priority-seg-btn.active {
+    background: var(--kendo-color-surface-alt);
+    color: var(--kendo-color-on-app-surface);
+}
+
+/* ========== DROPDOWN POPUP (global — Clinical Analytics dropdown portals outside scoped CSS) ========== */
+.hc-ca-dropdown-popup.k-animation-container .k-list-container,
+.hc-ca-dropdown-popup .k-list-container {
+    border-radius: var(--kendo-border-radius-xxl);
+}
+
+/* ========== COMPACT APPBAR LAYOUT (global — scoped ::deep can't override Telerik flex) ========== */
+@media (max-width: 1399px) {
+    .hc-appbar.k-appbar,
+    .k-appbar.hc-appbar {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        flex-direction: row !important;
+        justify-content: flex-start !important;
+        align-items: center !important;
+        padding: 8px 16px !important;
+        gap: 8px !important;
+        overflow: visible !important;
+    }
+    /* Kill spacers */
+    .hc-appbar .k-appbar-spacer,
+    .k-appbar.hc-appbar .k-appbar-spacer,
+    .hc-appbar.k-appbar .k-appbar-spacer {
+        display: none !important;
+        width: 0 !important;
+        min-width: 0 !important;
+        flex: 0 0 0px !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+    /* Hide center nav section (re-shown at 577+ with icon-only) */
+    .hc-appbar .hc-appbar-center,
+    .hc-appbar .hc-appbar-center.k-appbar-section {
+        display: none !important;
+    }
+    /* First section: logo + hamburger — no grow, flush left */
+    .hc-appbar .k-appbar-section.hc-appbar-sides:first-child,
+    .hc-appbar.k-appbar > .k-appbar-section:first-child {
+        flex: 0 0 auto !important;
+        order: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+    /* Last section: actions — fill remaining space, push right */
+    .hc-appbar .k-appbar-section.hc-appbar-sides:last-child,
+    .hc-appbar.k-appbar > .k-appbar-section:last-child {
+        flex: 1 1 auto !important;
+        order: 0 !important;
+        display: flex !important;
+        justify-content: flex-end !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    /* ---- Search expanded state ---- */
+    .hc-search-active .hc-appbar .k-appbar-section:first-child,
+    .hc-search-active .hc-appbar.k-appbar > .k-appbar-section:first-child {
+        display: none !important;
+    }
+    .hc-search-active .hc-appbar .hc-appbar-center,
+    .hc-search-active .hc-appbar .hc-appbar-center.k-appbar-section {
+        display: none !important;
+    }
+    .hc-search-active .hc-appbar .k-appbar-section.hc-appbar-sides:last-child,
+    .hc-search-active .hc-appbar.k-appbar > .k-appbar-section:last-child {
+        flex: 1 1 100% !important;
+    }
+    .hc-search-active .hc-appbar-actions > .hc-icon-btn,
+    .hc-search-active .hc-appbar-actions > .hc-notif-wrapper,
+    .hc-search-active .hc-appbar-actions > .hc-separator,
+    .hc-search-active .hc-appbar-actions > .hc-avatar-btn {
+        display: none !important;
+    }
+    .hc-search-active .hc-appbar-actions > .hc-search-close-btn {
+        display: flex !important;
+    }
+    .hc-search-active .hc-appbar-actions > .hc-search {
+        display: flex !important;
+        flex: 1 !important;
+        width: auto !important;
+        order: -1 !important;
+    }
+    .hc-search-active .hc-appbar-actions {
+        flex: 1 !important;
+        width: 100% !important;
+    }
+    .hc-search-active .hc-search {
+        border: none !important;
+        background: transparent !important;
+    }
+}
+
+/* 576–1399px: icon-only segments, centered, no hamburger */
+@media (min-width: 576px) and (max-width: 1399px) {
+    /* Show the segmented nav centered */
+    .hc-appbar .hc-appbar-center,
+    .hc-appbar .hc-appbar-center.k-appbar-section {
+        display: flex !important;
+        position: absolute !important;
+        left: 50% !important;
+        transform: translateX(-50%) !important;
+        flex: 0 0 auto !important;
+        order: 0 !important;
+        justify-content: center !important;
+    }
+    /* Hide hamburger — segments are visible */
+    .hc-hamburger-wrapper {
+        display: none !important;
+    }
+    /* Icon-only segments: hide text */
+    .hc-segment span {
+        display: none !important;
+    }
+    .hc-segment {
+        padding: 8px !important;
+        gap: 0 !important;
+    }
+    /* Make sure segment icons are visible */
+    .hc-segment .k-svg-icon,
+    .hc-segment svg {
+        width: 16px !important;
+        height: 16px !important;
+        display: inline-flex !important;
+    }
+}
+
+/* ========== VIEW PROFILE ICON-ONLY (<768px) ========== */
+@media (max-width: 767px) {
+    .hc-view-profile-btn.k-button .k-button-text {
+        display: none !important;
+    }
+}
+
+/* Content-fit exception: 1400–1759px prevents appbar search/segment overlap. */
+@media (min-width: 1400px) and (max-width: 1759px) {
+    .hc-view-profile-btn.k-button .k-button-text {
+        display: none !important;
+    }
+    .hc-segment {
+        padding: 7px 10px !important;
+        font-size: 14px !important;
+    }
+}

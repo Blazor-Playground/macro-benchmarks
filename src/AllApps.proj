@@ -29,6 +29,7 @@
     <ProjectReference Include="avalonia-bench\AvaloniaBench.csproj" />
     <ProjectReference Include="igniteui-light\IgniteuiLight.csproj" />
     <ProjectReference Include="radzen-blazor\RadzenBlazor.csproj" />
+    <ProjectReference Include="telerik-blazor\TelerikBlazor.csproj" />
     <ProjectReference Include="blazor-perf\BlazorPerf.Client\BlazorPerf.Client.csproj" />
   </ItemGroup>
 

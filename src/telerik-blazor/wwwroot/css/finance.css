@@ -1,0 +1,388 @@
+/* Roboto is served locally (SIL OFL 1.1, see fonts/OFL-roboto.txt). */
+@font-face {
+    font-family: 'Roboto';
+    font-style: normal;
+    font-weight: 300 700;
+    font-display: swap;
+    src: url('../fonts/roboto-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+html,
+body {
+    font-family: var(--kendo-font-family);
+}
+
+h1:focus {
+    outline: none;
+}
+
+#blazor-error-ui {
+    background: var(--kendo-color-warning-subtle);
+    color: var(--kendo-color-warning-on-subtle);
+    bottom: 0;
+    box-shadow: var(--kendo-elevation-3);
+    display: none;
+    left: 0;
+    padding: var(--kendo-spacing-2) var(--kendo-spacing-5) var(--kendo-spacing-3);
+    position: fixed;
+    width: 100%;
+    z-index: 1000;
+}
+
+#blazor-error-ui .dismiss {
+    cursor: pointer;
+    position: absolute;
+    right: var(--kendo-spacing-3);
+    top: var(--kendo-spacing-2);
+}
+
+.blazor-error-boundary {
+    background-color: var(--kendo-color-error);
+    padding: var(--kendo-spacing-4) var(--kendo-spacing-4) var(--kendo-spacing-4) var(--kendo-spacing-15);
+    color: var(--kendo-color-on-error);
+}
+
+.blazor-error-boundary::after {
+    content: "An error has occurred."
+}
+
+
+/* TELERIK STYLES */
+
+/* Theme Variable Overrides */
+
+:root {
+    --kendo-translucency-base: 24%;
+    --kendo-translucency-blur-base: 8px;
+    --kendo-translucency-blur-step: 2px;
+}
+
+.k-grid .k-chip {
+/*    --kendo-color-success-subtle: var(--kendo-color-success-emphasis);
+    --kendo-color-warning-subtle: var(--kendo-color-warning-emphasis);
+    --kendo-color-error-subtle: var(--kendo-color-error-emphasis);
+    --kendo-color-success-on-subtle: var(--kendo-color-on-success);
+    --kendo-color-warning-on-subtle: var(--kendo-color-on-success);
+    --kendo-color-error-on-subtle: var(--kendo-color-on-success);*/
+    font-size: var(--kendo-font-size-xs);
+}
+
+/* Overall Layout and Drawer */
+
+body {
+    min-height: 100vh;
+    margin: 0;
+}
+
+.mainlayout-drawer {
+    flex: 1;
+    align-items: stretch;
+    overflow: hidden;
+}
+
+.mainlayout-drawer .k-drawer {
+    border-right: 1px solid var(--kendo-color-border);
+}
+
+/* Keep the mini drawer a usable navigation rail with Meridian's metrics. */
+.mainlayout-drawer.k-drawer-mini .k-drawer {
+    width: calc(var(--kendo-spacing-16) + var(--kendo-spacing-2));
+}
+
+.mainlayout-drawer.k-drawer-mini .k-drawer-wrapper {
+    width: 100% !important;
+}
+
+.appbar-menu-button {
+    display: none;
+}
+
+.k-overlay {
+    background-color: var(--kendo-color-inverse);
+}
+
+/* Top AppBar */
+
+div.appbar-top {
+    box-shadow: none;
+    padding-block: var(--kendo-spacing-6\.5);
+    padding-inline: var(--kendo-spacing-15);
+}
+
+.appbar-top.k-appbar.k-appbar-base {
+    background-color: transparent;
+}
+
+.appbar-top .k-appbar-section:last-child button {
+    border-color: var(--kendo-color-base);
+    color: var(--kendo-color-on-base);
+    background-color: var(--kendo-color-base);
+    background-image: none;
+}
+
+.search-textbox.k-input {
+    border-bottom-right-radius: var(--kendo-border-radius-lg) !important;
+    border-bottom-left-radius: var(--kendo-border-radius-lg) !important;
+    border-width: 0;
+    min-width: 150px;
+    max-width: 360px;
+    width: 25vw;
+}
+
+.greeting {
+    display: flex;
+    gap: var(--kendo-spacing-3);
+    align-items: center;
+    width: max-content;
+    line-height: var(--kendo-line-height-sm);
+}
+
+.greeting > span {
+    display: flex;
+    flex-direction: column;
+}
+
+.greeting strong {
+    font-size: var(--kendo-font-size-xl);
+}
+
+/* Main Content */
+#drawer-content-wrapper {
+    width: 100%;
+    max-width: 1140px;
+    box-sizing: border-box;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding-left: calc(var(--kendo-spacing-8) + var(--kendo-icon-size));
+}
+
+main {
+    flex: 1 1 auto;
+    margin-top: var(--kendo-spacing-5);
+    padding-inline: var(--kendo-spacing-15);
+}
+
+main:has(h1:first-child) {
+    grid-template-rows: min-content;
+}
+
+h1,
+h2,
+h3 {
+    margin: 0;
+    font-weight: normal;
+    line-height: var(--kendo-line-height-sm);
+}
+
+h1 {
+    font-size: calc(var(--kendo-font-size) * 1.7778);
+    letter-spacing: var(--kendo-letter-spacing-wide);
+    grid-column: span 12/span 12;
+}
+
+h2 {
+    font-size: calc(var(--kendo-font-size) * 1.1111);
+}
+
+.card-subtitle {
+    font-size: var(--kendo-font-size);
+    line-height: var(--kendo-line-height-sm);
+    letter-spacing: var(--kendo-letter-spacing-wide);
+}
+
+.progressbar-wrapper > div:first-child {
+    font-size: var(--kendo-font-size-lg);
+    line-height: var(--kendo-line-height-sm);
+    letter-spacing: var(--kendo-letter-spacing-wide);
+}
+
+.progressbar-wrapper + .progressbar-wrapper {
+    margin-top: var(--kendo-spacing-2);
+}
+
+.k-arcgauge .center-label {
+    margin-bottom: calc(var(--kendo-font-size) * -0.8);
+    color: var(--kendo-color-series-b);
+    font-size: calc(var(--kendo-font-size) * 2);
+}
+
+.k-grid th.k-table-th {
+    border-inline-start-color: inherit;
+}
+
+.k-grid .centered-header .k-cell-inner>.k-link {
+    justify-content: center;
+}
+
+.k-grid .right-header .k-cell-inner>.k-link {
+    justify-content: end;
+}
+
+.uicard .k-form-layout > .k-form-field:first-child,
+.uicard .k-form-layout.k-grid-cols-2 > .k-form-field:first-child + .k-form-field {
+    margin-top: 0;
+}
+
+.ai-prompt textarea {
+    min-height: calc(var(--kendo-font-size) * 4);
+}
+
+/* Bottom AppBar */
+
+div.appbar-bottom {
+    z-index: 1;
+    background-color: var(--kendo-color-surface);
+    color: var(--kendo-color-subtle);
+    line-height: var(--kendo-line-height-sm);
+}
+
+div.appbar-bottom.narrow {
+    margin-inline: var(--kendo-spacing-15);
+}
+
+.appbar-bottom a:not(:hover) {
+    text-decoration: none;
+}
+
+/* AI Assistant */
+
+.header-cursor-pointer .k-panelbar-header > .k-link {
+    cursor: pointer;
+}
+
+.faq-answer {
+    padding: var(--kendo-spacing-4) var(--kendo-spacing-6);
+}
+
+.k-prompt-view .k-actions-horizontal button {
+    padding: var(--kendo-spacing-2) var(--kendo-spacing-2\.5);
+}
+
+/* Investements */
+.asset {
+    line-height: var(--kendo-line-height-lg);
+}
+
+.no-content-padding .k-tabstrip-content {
+    padding-inline: 0;
+}
+
+/* Settings */
+
+div.centered-calendar {
+    margin: 0 auto;
+    width: 100%;
+}
+
+.settings-description {
+    margin: 0;
+    color: var(--kendo-color-subtle);
+}
+
+.preference-list {
+    display: grid;
+    gap: var(--kendo-spacing-4);
+}
+
+.status-list {
+    display: grid;
+    gap: var(--kendo-spacing-4);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.status-list__item {
+    border-bottom: 1px solid var(--kendo-color-border);
+    padding-bottom: var(--kendo-spacing-4);
+}
+
+.status-list__item:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+
+.status-list__meta {
+    color: var(--kendo-color-subtle);
+    font-size: var(--kendo-font-size-sm);
+}
+
+.empty-state {
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+    gap: var(--kendo-spacing-4);
+    margin-inline: auto;
+    max-width: 36rem;
+    padding-block: var(--kendo-spacing-12);
+    text-align: center;
+}
+
+.empty-state p {
+    margin: 0;
+    color: var(--kendo-color-subtle);
+}
+
+
+/* Narrow screens: collapse the mini drawer rail and use the full width */
+
+@media (max-width: 767px) {
+    .mainlayout-drawer.k-drawer-mini .k-drawer:not(.k-drawer-expanded) {
+        width: 0;
+        min-width: 0;
+        overflow: hidden;
+        border-right: 0;
+    }
+
+    #drawer-content-wrapper {
+        padding-left: 0;
+    }
+
+    div.appbar-top,
+    div.appbar-top.k-appbar {
+        flex-wrap: wrap;
+        gap: var(--kendo-spacing-2);
+        padding-inline: var(--kendo-spacing-4);
+        padding-block: var(--kendo-spacing-3);
+    }
+
+    .appbar-menu-button {
+        display: inline-flex;
+        margin-inline-end: var(--kendo-spacing-2);
+    }
+
+    .appbar-top .k-appbar-section:first-child {
+        display: flex;
+        align-items: center;
+    }
+
+    main {
+        padding-inline: var(--kendo-spacing-4);
+        min-width: 0;
+    }
+
+    div.appbar-bottom.narrow {
+        margin-inline: var(--kendo-spacing-4);
+    }
+
+    .appbar-bottom .k-appbar-section {
+        min-width: 0;
+        max-width: 100%;
+        white-space: normal;
+    }
+
+    .appbar-bottom .appbar-bottom__content--padded {
+        padding-left: 0 !important;
+    }
+
+    .k-grid .k-table {
+        min-width: 640px;
+    }
+
+    .k-grid .k-grid-content,
+    .k-grid .k-grid-header-wrap {
+        overflow-x: auto;
+    }
+}

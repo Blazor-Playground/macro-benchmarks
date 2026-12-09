@@ -1,0 +1,389 @@
+/* ========== HEADING ========== */
+.hc-heading { display: flex; flex-direction: column; gap: 8px; width: 100%; position: relative; z-index: 1; }
+.hc-heading h1 {
+    font-weight: 600; font-size: 42px; line-height: 120%;
+    color: var(--kendo-color-on-app-surface); margin: 0;
+}
+.hc-heading p {
+    font-weight: 400; font-size: 16px; line-height: 150%;
+    color: var(--kendo-color-subtle); margin: 0;
+}
+
+/* ========== MAIN 2-COL ========== */
+.hc-main {
+    display: flex;
+    gap: 32px;
+    width: 100%;
+    position: relative;
+    z-index: 1;
+}
+.hc-left { display: flex; flex-direction: column; flex: 1 1 70%; min-width: 0; }
+.hc-right { width: 30%; min-width: min(320px, 100%); position: relative; }
+
+/* ========== CARDS ========== */
+.hc-card {
+    background: var(--kendo-color-surface-alt);
+    box-shadow: var(--kendo-elevation-1);
+    border-radius: var(--kendo-border-radius-xxl);
+    padding: 24px;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.hc-card-title {
+    font-weight: 700; font-size: 24px; line-height: 150%;
+    color: var(--kendo-color-on-app-surface); margin: 0 0 20px 0;
+}
+
+/* ========== SCHEDULER OVERRIDES ========== */
+.hc-scheduler-wrapper ::deep .k-scheduler {
+    border-radius: var(--kendo-border-radius-xxl);
+    border: 1px solid rgba(23, 56, 99, 0.06);
+    font-family: var(--kendo-font-family);
+    box-shadow: none;
+}
+.hc-scheduler-wrapper ::deep .k-scheduler .k-scheduler-toolbar {
+    background: var(--kendo-color-surface-alt);
+    border-bottom: 1px solid rgba(23, 56, 99, 0.06);
+    padding: 10px 16px;
+}
+/* Soften grid lines */
+.hc-scheduler-wrapper ::deep .k-scheduler .k-scheduler-cell,
+.hc-scheduler-wrapper ::deep .k-scheduler td,
+.hc-scheduler-wrapper ::deep .k-scheduler th {
+    border-color: var(--kendo-color-border);
+}
+.hc-scheduler-wrapper ::deep .k-scheduler .k-scheduler-head {
+    border-color: var(--kendo-color-border);
+}
+.hc-scheduler-wrapper ::deep .k-scheduler .k-scheduler-times td {
+    font-size: 13px;
+    color: var(--kendo-color-subtle);
+    font-weight: 400;
+}
+/* Date header */
+.hc-scheduler-wrapper ::deep .k-scheduler .k-scheduler-header th {
+    font-size: 13px;
+    color: var(--kendo-color-subtle);
+    font-weight: 500;
+    border-color: var(--kendo-color-border);
+}
+/* Event styling */
+.hc-scheduler-wrapper ::deep .k-scheduler .k-event {
+    background: var(--kendo-color-secondary-subtle);
+    border-left: 4px solid var(--kendo-color-secondary-emphasis);
+    border-top: none;
+    border-right: none;
+    border-bottom: none;
+    color: var(--kendo-color-secondary-active);
+    border-radius: 10px;
+    font-size: 13px;
+    box-shadow: 0 1px 3px rgba(99, 102, 251, 0.08);
+    padding: 4px 8px;
+}
+.hc-scheduler-wrapper ::deep .k-scheduler .k-event:hover {
+    background: var(--kendo-color-secondary-subtle-active);
+}
+/* Keep selected-event appearance consistent with custom non-selected styling.
+   Meridian's .k-event.k-selected has higher specificity than .k-event and would
+   otherwise override the custom background/border with theme secondary colors. */
+.hc-scheduler-wrapper ::deep .k-scheduler .k-event.k-selected {
+    background: var(--kendo-color-secondary-subtle-active);
+    border-left: 4px solid var(--kendo-color-secondary-emphasis);
+    color: var(--kendo-color-secondary-active);
+    box-shadow: none;
+}
+.hc-scheduler-wrapper ::deep .k-scheduler .k-event .k-event-template {
+    font-family: var(--kendo-font-family);
+    font-size: 13px;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+.hc-scheduler-wrapper ::deep .k-scheduler .k-event .k-event-actions {
+    display: none !important;
+}
+.hc-scheduler-wrapper ::deep .k-scheduler .k-event .k-event-title {
+    padding: 0 !important;
+    margin: 0 !important;
+    text-indent: 0 !important;
+}
+/* Custom event content */
+.hc-event-title {
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--kendo-color-secondary-active);
+    line-height: 1.4;
+}
+.hc-event-meta {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--kendo-color-secondary);
+    opacity: 0.8;
+    margin-top: 2px;
+}
+/* View selector — segmented control */
+.hc-scheduler-wrapper ::deep .k-scheduler .k-scheduler-views {
+    background: rgba(255, 255, 255, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: var(--kendo-border-radius-full);
+    padding: 2px;
+    gap: 0;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.hc-scheduler-wrapper ::deep .k-scheduler .k-scheduler-views .k-button {
+    border-radius: var(--kendo-border-radius-full) !important;
+    border: none !important;
+    background: transparent !important;
+    font-family: var(--kendo-font-family);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 5px 14px;
+    color: var(--kendo-color-subtle);
+    box-shadow: none !important;
+    min-width: auto;
+    line-height: 1.4;
+}
+.hc-scheduler-wrapper ::deep .k-scheduler .k-scheduler-views .k-button.k-selected {
+    background: var(--kendo-color-surface-alt) !important;
+    color: var(--kendo-color-on-app-surface);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08) !important;
+}
+.hc-scheduler-wrapper ::deep .k-scheduler .k-scheduler-views .k-button:hover:not(.k-selected) {
+    background: rgba(255, 255, 255, 0.5) !important;
+    color: var(--kendo-color-on-app-surface);
+}
+/* Navigation buttons */
+.hc-scheduler-wrapper ::deep .k-scheduler .k-scheduler-navigation .k-button {
+    font-family: var(--kendo-font-family);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--kendo-color-subtle);
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+.hc-scheduler-wrapper ::deep .k-scheduler .k-scheduler-navigation .k-button:hover {
+    color: var(--kendo-color-on-app-surface);
+    background: rgba(255, 255, 255, 0.4) !important;
+}
+.hc-scheduler-wrapper ::deep .k-scheduler .k-nav-current {
+    font-family: var(--kendo-font-family);
+    font-weight: 500;
+    font-size: 14px;
+    color: var(--kendo-color-on-app-surface);
+}
+/* AllDay row */
+.hc-scheduler-wrapper ::deep .k-scheduler .k-scheduler-head .k-scheduler-group:first-child {
+    border-color: var(--kendo-color-border);
+}
+/* Hide built-in footer */
+.hc-scheduler-wrapper ::deep .k-scheduler .k-scheduler-footer {
+    display: none;
+}
+/* Footer */
+.hc-scheduler-footer {
+    display: flex;
+    justify-content: flex-start;
+    padding: 16px 0 0;
+}
+.hc-scheduler-footer-btn {
+    font-family: var(--kendo-font-family);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 20px;
+    background: transparent;
+    color: var(--kendo-color-primary);
+    border: 1px solid var(--kendo-color-primary-emphasis);
+    border-radius: var(--kendo-border-radius-xl);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background var(--kendo-duration-rapid) var(--kendo-easing-standard), border-color var(--kendo-duration-rapid) var(--kendo-easing-standard);
+}
+.hc-scheduler-footer-btn:hover {
+    background: rgba(35, 42, 54, 0.04);
+    border-color: var(--kendo-color-subtle);
+}
+.hc-scheduler-footer-btn svg {
+    width: 14px;
+    height: 14px;
+}
+
+/* ========== RIGHT COL — DAILY TASKS ========== */
+.hc-right-card {
+    background: var(--kendo-color-surface-alt);
+    box-shadow: var(--kendo-elevation-1);
+    border-radius: var(--kendo-border-radius-xxl);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1;
+}
+
+.hc-tasks-header {
+    padding: 24px 24px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.hc-tasks-header-title {
+    font-weight: 700; font-size: 24px; line-height: 150%;
+    color: var(--kendo-color-on-app-surface); margin: 0; flex-shrink: 0;
+}
+
+.hc-tasks-search {
+    display: flex;
+    align-items: center;
+    padding: 2px 8px;
+    flex: 1;
+    height: 36px;
+    background: var(--kendo-color-surface-alt);
+    border: 1px solid rgba(23, 56, 99, 0.08);
+    border-radius: var(--kendo-border-radius-full);
+    gap: 4px;
+}
+.hc-tasks-search ::deep .k-input {
+    border: none; background: transparent; box-shadow: none;
+    height: 100%; min-height: 0;
+}
+.hc-tasks-search ::deep .k-input-inner {
+    font-family: var(--kendo-font-family);
+    font-size: 14px; color: var(--kendo-color-on-app-surface); padding: 2px 4px;
+}
+.hc-tasks-search ::deep .k-input-inner::placeholder { color: var(--kendo-color-subtle); }
+
+.hc-tasks-add-btn {
+    height: 36px; min-width: 36px; max-width: 36px;
+    background: var(--kendo-color-primary); border: 1px solid var(--kendo-color-primary);
+    border-radius: var(--kendo-border-radius-full);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; color: var(--kendo-color-surface-alt); flex-shrink: 0;
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    transition: max-width var(--kendo-duration-speedy) var(--kendo-easing-standard), padding var(--kendo-duration-speedy) var(--kendo-easing-standard), gap var(--kendo-duration-speedy) var(--kendo-easing-standard), background var(--kendo-duration-rapid) var(--kendo-easing-standard);
+}
+.hc-tasks-add-btn:hover {
+    background: var(--kendo-color-primary-hover);
+    max-width: 160px;
+    padding: 0 14px 0 10px;
+    gap: 6px;
+}
+.hc-tasks-add-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+.hc-tasks-add-btn-text {
+    font-family: var(--kendo-font-family);
+    font-size: 14px; font-weight: 500;
+    color: var(--kendo-color-surface-alt);
+    opacity: 0;
+    max-width: 0;
+    overflow: hidden;
+    transition: opacity var(--kendo-duration-swift) var(--kendo-easing-standard) var(--kendo-duration-immediate), max-width var(--kendo-duration-speedy) var(--kendo-easing-standard);
+}
+.hc-tasks-add-btn:hover .hc-tasks-add-btn-text {
+    opacity: 1;
+    max-width: 100px;
+}
+
+/* Task list (TelerikListView) */
+::deep .hc-tasks-listview {
+    border: none;
+    background: transparent;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+::deep .hc-tasks-listview .k-listview-content {
+    padding: 0 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+}
+
+.hc-task-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--kendo-color-surface-alt);
+    border: 1px solid rgba(23, 56, 99, 0.06);
+    border-radius: var(--kendo-border-radius-xl);
+    transition: box-shadow var(--kendo-duration-speedy) var(--kendo-easing-standard), border-color var(--kendo-duration-speedy) var(--kendo-easing-standard);
+}
+.hc-task-item:hover {
+    border-color: rgba(99, 102, 251, 0.15);
+    box-shadow: 0px 8px 20px rgba(0, 100, 200, 0.1);
+}
+
+::deep .hc-task-checkbox.k-checkbox {
+    width: 22px; height: 22px; min-width: 22px;
+    border: 2px solid var(--kendo-color-primary-emphasis);
+    border-radius: 50%;
+    cursor: pointer;
+    background: var(--kendo-color-surface-alt);
+    transition: all var(--kendo-duration-quick) var(--kendo-easing-standard);
+}
+::deep .hc-task-checkbox.k-checkbox:checked {
+    background: var(--kendo-color-primary);
+    border-color: var(--kendo-color-primary);
+    color: var(--kendo-color-surface-alt);
+}
+
+.hc-task-text {
+    flex: 1;
+    font-size: 15px;
+    line-height: 150%;
+    color: var(--kendo-color-on-app-surface);
+}
+.hc-task-text.completed {
+    text-decoration: line-through;
+    color: var(--kendo-color-subtle);
+}
+
+.hc-priority-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 4px 10px;
+    border-radius: var(--kendo-border-radius-full);
+    font-size: 12px; line-height: 133%;
+    white-space: nowrap;
+    font-weight: 500;
+    flex-shrink: 0;
+}
+.hc-priority-high { background: var(--kendo-color-error-subtle); border: 1px solid var(--kendo-color-error-emphasis); color: var(--kendo-color-error-on-subtle); }
+.hc-priority-medium { background: var(--kendo-color-warning-subtle); border: 1px solid var(--kendo-color-warning-emphasis); color: var(--kendo-color-warning-on-subtle); }
+.hc-priority-low { background: var(--kendo-color-success-subtle); border: 1px solid var(--kendo-color-success-emphasis); color: var(--kendo-color-success-on-subtle); }
+
+/* ========== RESPONSIVE ========== */
+@media (max-width: 1199px) {
+    .hc-main { flex-direction: column; }
+    .hc-left { flex: 1 1 auto; }
+    .hc-right { width: 100%; min-width: 0; position: static; }
+    .hc-right-card { position: static; max-height: 650px; }
+}
+
+@media (max-width: 991px) {
+    .hc-heading h1 { font-size: 32px; }
+}
+
+@media (max-width: 575px) {
+    .hc-heading h1 { font-size: 26px; }
+    .hc-heading p { font-size: 14px; }
+    .hc-card { padding: 16px; }
+    .hc-card-title { font-size: 20px; margin-bottom: 16px; }
+    .hc-tasks-header-title { font-size: 20px; }
+    .hc-tasks-header { flex-wrap: wrap; }
+}

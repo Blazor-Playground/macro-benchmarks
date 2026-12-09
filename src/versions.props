@@ -46,6 +46,7 @@
     <MicrosoftExtensionsLoggingVersion>9.0.0</MicrosoftExtensionsLoggingVersion>
     <MudBlazorVersion>9.1.0</MudBlazorVersion>
     <RadzenBlazorVersion>13.1.0</RadzenBlazorVersion>
+    <TelerikUIForBlazorVersion>16.1.0</TelerikUIForBlazorVersion>
     <MudBlazorAspNetCoreVersion>9.0.3</MudBlazorAspNetCoreVersion>
     <BlazorAnalyticsVersion>4.0.0</BlazorAnalyticsVersion>
     <BytexDigitalCookieConsentVersion>1.2.1</BytexDigitalCookieConsentVersion>

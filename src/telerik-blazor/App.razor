@@ -1,0 +1,28 @@
+@inject RenderTracker Tracker
+
+<div id="page-content">
+    <Router AppAssembly="typeof(App).Assembly" OnNavigateAsync="OnNavigate">
+        <Found Context="routeData">
+            <RouteView RouteData="routeData" DefaultLayout="typeof(GalleryLayout)" />
+            <FocusOnNavigate RouteData="routeData" Selector="h1" />
+        </Found>
+        <NotFound>
+            <LayoutView Layout="typeof(GalleryLayout)">
+                <h1>Page not included</h1>
+                <p>This offline benchmark includes only the routed pages listed in the gallery.</p>
+                <a href="">Return to the gallery</a>
+            </LayoutView>
+        </NotFound>
+    </Router>
+</div>
+<RenderComplete Generation="@Tracker.Generation" />
+
+@code {
+    private Task OnNavigate(NavigationContext context)
+    {
+        Tracker.BeginNavigation();
+        return Task.CompletedTask;
+    }
+
+    protected override void OnInitialized() => BenchmarkInterop.SetManagedReady();
+}

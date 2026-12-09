@@ -14,6 +14,7 @@ const WALKTHROUGHS: Readonly<Record<string, string>> = {
     'igniteui-light': 'igniteui-walkthrough',
     'radzen-blazor': 'radzen-walkthrough',
     'telerik-blazor': 'telerik-walkthrough',
+    'devexpress-blazor': 'devexpress-walkthrough',
     'semi-avalonia': 'semi-walkthrough',
     'uno-gallery': 'uno-walkthrough',
 };

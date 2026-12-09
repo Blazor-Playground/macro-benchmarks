@@ -30,6 +30,7 @@
     <ProjectReference Include="igniteui-light\IgniteuiLight.csproj" />
     <ProjectReference Include="radzen-blazor\RadzenBlazor.csproj" />
     <ProjectReference Include="telerik-blazor\TelerikBlazor.csproj" />
+    <ProjectReference Include="devexpress-blazor\DevExpressBlazor.csproj" />
     <ProjectReference Include="blazor-perf\BlazorPerf.Client\BlazorPerf.Client.csproj" />
   </ItemGroup>
 

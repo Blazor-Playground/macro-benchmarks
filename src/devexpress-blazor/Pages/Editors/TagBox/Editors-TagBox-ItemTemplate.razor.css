@@ -1,0 +1,71 @@
+.tagbox-item-template {
+    display: flex;
+    align-items: center;
+}
+
+.tagbox-tag-template {
+    display: flex;
+    align-items: center;
+    padding: 0.125em 0.5em 0.125em 0;
+    position: relative;
+}
+
+.tagbox-tag-template:before {
+    content: " ";
+    position: absolute;
+    background-color: currentColor;
+    opacity: 0.15;
+    border-radius: 16px;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    pointer-events: none;
+}
+
+.tagbox-item-template-employee-photo,
+.tagbox-tag-template-employee-photo {
+    margin-right: 0.5em;
+    border-radius: 16px;
+    border: 0 solid #000;
+}
+
+.tagbox-item-template-employee-photo {
+    border-radius: 50%;
+    width: 2rem;
+    height: 2rem;
+}
+
+.tagbox-tag-template-employee-photo {
+    width: 24px;
+    height: 24px;
+    margin-left: 0.125rem;
+}
+
+.tagbox-item-template-employee-home-phone {
+    opacity: 0.65;
+    display: block;
+}
+
+.tagbox-tag-template-close-btn-icon {
+    height: 1.25rem;
+    width: 1.25rem;
+    margin-left: 0.25rem;
+    mask-image: url(images/icons/dismiss.svg);
+    -webkit-mask-image: url("images/icons/dismiss.svg");
+    mask-repeat: no-repeat;
+    -webkit-mask-repeat: no-repeat;
+    background-color: currentColor;
+    mask-size: 100% 100%;
+    cursor: pointer;
+}
+
+.dxbl-sm .tagbox-tag-template-close-btn-icon {
+    height: 1rem;
+    width: 1rem;
+}
+
+.dxbl-lg .tagbox-tag-template-close-btn-icon {
+    height: 1.5rem;
+    width: 1.5rem;
+}

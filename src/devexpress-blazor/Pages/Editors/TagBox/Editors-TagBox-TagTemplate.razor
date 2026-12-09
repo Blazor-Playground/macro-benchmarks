@@ -1,0 +1,51 @@
+﻿<DemoPageSectionComponent Id="Editors-TagBox-TagTemplate" ShowSizeMode="true">
+    <ChildContentWithParameters Context="Params">
+        @inject WorldcitiesDataService WorldcitiesDataService
+
+        <label for="tbTagTemplate" class="demo-text cw-480 mb-1">
+            Cities
+        </label>
+        <DxTagBox Data="@Data"
+                  TextFieldName="@nameof(City.CityName)"
+                  TData="City"
+                  TValue="City"
+                  AllowCustomTags="true"
+                  @bind-Tags="@Tags"
+                  ListRenderMode="ListRenderMode.Virtual"
+                  SizeMode="Params.SizeMode"
+                  CssClass="cw-480"
+                  InputId="tbTagTemplate">
+            <TagDisplayTemplate Context="tagContext">
+                <div class="@GetTagClass(tagContext.IsCustom ? tagContext.DisplayText : tagContext.DataItem.CityName)">
+                    @tagContext.DisplayText
+                    <div @onclick="@tagContext.RemoveTagAction" class="tagbox-tag-template-close-btn-icon" role="button" aria-label="Remove tag"></div>
+                </div>
+            </TagDisplayTemplate>
+        </DxTagBox>
+    </ChildContentWithParameters>
+
+    @code {
+        IEnumerable<City> Data { get; set; }
+        IEnumerable<string> Tags { get; set; }
+
+        protected override async Task OnInitializedAsync() {
+            Data = await WorldcitiesDataService.GetCitiesAsync();
+            Tags = new List<string>() { "New York", "Los Angeles", "Tokyo" };
+        }
+
+        string GetTagClass(string cityName) {
+            var result = "tagbox-tag-template";
+            switch(cityName) {
+                case "New York":
+                    result += " tagbox-tag-template-NY";
+                    break;
+                case "Los Angeles":
+                    result += " tagbox-tag-template-LA";
+                    break;
+                default:
+                    break;
+            }
+            return result;
+        }
+    }
+</DemoPageSectionComponent>

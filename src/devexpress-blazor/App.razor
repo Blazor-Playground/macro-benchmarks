@@ -1,0 +1,47 @@
+﻿@using BlazorDemo.Configuration
+@inject DemoConfiguration DemoConfiguration
+@inject BlazorDemo.Services.DemoThemeService Themes
+@inject ICspNonceWriter NonceProvider
+@inject RenderTracker Tracker
+
+@DxResourceManager.RegisterScripts()
+
+<div id="page-content" style="display: contents">
+<Router AppAssembly="@typeof(App).Assembly" OnNavigateAsync="OnNavigate">
+    <Found Context="routeData">
+        <RouteView RouteData="@routeData" DefaultLayout="@(typeof(MainLayout))" />
+        <RouteRendered Route="@routeData" />
+    </Found>
+    <NotFound>
+        <LayoutView Layout="@(typeof(Error404Layout))">
+            <div class="full-height">
+                <div class="page-not-found">
+                    <span class="error-icon"></span>
+                    <p>The page you requested was not found</p>
+                </div>
+            </div>
+        </LayoutView>
+        <RouteRendered Route="@Tracker.Generation" />
+    </NotFound>
+</Router>
+</div>
+<RenderComplete Generation="@Tracker.Generation" />
+
+@code {
+    [Parameter]
+    public string CspStyleNonce { get; set; }
+
+    protected override void OnInitialized() {
+        base.OnInitialized();
+
+        if(!string.IsNullOrEmpty(CspStyleNonce))
+            NonceProvider.SetNonce(CspStyleNonce);
+
+        BenchmarkInterop.SetManagedReady();
+    }
+
+    Task OnNavigate(NavigationContext context) {
+        Tracker.BeginNavigation();
+        return Task.CompletedTask;
+    }
+}

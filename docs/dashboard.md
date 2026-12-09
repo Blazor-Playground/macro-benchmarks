@@ -23,7 +23,7 @@ The R2R presets are `aot` and `r2r-pgo`, which follow the selected SDK's
 composite default. Retired and unknown presets in historical data are ignored
 by filters and charts.
 
-The Radzen and Telerik walkthroughs are measured only on desktop Chrome. Their
+The Radzen, Telerik and DevExpress walkthroughs are measured only on desktop Chrome. Their
 charts use those measurements even when the profile filter is set to mobile.
 Runtime and preset filters still apply.
 
@@ -290,8 +290,8 @@ node --experimental-strip-types tests/helpers/serve-viewer.mjs
 using CoreCLR and the `no-workload` preset. The Pages deployment copies this
 viewer to the site root. Static sample apps deploy with CoreCLR starting
 with .NET 12. Older sample app deployments and Uno Gallery still use Mono.
-Telerik Blazor is never deployed because its output contains commercially
-licensed binaries, so the dashboard hides its app link.
+Telerik Blazor and DevExpress Blazor are never deployed because their output
+contains commercially licensed binaries, so the dashboard hides their app links.
 If the selected SDK has no Mono runtime pack and no custom pack is supplied,
 the existing Uno Gallery snapshot stays in place.
 The project restores locked viewer npm dependencies, compiles TypeScript before

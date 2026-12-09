@@ -1,0 +1,67 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+  <PropertyGroup>
+    <TargetFramework>$(BenchmarkTargetFramework)</TargetFramework>
+    <DashName>devexpress-blazor</DashName>
+    <!-- The demo's code viewer and spell checker read embedded resources named BlazorDemo.<path>. -->
+    <RootNamespace>BlazorDemo</RootNamespace>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Unguarded JS interop calls and other analyzer findings in the upstream sample code. -->
+    <NoWarn>$(NoWarn);BL0016;CS0618;CS8632;DX0006;DX0025</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="$(MicrosoftAspNetCoreVersion)" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="$(MicrosoftAspNetCoreVersion)" PrivateAssets="all" Condition="'$(MicrosoftAspNetCoreVersion)' == '$(BundledNETCoreAppPackageVersion)'" />
+    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="$(MicrosoftAspNetCoreVersion)" />
+    <PackageReference Include="DevExpress.Blazor" Version="$(DevExpressVersion)" />
+    <PackageReference Include="DevExpress.Blazor.PivotTable" Version="$(DevExpressVersion)" />
+    <PackageReference Include="DevExpress.Blazor.RichEdit" Version="$(DevExpressVersion)" />
+    <PackageReference Include="DevExpress.Images.Blazor" Version="$(DevExpressVersion)" />
+    <PackageReference Include="DevExtreme.AspNet.Data" Version="$(DevExtremeAspNetDataVersion)" />
+    <PackageReference Include="Markdig" Version="$(MarkdigVersion)" />
+  </ItemGroup>
+
+  <!-- Mirrors the upstream BlazorDemo.Wasm.Core item lists: most page code-behind files are embedded for the code viewer only. -->
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <Compile Include="Benchmark\**\*.cs" />
+    <Compile Include="Configuration\**\*.cs" />
+    <Compile Include="Data\**\*.cs" />
+    <Compile Include="DataProviders\**\*.cs" />
+    <Compile Include="DataSources\Helpers\VehiclesData.cs" />
+    <Compile Include="DemoData\**\*.cs" />
+    <Compile Include="DocumentMetadata\**\*.cs" />
+    <Compile Include="Gallery\**\*.cs" />
+    <Compile Include="Services\**\*.cs" />
+    <Compile Include="Shared\**\*.cs" />
+    <Compile Include="Wasm\**\*.cs" />
+    <Compile Include="Pages\Charts\DrillDown\Charts-DrillDown.razor.cs" />
+    <Compile Include="Pages\Editors\Common\Models\*.cs" />
+    <Compile Include="Pages\Editors\ColorPalette\Models\*.cs" />
+    <Compile Include="Pages\FilterBuilder\FilterBuilder-OperatorCustomization.razor.cs" />
+    <Compile Include="Pages\Icons\IconExplorer\*.cs" />
+    <Compile Include="Pages\Layout\Drawer\*.cs" />
+    <Compile Include="Pages\PivotTable\Filtering\CustomFilters\MPGCustomFilterItem.cs" />
+    <Compile Include="Pages\TreeList\TreeListRenderHelper.cs" />
+
+    <Content Include="**\*.razor" Exclude="bin\**;obj\**;wwwroot\**" />
+    <Content Include="Pages\**\*.md" />
+    <Content Include="Pages\**\*.razor.css;Shared\**\*.razor.css" />
+    <Content Include="Pages\Icons\IconExplorer\IconDetail.razor.js" />
+    <Content Include="wwwroot\**\*" />
+
+    <EmbeddedResource Include="DemoData\demo-metadata.json" />
+    <EmbeddedResource Include="Pages\CodeSnippets\**\*.cs" />
+    <EmbeddedResource Include="Data\Dictionaries\*" />
+  </ItemGroup>
+  <Target Name="EmbedDemoSourceCode" BeforeTargets="PreBuildEvent">
+    <ItemGroup>
+      <EmbeddedResource Include="Pages\**\*.*" Exclude="Pages\CodeSnippets\**\*.*" />
+      <EmbeddedResource Include="Data\**\*.cs" />
+      <EmbeddedResource Include="DataProviders\**\*.*" />
+      <EmbeddedResource Include="Services\**\*.*" />
+      <EmbeddedResource Include="wwwroot\css\*.css" />
+      <EmbeddedResource Include="DataUtils.cs" />
+    </ItemGroup>
+  </Target>
+</Project>

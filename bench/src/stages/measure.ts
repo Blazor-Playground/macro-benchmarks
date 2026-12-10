@@ -54,6 +54,7 @@ import {
     runParamsCountServerStress, runTooManyComponentsServerStress,
 } from '../lib/blazor-perf-bench.js';
 import { startKestrelServer, type KestrelServer } from '../lib/kestrel-launcher.js';
+import { externalRequestError, isExternalRequestError, recordExternalRequests } from '../lib/external-requests.js';
 import { type WalkthroughOpts, type WalkthroughResult as WalkthroughFnReturn, hasOtel } from '../lib/walkthrough-types.js';
 import { type SampleStats, computeStats, formatStats, sortedMedian, sortedIQM } from '../lib/stats.js';
 import type { CDPSession, Page, BrowserContext, Browser } from 'playwright';
@@ -1260,6 +1261,7 @@ async function measureBrowser(
     } : null;
 
     let lastError: Error | null = null;
+    const externalRequests = new Set<string>();
 
     try {
         for (let attempt = 0; attempt <= maxRetries; attempt++) {
@@ -1282,11 +1284,11 @@ async function measureBrowser(
                 '--disable-renderer-backgrounding',
                 '--disable-backgrounding-occluded-windows',
             ] : undefined;
-            const launchBrowser = () => browserType.launch({
+            const launchBrowser = async () => recordExternalRequests(await browserType.launch({
                 channel: isChromium ? ctx.chromiumChannel : undefined,
                 headless: ctx.headless,
                 args: launchArgs,
-            });
+            }), externalRequests);
             const browser = await launchBrowser();
             try {
                 const result = await runBrowserSession(
@@ -1298,8 +1300,11 @@ async function measureBrowser(
                 await sleep(100);
                 try { await browser.close(); } catch { /* already closed for allSelfNav */ }
                 await sleep(400);
+                if (externalRequests.size > 0) throw externalRequestError(externalRequests);
                 return result;
             } catch (e) {
+                // Retrying cannot make an app offline.
+                if (isExternalRequestError(e)) throw e;
                 lastError = e instanceof Error ? e : new Error(String(e));
                 try {
                     await browser.close();

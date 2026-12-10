@@ -68,7 +68,7 @@ The CLI executes stages in the order specified by `--stages`:
 ### Measurement
 | Stage | Purpose |
 |-------|---------|
-| `measure` | For each (app × preset × engine × profile): start HTTP server, launch browser/CLI, collect all metrics, write result JSON |
+| `measure` | For each (app × preset × engine × profile): start HTTP server, launch browser/CLI, collect all metrics, write result JSON. Any browser request that leaves the local server fails that measurement |
 | `measure-dev-loop` | Live clean-Debug build/run/edit/render with isolated copies and optional historical Mono baselines |
 | `transform-debug-views` | Local, provenance-preserving clean-Debug static views without tracking or Git updates |
 | `publish-debug-views` | Explicit Debug publication; recompute the merge against the latest gh-pages state on every retry |

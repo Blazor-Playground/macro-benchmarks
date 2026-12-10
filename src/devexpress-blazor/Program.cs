@@ -98,6 +98,7 @@ namespace BlazorDemo.Wasm {
             services.AddSingleton<IRangeSelectorZoomingDataProvider, RangeSelectorZoomingDataProvider>();
             services.AddSingleton<IPopulationDataProvider, PopulationDataProvider>();
             services.AddSingleton<IOrderDataProvider, OrderDataProvider>();
+            services.AddSingleton<IMapApiKeyProvider, MapApiKeyProvider>();
 
             services.AddNotSupportedDemoServices();
 #pragma warning disable DX0006

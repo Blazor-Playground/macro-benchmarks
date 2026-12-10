@@ -35,6 +35,7 @@ public static class GalleryPages
         new("Data Editors", "Time Edit", "TimeEdit"),
         new("Data Visualization", "Bar Gauge", "BarGaugeGeometry"),
         new("Data Visualization", "Charts", "Charts"),
+        new("Data Visualization", "Map", "Map"),
         new("Data Visualization", "Pivot Grid", "PivotGrid"),
         new("Data Visualization", "Range Selector", "RangeSelectorOverview"),
         new("Layout", "Carousel", "Carousel"),

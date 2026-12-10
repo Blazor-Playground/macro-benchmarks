@@ -135,7 +135,7 @@ and [local commands](cli-reference.md#clean-debug).
 | `mud-walkthrough` | ms | MUD Blazor interaction scenario |
 | `radzen-walkthrough` | ms | Visit every included offline Radzen gallery page and wait for async initialization and rendering; initial load and final return home excluded |
 | `telerik-walkthrough` | ms | Visit all 24 offline Telerik Healthcare and Financial Dashboard pages and wait for async initialization and rendering; initial load and final return to the gallery excluded |
-| `devexpress-walkthrough` | ms | Visit the first demo page of each of 60 offline DevExpress catalog components and wait for async initialization, demo data preparation and rendering; initial load and final return to the gallery excluded |
+| `devexpress-walkthrough` | ms | Visit the first demo page of each of 61 offline DevExpress catalog components and wait for async initialization, demo data preparation and rendering; initial load and final return to the gallery excluded |
 | `uno-walkthrough` | ms | Uno Gallery navigation scenario |
 | `semi-walkthrough` | ms | Semi Avalonia: select each demo page and wait until it is rendered |
 

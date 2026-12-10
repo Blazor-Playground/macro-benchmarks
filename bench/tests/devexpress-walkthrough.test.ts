@@ -44,7 +44,7 @@ test('DevExpress renders every gallery component page without external services 
     const duration = await runDevExpressWalkthrough({ page, url, timeout: 60_000, verbose: true });
     const expected = await page.locator('[data-benchmark-route]').evaluateAll(links =>
         links.map(link => link.getAttribute('data-benchmark-route')));
-    assert.equal(expected.length, 60);
+    assert.equal(expected.length, 61);
     assert.deepEqual(visited, expected);
     assert(duration > 0 && Number.isFinite(duration));
     assert.equal(await page.locator('#page-content').getAttribute('data-benchmark-rendered'), '/');

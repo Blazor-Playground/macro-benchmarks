@@ -6187,6 +6187,52 @@
           ]
         },
         {
+          "Id": "Map",
+          "Title": "Map",
+          "Keywords": "map",
+          "SupportCenterId": "3c616c71-03dc-46b9-a54f-1334a22dffe7:e33ea808-c07a-42c7-9850-a34380eb5133",
+          "Pages": [
+            {
+              "Id": "Overview",
+              "Url": "Map",
+              "Title": "Overview",
+              "Keywords": "map, geo",
+              "Description": "An interactive component that displays a geographic map with markers and routes.",
+              "DocUrl": "DevExpress.Blazor.DxMap"
+            },
+            {
+              "Id": "Markers",
+              "Url": "MapMarkers",
+              "Title": "Markers",
+              "Keywords": "map, geo, position, marker",
+              "Description": "The Map component allows you to create markers on the map.",
+              "DocUrl": "DevExpress.Blazor.DxMap#map-markers",
+              "AdditionalCodeFiles": [
+                {
+                  "Title": "EditMarkerPopup.razor",
+                  "Path": "Pages\\Map\\Markers\\MarkerEditComponents\\EditMarkerPopup.razor"
+                },
+                {
+                  "Title": "MarkerEditForm.razor",
+                  "Path": "Pages\\Map\\Markers\\MarkerEditComponents\\MarkerEditForm.razor"
+                },
+                {
+                  "Title": "MapMarkerInfo",
+                  "Path": "Data\\MapMarker\\MapMarkerInfo.cs"
+                }
+              ]
+            },
+            {
+              "Id": "Routes",
+              "Url": "MapRoutes",
+              "Title": "Routes",
+              "Keywords": "map, route, driving, position",
+              "Description": "MapRoute objects denote routes in the map.",
+              "DocUrl": "DevExpress.Blazor.DxMap#map-routes"
+            }
+          ]
+        },
+        {
           "Id": "PivotGrid",
           "Title": "Pivot Grid",
           "IsMaintenanceMode": true,
@@ -8980,6 +9026,11 @@
       "Title": "Charts",
       "PageUri": "Charts",
       "IconKey": "data_pie-fluent-filled-monochrome-32"
+    },
+    {
+      "Title": "Map",
+      "PageUri": "Map",
+      "IconKey": "location-fluent-filled-monochrome-32"
     },
     {
       "Title": "Layout",

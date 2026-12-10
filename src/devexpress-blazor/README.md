@@ -29,10 +29,17 @@ dashboard does not link to it.
   (server, client and shared projects). Every demo data endpoint was exported once from the
   official server into static files under `wwwroot/data`, which the client data providers
   read through `HttpClient` from the app's own origin.
-- Included: Grid, TreeList, Filter Builder, Pivot Table, Data Editors, Gauges, Charts,
+- Included: Grid, TreeList, Filter Builder, Pivot Table, Data Editors, Gauges, Charts, Map,
   Layout, Navigation, Ribbon, Dialogs and Windows, Buttons, File Management, HTML Editor,
-  Rich Text Editor, Scheduler, Progress Indicators and Icon Library demos (249 routed pages).
-- Removed: Reporting, PDF Viewer and Map (online tiles), every AI-powered demo (AI chat,
+  Rich Text Editor, Scheduler, Progress Indicators and Icon Library demos (252 routed pages).
+- Map uses the Azure provider against an offline mock,
+  [`wwwroot/lib/mock-azure-maps.js`](wwwroot/lib/mock-azure-maps.js). It defines
+  `window.atlas` (so DevExtreme never downloads the Azure Maps SDK), draws synthetic city-block
+  tiles, markers, popups and route lines, answers the geocode and route-directions REST calls
+  in-page, and redirects DxMap's stylesheet link to `mock-azure-maps.css`. The upstream map
+  API keys are replaced with placeholders.
+- Removed: Reporting and PDF Viewer (both render through native SkiaSharp, which needs
+  native relinking), every AI-powered demo (AI chat,
   Grid AI assistant and semantic search, HTML/Rich Text Editor AI, Smart Paste, Smart
   Autocomplete), and demos that require the DevExpress-hosted large database (large
   queryable, instant feedback, 1M-row and server-mode demos). Removed pages are also removed
@@ -47,7 +54,7 @@ dashboard does not link to it.
 
 ## Walkthrough
 
-[`GalleryPages.cs`](Gallery/GalleryPages.cs) lists the first demo page of each of 60
+[`GalleryPages.cs`](Gallery/GalleryPages.cs) lists the first demo page of each of 61
 components from the catalog metadata. Drawer, Grid Layout and Layout Breakpoint are left out
 because their demos load a second app instance in an iframe. The home page exposes the list
 as `data-benchmark-route` links in a "Component gallery" section.

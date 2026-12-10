@@ -88,7 +88,7 @@ printf '%s %s %s %s %s %s %s\\n' "$pid" '${process.pid}' "$pid" "$birth" "$state
             } finally {
                 if (previousPath === undefined) delete process.env.PATH;
                 else process.env.PATH = previousPath;
-                await rm(cwd, { recursive: true, force: true });
+                await rm(cwd, { recursive: true, force: true, maxRetries: 10 });
             }
         }
     });
@@ -124,7 +124,7 @@ exit 1
         try {
             if (proc) await proc.close();
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { recursive: true, force: true, maxRetries: 10 });
         }
     }
 });
@@ -223,7 +223,7 @@ test('command cleanup spares reusable SDK server trees, not real hosts with comp
         } finally {
             if (previousPath === undefined) delete process.env.PATH;
             else process.env.PATH = previousPath;
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { recursive: true, force: true, maxRetries: 10 });
         }
     }
 });

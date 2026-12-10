@@ -140,7 +140,7 @@ test('absent local comparisons are discoverable as 404, but broken saved evidenc
 
 test('local Debug files are independent of published data, update live and never fall back', async t => {
     const directory = await mkdtemp(join(tmpdir(), 'local-debug-views-'));
-    t.after(() => rm(directory, { recursive: true, force: true }));
+    t.after(() => rm(directory, { recursive: true, force: true, maxRetries: 10 }));
     const local = await serve(t, () => assert.fail('No static fallback'));
     const remote = await serve(t, (_request, response) => response.end('{"source":"published"}'));
     const errors = [];
@@ -174,7 +174,7 @@ test('local Debug files are independent of published data, update live and never
 
 test('experiment bundles resolve locally first, fall back to published data/experiments, and reject invalid slugs', async t => {
     const directory = await mkdtemp(join(tmpdir(), 'local-experiments-'));
-    t.after(() => rm(directory, { recursive: true, force: true }));
+    t.after(() => rm(directory, { recursive: true, force: true, maxRetries: 10 }));
     const local = await serve(t, () => assert.fail('No static fallback'));
     const remote = await serve(t, (request, response) => {
         if (request.url === '/published/data/experiments/remote-only.json') {

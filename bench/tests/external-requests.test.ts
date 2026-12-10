@@ -16,7 +16,7 @@ test('externalRequestUrl ignores the local server and non-network schemes', () =
 
 test('recordExternalRequests captures non-local requests from every new context', { timeout: 60_000 }, async t => {
     const root = await mkdtemp(join(tmpdir(), 'external-requests-'));
-    t.after(() => rm(root, { recursive: true, force: true }));
+    t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10 }));
     await writeFile(join(root, 'index.html'),
         '<!DOCTYPE html><link rel="stylesheet" href="https://cdn.example.invalid/lib.css"><link rel="stylesheet" href="local.css">');
     await writeFile(join(root, 'local.css'), 'body{}');

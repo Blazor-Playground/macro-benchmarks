@@ -4,7 +4,7 @@ import { execFile } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { monoGaDebugBatch, reusedMonoDebugBatch, withPrivateDebugCompiler } from '../../tests/helpers/debug-fixture.mjs';
 import { createMonoBaseline, publishedDebugHistory, selectMonoBaseline } from '../src/lib/debug-baseline.js';
@@ -194,7 +194,10 @@ test('baseline history loads a validated immutable generation; only an absent in
     await assert.rejects(() => publishedDebugHistory([batch.app], request), /Invalid dev-loop baseline path/);
 });
 
-test('preparation reuses ten runs but collects a new release or incomplete baseline', async () => {
+test('preparation reuses ten runs but collects a new release or incomplete baseline', {
+    // The fixture SDK and installer are POSIX scripts; clean Debug measurement supports macOS/Linux only (docs/metrics.md).
+    skip: process.platform === 'win32' && 'Clean Debug preparation is macOS/Linux only',
+}, async () => {
     const root = await mkdtemp(join(tmpdir(), 'debug-baseline-prepare-'));
     const repo = fileURLToPath(new URL('../..', import.meta.url));
     try {
@@ -264,8 +267,9 @@ const url = input instanceof Request ? input.url : String(input);
 if (!(url in responses)) throw new Error('Unexpected fixture request: ' + url);
 return Response.json(responses[url]); };\n`);
             await writeFile(context, JSON.stringify({ sdkInfo: primary }));
-            await promisify(execFile)(process.execPath, ['--import', join(repo, 'bench/node_modules/tsx/dist/loader.mjs'),
-                '--import', preloader, join(repo, 'bench/prepare-dev-loop.ts'), '--context', context,
+            // --import takes module URLs; a Windows drive path is not a valid URL.
+            await promisify(execFile)(process.execPath, ['--import', pathToFileURL(join(repo, 'bench/node_modules/tsx/dist/loader.mjs')).href,
+                '--import', pathToFileURL(preloader).href, join(repo, 'bench/prepare-dev-loop.ts'), '--context', context,
                 '--app', app, '--dotnet', join(sdkDir, 'dotnet'), '--install-script', installer, '--mono-sdk-dir', join(dir, 'mono')],
             { cwd: repo, env: { ...process.env, GITHUB_TOKEN: 'synthetic-fixture-token', MONO_SDK_TEMPLATE: template, MONO_INSTALL_MARKER: marker },
                 timeout: 30_000, maxBuffer: 2 * 1024 * 1024 });

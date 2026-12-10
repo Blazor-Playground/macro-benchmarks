@@ -29,7 +29,7 @@ function sdk(version: string): SdkInfo {
 
 async function fixture(t: { after: (fn: () => Promise<void>) => void }): Promise<BenchContext> {
     const root = await mkdtemp(join(tmpdir(), 'split-runtime-build-'));
-    t.after(() => rm(root, { recursive: true, force: true }));
+    t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10 }));
     const primary = sdk('12.0.100-alpha.1.test');
     const source = (ref: string, commit: string): RuntimeSourceInfo => ({
         repo: 'dotnet/runtime', ref, commit, committedAt: '2026-11-16T00:00:00Z',

@@ -21,7 +21,7 @@ const git = (cwd, ...args) => execFileSync('git', ['-C', cwd, ...args], { encodi
 
 async function fixture(t) {
     const root = await mkdtemp(join(tmpdir(), 'local-history-'));
-    t.after(() => rm(root, { recursive: true, force: true }));
+    t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10 }));
     const runtimeRepo = join(root, 'changed-runtime');
     const output = join(root, 'comparisons');
     const artifacts = join(root, 'artifacts');
@@ -472,7 +472,8 @@ test('changed owned source is refused, not reset; source-directory symlinks cann
     const outside = join(f.root, 'outside');
     await mkdir(join(other, 'history'), { recursive: true });
     await mkdir(outside);
-    await symlink(outside, join(other, 'history', 'sources'), 'dir');
+    // Junctions need no symlink privilege on Windows and resolve through realpath like directory symlinks.
+    await symlink(outside, join(other, 'history', 'sources'), process.platform === 'win32' ? 'junction' : 'dir');
     await assert.rejects(collectRecentBefore({ ...f.options, output: other, 'force-before': true }, 1, f.dependencies), /Explicit gaps/);
     assert.deepEqual(await readdir(outside), []);
 });

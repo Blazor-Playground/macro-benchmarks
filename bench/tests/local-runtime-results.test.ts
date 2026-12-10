@@ -25,7 +25,7 @@ function result(engine: string, profile: string) {
 
 async function fixture(t: { after: (cleanup: () => Promise<void>) => void }) {
     const root = await mkdtemp(join(tmpdir(), 'local-runtime-results-'));
-    t.after(() => rm(root, { recursive: true, force: true }));
+    t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10 }));
     return root;
 }
 

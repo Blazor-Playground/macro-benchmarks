@@ -11,7 +11,7 @@ import { DEFAULT_FOCUS_SELECTION, FOCUS_FLAVORS } from '../../src/bench-viewer/w
 
 async function fixture(t) {
     const root = await mkdtemp(join(tmpdir(), 'runtime-quick-start-'));
-    t.after(() => rm(root, { recursive: true, force: true }));
+    t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10 }));
     const calls = [];
     const dependencies = {
         stateFile: join(root, 'quick-start.json'), outputDir: join(root, 'output'),

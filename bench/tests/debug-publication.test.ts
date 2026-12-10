@@ -71,7 +71,7 @@ if (!existsSync(${JSON.stringify(marker)})) {
         assert.equal(git(worker, 'show', 'origin/gh-pages:data/views/index.json'), '{"legacy":"unchanged"}');
         assert.equal(git(worker, 'log', '--format=%s', '--grep=Update clean Debug results').split('\n').length, 1);
     } finally {
-        await rm(root, { recursive: true, force: true });
+        await rm(root, { recursive: true, force: true, maxRetries: 10 });
     }
 });
 
@@ -93,6 +93,6 @@ test('publication errors preserve user work and fail explicitly after bounded re
         assert.equal(git(worker, 'status', '--porcelain'), '');
         assert.equal(git(worker, 'rev-parse', 'HEAD'), git(worker, 'rev-parse', 'origin/gh-pages'));
     } finally {
-        await rm(root, { recursive: true, force: true });
+        await rm(root, { recursive: true, force: true, maxRetries: 10 });
     }
 });

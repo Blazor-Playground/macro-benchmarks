@@ -1,0 +1,6 @@
+{
+  "failedAt": "2026-12-10T06:14:31.084Z",
+  "reason": "Expired after 2 dispatch attempts without completing",
+  "failureKind": "expired-lock",
+  "attempts": 2
+}

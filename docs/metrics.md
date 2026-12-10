@@ -135,6 +135,7 @@ and [local commands](cli-reference.md#clean-debug).
 | `mud-walkthrough` | ms | MUD Blazor interaction scenario |
 | `radzen-walkthrough` | ms | Visit every included offline Radzen gallery page and wait for async initialization and rendering; initial load and final return home excluded |
 | `telerik-walkthrough` | ms | Visit all 24 offline Telerik Healthcare and Financial Dashboard pages and wait for async initialization and rendering; initial load and final return to the gallery excluded |
+| `devexpress-walkthrough` | ms | Visit the first demo page of each of 61 offline DevExpress catalog components and wait for async initialization, demo data preparation and rendering; initial load and final return to the gallery excluded |
 | `uno-walkthrough` | ms | Uno Gallery navigation scenario |
 | `semi-walkthrough` | ms | Semi Avalonia: select each demo page and wait until it is rendered |
 
@@ -193,7 +194,7 @@ interquartile mean of 3 runs, and each run is the median of several samples.
 
 The new startup series use navigation-relative `performance.now()`. In raw result JSON, `startupSamples.cold` and `.warm` carry `jsStart`, `contentReady`, `firstRender`, and the available runtime timestamps on that same clock. Subtract `jsStart` for benchmark-JavaScript-start-relative durations. The runtime-ready source distinguishes the dedicated callback, older callback, native-init fallback, `dotnet.create()` resolution, and Uno bootstrap.
 
-Each rendered app declares its initial content: the route heading (Empty Blazor), `#done` on Getting Started (Havit), populated pizza cards (Blazing Pizza), installation content (MudBlazor), gallery links (Ignite UI, Radzen and Telerik), the dashboard navigation (BenchViewer, independent of published data), Overview loaded (Uno), or the initial native view/tab (Avalonia). Two animation-frame callbacks after content readiness provide a paint opportunity, not confirmation of presented pixels, loading-screen FCP, or time to interactive. Neither initial render nor first interaction waits for deferred R2R. Empty Browser, Micro Benchmarks, BlazorPerf, and CLI runs do not report the new render metrics.
+Each rendered app declares its initial content: the route heading (Empty Blazor), `#done` on Getting Started (Havit), populated pizza cards (Blazing Pizza), installation content (MudBlazor), gallery links (Ignite UI, Radzen, Telerik and DevExpress), the dashboard navigation (BenchViewer, independent of published data), Overview loaded (Uno), or the initial native view/tab (Avalonia). Two animation-frame callbacks after content readiness provide a paint opportunity, not confirmation of presented pixels, loading-screen FCP, or time to interactive. Neither initial render nor first interaction waits for deferred R2R. Empty Browser, Micro Benchmarks, BlazorPerf, and CLI runs do not report the new render metrics.
 
 First interaction uses separate navigations so its work cannot change startup counters or warm the cache used for startup measurement. A warm interaction reloads a context primed only by the home page. Its clock starts just before the scripted click or managed action, not at navigation or JS start. These are app-specific measurements, not a general time-to-interactive metric or a substitute for walkthroughs.
 
@@ -206,6 +207,7 @@ First interaction uses separate navigations so its work cannot change startup co
 | Ignite UI Light | Input gallery link to the Input demo |
 | Radzen Blazor | Accordion gallery link to the route-render acknowledgment and subsequent paint opportunity |
 | Telerik Blazor | Healthcare Patients gallery link to the route-render acknowledgment and subsequent paint opportunity |
+| DevExpress Blazor | Grid gallery link to the route-render acknowledgment, after the Grid demo data source is prepared, and subsequent paint opportunity |
 | BenchViewer | NET12 Focus link to the initialized comparison controls, not the fetched charts |
 | Uno Gallery | Managed navigation to the loaded Button demo |
 | Semi Avalonia | Managed selection of the Palette tab |

@@ -44,6 +44,7 @@ export enum App {
     IgniteUILight = 'igniteui-light',
     RadzenBlazor = 'radzen-blazor',
     TelerikBlazor = 'telerik-blazor',
+    DevExpressBlazor = 'devexpress-blazor',
     AvaloniaBench = 'avalonia-bench',
 }
 
@@ -61,6 +62,7 @@ export function getDefaultApps(): App[] {
         App.IgniteUILight,
         App.RadzenBlazor,
         App.TelerikBlazor,
+        App.DevExpressBlazor,
         App.BlazorPerf,
     ];
 }
@@ -130,6 +132,7 @@ export enum MetricKey {
     IgniteUIWalkthrough = 'igniteui-walkthrough',
     RadzenWalkthrough = 'radzen-walkthrough',
     TelerikWalkthrough = 'telerik-walkthrough',
+    DevExpressWalkthrough = 'devexpress-walkthrough',
     UnoWalkthrough = 'uno-walkthrough',
     SemiWalkthrough = 'semi-walkthrough',
     BlazorJsToCsNumber = 'blazor-js-to-cs-number',
@@ -212,6 +215,7 @@ export const APP_CONFIG: Record<App, AppConfig> = {
     [App.IgniteUILight]: { browserOnly: true, internal: false, monoOnly: false, initialRender: true },
     [App.RadzenBlazor]: { browserOnly: true, internal: false, monoOnly: false, initialRender: true },
     [App.TelerikBlazor]: { browserOnly: true, internal: false, monoOnly: false, initialRender: true, licenseRestricted: true },
+    [App.DevExpressBlazor]: { browserOnly: true, internal: false, monoOnly: false, initialRender: true, licenseRestricted: true },
 
     [App.BenchViewer]: { browserOnly: true, internal: false, monoOnly: false, initialRender: true },
     // Uno's WASM bootstrap isn't CoreCLR-compatible.
@@ -231,7 +235,7 @@ export const NON_WORKLOAD_PRESETS = new Set<Preset>([
 ]);
 
 /** Apps that use Blazor (DOM-dependent, no CLI engine support). */
-export const BLAZOR_APPS = new Set<App>([App.EmptyBlazor, App.BlazorPerf, App.BlazingPizza, App.HavitBootstrap, App.BenchViewer, App.MudBlazor, App.IgniteUILight, App.RadzenBlazor, App.TelerikBlazor, App.BlazorPerf]);
+export const BLAZOR_APPS = new Set<App>([App.EmptyBlazor, App.BlazorPerf, App.BlazingPizza, App.HavitBootstrap, App.BenchViewer, App.MudBlazor, App.IgniteUILight, App.RadzenBlazor, App.TelerikBlazor, App.DevExpressBlazor, App.BlazorPerf]);
 export const CORECLR_R2R_PRESETS = new Set<Preset>([
     Preset.Aot, Preset.R2RPgo, Preset.R2RSplit,
 ]);
@@ -379,6 +383,9 @@ export function shouldSkipBuild(runtime: Runtime, app: App, preset: Preset, ctx:
     }
     if (app === App.TelerikBlazor && ctx.sdkInfo.major < 10) {
         return `Telerik Blazor app '${app}' does not build with SDK versions below 10.0.0`;
+    }
+    if (app === App.DevExpressBlazor && ctx.sdkInfo.major < 10) {
+        return `DevExpress Blazor app '${app}' does not build with SDK versions below 10.0.0`;
     }
     if (AVALONIA_APPS.has(app) && ctx.sdkInfo.major < 10) {
         return `Avalonia app '${app}' does not build with SDK versions below 10.0.0`;

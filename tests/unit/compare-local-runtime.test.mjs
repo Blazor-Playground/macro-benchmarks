@@ -17,7 +17,7 @@ function git(cwd, ...args) {
 
 async function fixture(t, { longPath = false } = {}) {
     const root = await mkdtemp(join(tmpdir(), 'runtime-comparison-'));
-    t.after(() => rm(root, { recursive: true, force: true }));
+    t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10 }));
     const runtime = join(root, 'runtime with changes');
     const output = join(root, 'output');
     await mkdir(runtime);
@@ -137,7 +137,7 @@ test('command status is at the end of the command line, green for success and re
 
 test('command runner reports success, nonzero failure, and spawn failure with logs', async t => {
     const root = await mkdtemp(join(tmpdir(), 'runtime-command-'));
-    t.after(() => rm(root, { recursive: true, force: true }));
+    t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10 }));
     const lines = [];
     const options = { cwd: root, logPath: join(root, 'run.log'), writeLine: line => lines.push(line) };
     await runCommand(process.execPath, ['-e', 'console.log("fixture success")'], options);
@@ -566,7 +566,7 @@ test('removed baseline sources are recloned when before evidence or source-only 
     const f = await fixture(t);
     const first = await compare(f.options, f.dependencies);
     const removed = f.published[0].checkout;
-    await rm(removed, { recursive: true, force: true });
+    await rm(removed, { recursive: true, force: true, maxRetries: 10 });
     await rm(first.before.results[0].path);
     f.published.length = 0;
     const second = await compare(f.options, f.dependencies);
@@ -577,7 +577,7 @@ test('removed baseline sources are recloned when before evidence or source-only 
     const sourceName = (await readdir(join(f.output, 'before-source')))[0];
     const sourceRecord = JSON.parse(await readFile(join(f.output, 'before-source', sourceName), 'utf8'));
     assert.equal(sourceRecord.checkout, replacement);
-    await rm(replacement, { recursive: true, force: true });
+    await rm(replacement, { recursive: true, force: true, maxRetries: 10 });
     f.published.length = 0;
     await compare({ ...f.options, 'force-before': true }, f.dependencies);
     assert.notEqual(f.published[0].checkout, replacement);

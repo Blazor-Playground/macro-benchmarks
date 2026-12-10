@@ -4,6 +4,7 @@
 <Router AppAssembly="typeof(App).Assembly" OnNavigateAsync="OnNavigate">
     <Found Context="routeData">
         <RouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)" />
+        <RouteRendered Route="routeData" />
     </Found>
     <NotFound>
         <LayoutView Layout="typeof(MainLayout)">
@@ -11,6 +12,7 @@
             <p>This offline benchmark omits service-dependent demos and the online playground.</p>
             <a href="">Return to the gallery</a>
         </LayoutView>
+        <RouteRendered Route="Tracker.Generation" />
     </NotFound>
 </Router>
 <RenderComplete Generation="@Tracker.Generation" />

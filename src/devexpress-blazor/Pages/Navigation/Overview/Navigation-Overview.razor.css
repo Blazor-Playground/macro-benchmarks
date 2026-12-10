@@ -1,0 +1,27 @@
+/*BeginHide*/ ::deep /*EndHide*/ .search-menu-item :has(> .search) {
+    display: flex;
+    align-items: center;
+}
+
+/*BeginHide*/ ::deep /*EndHide*/ .search-menu-item .search {
+    width: 160px;
+}
+
+.card.overview-navigation {
+    border-radius: var(--dxds-border-radius-40, var(--bs-card-border-radius));
+}
+
+.overview-navigation > .card-header {
+    font-weight: inherit;
+    font-size: inherit;
+}
+
+.overview-navigation > .card-body:last-child {
+    flex-wrap: nowrap;
+}
+
+@media (max-width: 599.98px) {
+    .overview-navigation > .card-body:last-child > :first-child {
+        display: none;
+    }
+}

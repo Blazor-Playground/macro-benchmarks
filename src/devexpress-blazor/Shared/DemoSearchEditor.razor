@@ -1,0 +1,29 @@
+﻿@inject DemoConfiguration Configuration
+
+<div class="search-editor">
+    <div class="breadcrumb">
+        <label for="txtSearch" class="icon icon-search"><span class="visually-hidden">Find demo by keyword</span></label>
+        <DxTextBox NullText="Find demo by keyword" Text="@SearchString" BindValueMode="BindValueMode.OnDelayedInput" TextChanged="@TextChanged" InputId="txtSearch" />
+        <span class="icon icon-cancel-search @ClearButtonCssClass" @onclick="@ClearClick"></span>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public string SearchString { get; set; }
+    [Parameter]
+    public EventCallback<string> SearchStringChanged { get; set; }
+
+    public string ClearButtonCssClass { get { return string.IsNullOrEmpty(SearchString) ? "d-none" : ""; } }
+
+    async Task ClearClick() {
+        SearchString = null;
+        await SearchStringChanged.InvokeAsync(SearchString);
+    }
+    async Task TextChanged(string text) {
+        if(SearchString != text) {
+            SearchString = text;
+            await SearchStringChanged.InvokeAsync(SearchString);
+        }
+    }
+}

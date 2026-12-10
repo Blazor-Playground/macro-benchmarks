@@ -59,7 +59,7 @@ test('resolve-sdk keeps manual runtime input as CoreCLR and freezes Mono release
     t.after(async () => {
         if (previousToken === undefined) delete process.env.GITHUB_TOKEN;
         else process.env.GITHUB_TOKEN = previousToken;
-        await rm(root, { recursive: true, force: true });
+        await rm(root, { recursive: true, force: true, maxRetries: 10 });
     });
     await writeFile(
         join(root, 'daily-packs-list.json'),

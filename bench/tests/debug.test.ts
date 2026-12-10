@@ -208,11 +208,14 @@ test('an abort after staging results cancels both rebuild timings before publica
     } finally {
         t.mock.restoreAll();
         syncBuiltinESMExports();
-        await rm(cwd, { recursive: true, force: true });
+        await rm(cwd, { recursive: true, force: true, maxRetries: 10 });
     }
 });
 
-test('process timing and cleanup use a real isolated child', async () => {
+test('process timing and cleanup use a real isolated child', {
+    // Clean Debug measurement tracks process groups with ps; it supports macOS/Linux only (docs/metrics.md).
+    skip: process.platform === 'win32' && 'Clean Debug process tracking is macOS/Linux only',
+}, async () => {
     const cwd = await mkdtemp(join(tmpdir(), 'debug-process-test-'));
     const proc = new DebugProcess(process.execPath, ['-e', 'setTimeout(() => console.log("finished"), 100)'], cwd, process.env);
     try {
@@ -261,7 +264,7 @@ printf '%s %s %s %s %s %s %s\\n' "$DEBUG_TEST_PS_PID" '${process.pid}' "$DEBUG_T
                 if (previous[key] === undefined) delete process.env[key];
                 else process.env[key] = previous[key];
             }
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { recursive: true, force: true, maxRetries: 10 });
         }
     }
 });

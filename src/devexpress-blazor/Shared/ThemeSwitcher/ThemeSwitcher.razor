@@ -1,0 +1,165 @@
+﻿@using System.Text.RegularExpressions
+@using DevExpress.Blazor.Internal
+
+@implements IAsyncDisposable
+
+@inject DemoThemeService Themes
+@inject IThemeChangeService ThemeChangeService
+@inject ISafeJSRuntime JsRuntime
+@inject ICspNonceService NonceProvider
+
+@if(IsLoaded) {
+    <style nonce="@NonceProvider.Nonce">
+        @foreach(var theme in Themes.All) {
+            var cssRule = $".{ThemeSwitcherItem.GetThemeItemColorClassName(theme.Name)} {{ --themeswitcher-color: {theme.MenuBackgroundColor}; }}";
+            <text>@cssRule</text>
+        }
+    </style>
+
+    <div class="themeswitcher-container shadow @StateCssClass">
+        <DxScrollView>
+            <div class="themeswitcher-content">
+                <div class="themeswitcher-title">DevExpress Fluent</div>
+                <DxButtonGroup Enabled="@Themes.ActiveTheme.IsFluent" CssClass="themeswitcher-fluent-mode"
+                               RenderStyle="ButtonRenderStyle.Secondary"
+                               RenderStyleMode="ButtonRenderStyleMode.Contained"
+                               SelectionMode="ButtonGroupSelectionMode.Single">
+                    <Items>
+                        <DxButtonGroupItem Enabled="Themes.ThemeState.Mode == ThemeMode.Dark"
+                                           Click="() => OnFluentModeChange(ThemeMode.Light)"
+                                           Selected="Themes.ThemeState.Mode == ThemeMode.Light" Text="Light"
+                                           IconCssClass="themeswitcher-icon-fluent-mode-light"/>
+                        <DxButtonGroupItem Enabled="Themes.ThemeState.Mode == ThemeMode.Light"
+                                           Click="() => OnFluentModeChange(ThemeMode.Dark)"
+                                           Selected="Themes.ThemeState.Mode == ThemeMode.Dark" Text="Dark"
+                                           IconCssClass="themeswitcher-icon-fluent-mode-dark"/>
+                    </Items>
+                </DxButtonGroup>
+
+                <div class="themeswitcher-subtitle">Preset Colors</div>
+                <ul class="themeswitcher-colors">
+                    @foreach(var theme in Themes.FluentThemes) {
+                        <ThemeSwitcherItem Theme="theme" Click="ThemeSwitcherItem_Click"/>
+                    }
+                </ul>
+
+                <div class="themeswitcher-subtitle">Custom Color</div>
+                <div class="themeswitcher-custom-color @GetCustomColorPickerCss()">
+                    <DxMaskedInput
+                        ValueChanged="e => OnFluentSetCustomAccentColor(e)"
+                        T="string"
+                        Mask="#([0-9a-fA-F]{6})"
+                        MaskMode="MaskMode.RegEx"
+                        NullText="#hex"
+                        Value="@GetColorPickerText()"/>
+                    <DxButton CssClass="themeswitcher-custom-color-button"
+                              RenderStyle="ButtonRenderStyle.Secondary"
+                              RenderStyleMode="ButtonRenderStyleMode.Contained"
+                              IconCssClass="themeswitcher-custom-color-button-icon">
+                        <div class="themeswitcher-custom-color-button-icon">
+                        </div>
+                        <input type="color" value="@GetColorPickerText()" @onchange="(e) => OnFluentSetCustomAccentColor(e.Value.ToString())"/>
+                    </DxButton>
+                </div>
+            </div>
+
+            <div class="themeswitcher-content">
+                <div class="themeswitcher-title">DevExpress Classic</div>
+                <ul class="themeswitcher-colors">
+                    @foreach(var theme in Themes.ClassicThemes) {
+                        <ThemeSwitcherItem Theme="theme" Click="ThemeSwitcherItem_Click"/>
+                    }
+                </ul>
+            </div>
+
+            <div class="themeswitcher-content">
+                <div class="themeswitcher-title">Bootstrap</div>
+                <ul class="themeswitcher-colors">
+                    @foreach(var theme in Themes.BootstrapThemes) {
+                        <ThemeSwitcherItem Theme="theme" Click="ThemeSwitcherItem_Click"/>
+                    }
+                </ul>
+            </div>
+
+        </DxScrollView>
+    </div>
+}
+
+
+@code {
+    IJSObjectReference _module;
+
+    [Parameter] public bool Shown { get; set; }
+    [Parameter] public EventCallback<bool> ShownChanged { get; set; }
+
+    string StateCssClass => IsLoaded ? ((Shown ? "themeswitcher-container-shown" : "themeswitcher-container-hidden")) : "";
+    bool IsLoaded { get; set; }
+    const string hexRegexStr = "#([0-9a-fA-F]{6})";
+
+    async Task ThemeSwitcherItem_Click(DemoTheme demoTheme) {
+        Themes.ThemeState.CustomAccentColor = null;
+
+        await SwitchTheme(demoTheme);
+    }
+
+    async Task OnFluentModeChange(ThemeMode mode) {
+        if(!Themes.ActiveTheme.IsFluent)
+            return;
+
+        Themes.ThemeState.Mode = mode;
+
+        await SwitchTheme(Themes.ActiveTheme);
+    }
+
+    async Task OnFluentSetCustomAccentColor(string color) {
+        if(string.IsNullOrEmpty(color) || !Regex.IsMatch(color, hexRegexStr))
+            return;
+
+        Themes.ThemeState.CustomAccentColor = color;
+
+        await SwitchTheme(Themes.CustomFluentDemoTheme);
+    }
+
+    async Task SwitchTheme(DemoTheme demoTheme) {
+        await _module.InvokeVoidAsync("ThemeController.switchBsThemeMode", demoTheme.BootstrapThemeMode, DotNetObjectReference.Create(this));
+
+        await ThemeChangeService.SetTheme(demoTheme.ApplyStoredState(Themes.ThemeState));
+
+        Themes.SetActiveThemeByName(demoTheme.Name);
+
+        if(Shown) {
+            Shown = false;
+            await ShownChanged.InvokeAsync(false);
+        }
+    }
+
+    private string GetColorPickerText() {
+        return IsCustomThemeSelected() ? Themes.ThemeState.CustomAccentColor : null;
+    }
+
+    string GetCustomColorPickerCss() {
+        return IsCustomThemeSelected() ? "active" : null;
+    }
+
+    private bool IsCustomThemeSelected() {
+        return Themes.ActiveTheme == Themes.CustomFluentDemoTheme;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender) {
+        if(firstRender) {
+            _module = await JsRuntime.InvokeAsync<IJSObjectReference>("import",
+                "./lib/theme-controller.js");
+
+            IsLoaded = true;
+            if(Shown)
+                StateHasChanged();
+        }
+    }
+
+    public async ValueTask DisposeAsync() {
+        try {
+            if(_module != null)
+                await _module.DisposeAsync();
+        } catch(JSDisconnectedException) { }
+    }
+}

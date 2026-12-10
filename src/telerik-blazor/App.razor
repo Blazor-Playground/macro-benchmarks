@@ -5,6 +5,7 @@
         <Found Context="routeData">
             <RouteView RouteData="routeData" DefaultLayout="typeof(GalleryLayout)" />
             <FocusOnNavigate RouteData="routeData" Selector="h1" />
+            <RouteRendered Route="routeData" />
         </Found>
         <NotFound>
             <LayoutView Layout="typeof(GalleryLayout)">
@@ -12,6 +13,7 @@
                 <p>This offline benchmark includes only the routed pages listed in the gallery.</p>
                 <a href="">Return to the gallery</a>
             </LayoutView>
+            <RouteRendered Route="Tracker.Generation" />
         </NotFound>
     </Router>
 </div>

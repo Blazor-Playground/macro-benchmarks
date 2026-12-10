@@ -8,7 +8,7 @@ import { discover, findPackage, localPublicSources, nugetConfig, parseOptions, p
 
 async function fixture(t) {
     const root = await mkdtemp(join(tmpdir(), 'local-runtime-test-'));
-    t.after(() => rm(root, { recursive: true, force: true }));
+    t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10 }));
     const shipping = join(root, 'artifacts', 'packages', 'Release', 'Shipping');
     await mkdir(shipping, { recursive: true });
     await mkdir(join(root, '.dotnet'));

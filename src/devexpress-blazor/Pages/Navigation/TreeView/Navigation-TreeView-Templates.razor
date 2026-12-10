@@ -1,0 +1,50 @@
+﻿<DemoPageSectionComponent Id="Navigation-TreeView-Templates" VerticalAlignment=VerticalAlignment.Top>
+    @inject DemoThemeService Themes
+    @*BeginHide*@
+    <div class="d-flex flex-row justify-content-center w-100">
+    @*EndHide*@
+    <DxTreeView Data="@ComponentSets.Data"
+                CssClass="demo-treeview-template cw-880"
+                AnimationType="LayoutAnimationType.Slide"
+                @ref="@treeView">
+        <DataMappings>
+            <DxTreeViewDataMapping Children="ComponentSets" />
+        </DataMappings>
+        <NodeTemplate>
+            @{
+                var dataItem = (ComponentSet)context.DataItem;
+            }
+            @if(!context.IsLeaf) {
+                <div class="my-0 p-2 d-flex align-items-center h4">
+                    <span class="treeview-expand-btn @(context.Expanded ? "expanded" : "collapsed")" />
+                    <span class="ms-3 flex-grow-1">@dataItem.Title</span>
+                </div>
+            } else {
+                <div class="d-flex p-2">
+                    <div class="flex-shrink-0 me-3">
+                        <DxButton tabindex="-1" aria-hidden="true"
+                            CssClass="rounded-circle treeview-template-icon"
+                            IconUrl="@(Themes.ActiveTheme.IsFluent ? dataItem.FluentImageUrl : dataItem.ImageUrl)" />
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="mt-0 h5">@dataItem.Title</div>
+                        @dataItem.Description
+                    </div>
+                </div>
+            }
+        </NodeTemplate>
+    </DxTreeView>
+    @*BeginHide*@
+    </div>
+    @*EndHide*@
+    @code {
+        @*BeginCollapse*@
+        DxTreeView treeView;
+        protected override Task OnAfterRenderAsync(bool firstRender) {
+            if(firstRender)
+                treeView.ExpandAll();
+            return base.OnAfterRenderAsync(firstRender);
+        }
+        @*EndCollapse*@
+    }
+</DemoPageSectionComponent>

@@ -1,0 +1,9 @@
+@namespace TelerikBlazorDemos
+@inject RenderTracker Tracker
+
+@code {
+    // Router renders Found/NotFound only after OnNavigateAsync completes; this marks that the new route is in the tree.
+    [Parameter] public object? Route { get; set; }
+
+    protected override void OnAfterRender(bool firstRender) => Tracker.EndNavigation();
+}

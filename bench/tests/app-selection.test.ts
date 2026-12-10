@@ -80,6 +80,23 @@ test('Telerik is benchmarked by default but its licensed binaries are never depl
     assert.match(shouldSkipBuild(Runtime.Mono, App.TelerikBlazor, Preset.NoWorkload, ctx) ?? '', /below 10/);
 });
 
+test('DevExpress is benchmarked by default but its licensed binaries are never deployed', async () => {
+    const ctx = await buildContext([]);
+    assert(ctx.apps.includes(App.DevExpressBlazor));
+    ctx.sdkInfo = { ...ctx.sdkInfo, major: 11, monoRuntimePackAvailable: true };
+    for (const preset of [Preset.DevLoop, Preset.NoWorkload, Preset.Aot]) {
+        assert.equal(shouldSkipMeasurement(Runtime.Mono, App.DevExpressBlazor, preset, ctx), null);
+    }
+    assert.match(shouldSkipDeployment(Runtime.Mono, App.DevExpressBlazor, Preset.NoWorkload, ctx) ?? '', /commercially licensed/);
+
+    ctx.sdkInfo = { ...ctx.sdkInfo, major: 12 };
+    assert.equal(shouldSkipMeasurement(Runtime.CoreCLR, App.DevExpressBlazor, Preset.NoWorkload, ctx), null);
+    assert.match(shouldSkipDeployment(Runtime.CoreCLR, App.DevExpressBlazor, Preset.NoWorkload, ctx) ?? '', /commercially licensed/);
+
+    ctx.sdkInfo = { ...ctx.sdkInfo, major: 9 };
+    assert.match(shouldSkipBuild(Runtime.Mono, App.DevExpressBlazor, Preset.NoWorkload, ctx) ?? '', /below 10/);
+});
+
 test('explicit native apps build and measure with .NET 12 native relink', async () => {
     const ctx = await buildContext([
         '--app',

@@ -1,6 +1,6 @@
 import { cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { exec } from '../exec.js';
 import {
     fetchGitHubCommitInfo,
@@ -288,7 +288,7 @@ const defaultGitRunner: GitRunner = async (args, cwd) => {
 };
 
 export function repoUrlFor(repo: string): string {
-    if (repo.startsWith('http://') || repo.startsWith('https://') || repo.startsWith('file://') || repo.startsWith('/')) {
+    if (repo.startsWith('http://') || repo.startsWith('https://') || repo.startsWith('file://') || isAbsolute(repo)) {
         return repo;
     }
     return `https://github.com/${validateGitHubRepo(repo)}.git`;

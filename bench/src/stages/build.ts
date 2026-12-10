@@ -20,7 +20,7 @@ import { buildExecutionArgs, buildSettings, DEV_LOOP_REVISION, msbuildArgs } fro
 import { r2rSettings, readyToRunMetadata } from '../lib/r2r-settings.js';
 import { measurementEnvironment } from '../lib/environment.js';
 import { applyHostRuntimeOverlay, applySdkStaticWebAssetsOverlay } from '../lib/experiment-sources.js';
-import { computeTreeDigest } from '../lib/tree-digest.js';
+import { computeTreeDigest, PUBLISH_TREE_DIGEST_OPTIONS } from '../lib/tree-digest.js';
 import { findNupkg, overlayWorkloadPack, WASM_WORKLOAD_SDK_PACK_ID } from '../lib/package-utils.js';
 
 // MSBuildProjectName drives the artifacts/{bin,obj}/<name>/<label>/<flavor>/<preset> layout
@@ -244,7 +244,7 @@ async function buildPhase(
                         JSON.stringify({ compileTimeMs, app, runtime, preset }, null, 2) + '\n',
                     );
 
-                    const integrity = await computeTreeDigest(publishDir);
+                    const integrity = await computeTreeDigest(publishDir, undefined, PUBLISH_TREE_DIGEST_OPTIONS);
                     info(`  ${app}/${preset}: ${integrity.fileCount} files, ${(integrity.totalBytes / 1024 / 1024).toFixed(1)} MB, ${compileTimeMs}ms`);
 
                     if (preset === Preset.R2RSplit && effectiveRuntime === R.CoreCLR) {

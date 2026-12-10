@@ -15,7 +15,8 @@ import {
     parseOverlaySpecs,
     type SourceLookupApi,
 } from '../src/lib/experiment-sources.js';
-import { computeTreeDigest } from '../src/lib/tree-digest.js';
+import { verifyIntegrity } from '../src/lib/measure-utils.js';
+import { computeTreeDigest, PUBLISH_TREE_DIGEST_OPTIONS } from '../src/lib/tree-digest.js';
 import { populateVersionFields } from '../src/lib/version-utils.js';
 import { validatePrebuiltCoreClrToolchain } from '../src/stages/build-runtime.js';
 import { run as bundleExperiment } from '../src/stages/bundle-experiment.js';
@@ -50,7 +51,7 @@ test('parseOverlaySpecs and parseHostRuntimeSwitches validate multi-PR inputs st
 
 test('resolve-sdk composes 3 PRs across runtime and sdk while preserving Mono release/11.0 control', async t => {
     const root = await mkdtemp(join(tmpdir(), 'exp-resolve-'));
-    t.after(() => rm(root, { recursive: true, force: true }));
+    t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10 }));
 
     const dailySdk = populateVersionFields({
         sdkVersion: '12.0.100-alpha.1.26602.107',
@@ -228,7 +229,13 @@ test('resolve-sdk composes 3 PRs across runtime and sdk while preserving Mono re
 
 test('checkoutAndComposeSource merges multiple commits cleanly and aborts on conflict', async t => {
     const root = await mkdtemp(join(tmpdir(), 'exp-git-compose-'));
-    t.after(() => rm(root, { recursive: true, force: true }));
+    t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10 }));
+    // Isolate from machine Git settings such as Git for Windows' system core.autocrlf=true.
+    for (const [name, value] of [['GIT_CONFIG_NOSYSTEM', '1'], ['GIT_CONFIG_GLOBAL', join(root, 'gitconfig')]] as const) {
+        const previous = process.env[name];
+        process.env[name] = value;
+        t.after(() => { if (previous === undefined) delete process.env[name]; else process.env[name] = previous; });
+    }
 
     const upstream = join(root, 'upstream.git');
     const work = join(root, 'work');
@@ -299,7 +306,7 @@ test('checkoutAndComposeSource merges multiple commits cleanly and aborts on con
 
 test('host BCL and StaticWebAssets overlays patch isolated SDK and inject runtimeconfig switches', async t => {
     const root = await mkdtemp(join(tmpdir(), 'exp-sdk-overlay-'));
-    t.after(() => rm(root, { recursive: true, force: true }));
+    t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10 }));
 
     const sdkVersion = '12.0.100-alpha.1.test';
     const fxVersion = '12.0.0-alpha.1.test';
@@ -353,9 +360,26 @@ test('all live-mutating stages refuse to execute in experimental mode', async ()
     }
 });
 
+test('publish integrity ignores executable bits dropped by artifact transfer but detects content changes', async t => {
+    const root = await mkdtemp(join(tmpdir(), 'exp-publish-'));
+    t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10 }));
+
+    const dll = join(root, 'wwwroot', '_framework', 'App.dll');
+    await mkdir(join(root, 'wwwroot', '_framework'), { recursive: true });
+    await writeFile(dll, 'app');
+    await chmod(dll, 0o755);
+    const built = await computeTreeDigest(root, undefined, PUBLISH_TREE_DIGEST_OPTIONS);
+
+    await chmod(dll, 0o644);
+    assert.equal((await verifyIntegrity(root, built)).valid, true);
+
+    await writeFile(dll, 'APP');
+    assert.equal((await verifyIntegrity(root, built)).valid, false);
+});
+
 test('tree digest and toolchain validator detect content and executable-bit tampering', async t => {
     const root = await mkdtemp(join(tmpdir(), 'exp-toolchain-'));
-    t.after(() => rm(root, { recursive: true, force: true }));
+    t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10 }));
 
     const tcDir = join(root, 'runtime-toolchain-coreclr');
     const payload = join(tcDir, 'payload');
@@ -372,7 +396,10 @@ test('tree digest and toolchain validator detect content and executable-bit tamp
     const digest1 = await computeTreeDigest(payload);
     await chmod(cgBin, 0o644);
     const digestNoExec = await computeTreeDigest(payload);
-    assert.notEqual(digest1.treeSha256, digestNoExec.treeSha256, 'executable bit is part of tree digest');
+    // Windows file systems have no POSIX executable bit to tamper with.
+    if (process.platform !== 'win32') {
+        assert.notEqual(digest1.treeSha256, digestNoExec.treeSha256, 'executable bit is part of tree digest');
+    }
     await chmod(cgBin, 0o755);
 
     await writeFile(join(tcDir, 'toolchain-manifest.json'), JSON.stringify({
@@ -396,7 +423,7 @@ test('tree digest and toolchain validator detect content and executable-bit tamp
 
 test('bundle-experiment pools replicas and publish-experiment enforces immutability', async t => {
     const root = await mkdtemp(join(tmpdir(), 'exp-bundle-'));
-    t.after(() => rm(root, { recursive: true, force: true }));
+    t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10 }));
 
     const resultsDir = join(root, 'results');
     await mkdir(resultsDir, { recursive: true });

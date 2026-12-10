@@ -43,7 +43,7 @@ function data() {
 
 async function fixture(t) {
     const root = await mkdtemp(join(tmpdir(), 'local-results-'));
-    t.after(() => rm(root, { recursive: true, force: true }));
+    t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10 }));
     const save = async (name, measuredAt, input = data()) => {
         const directory = join(root, 'comparisons', `comparison-${name}`);
         await mkdir(directory, { recursive: true });

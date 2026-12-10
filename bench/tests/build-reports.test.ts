@@ -53,7 +53,7 @@ test('collectBuildShardReports merges successful cells and failures', async () =
         }]);
         assert.deepEqual(result.reportErrors, []);
     } finally {
-        await rm(root, { recursive: true, force: true });
+        await rm(root, { recursive: true, force: true, maxRetries: 10 });
     }
 });
 
@@ -71,6 +71,6 @@ test('collectBuildShardReports treats a missing shard as a reporting error', asy
             'Build shard empty-blazor did not produce a report; inspect its GitHub Actions job log.',
         ]);
     } finally {
-        await rm(root, { recursive: true, force: true });
+        await rm(root, { recursive: true, force: true, maxRetries: 10 });
     }
 });

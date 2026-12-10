@@ -62,7 +62,7 @@ The CLI executes stages in the order specified by `--stages`:
 | `build-runtime` | Source-build Mono/CoreCLR `browser-wasm` runtime packs (+ optional host BCL overlay & verified R2R toolchain) |
 | `build-sdk` | Source-build composed `dotnet/sdk` `StaticWebAssets` tasks + tool overlay |
 | `build-aspnetcore` | Source-build composed `dotnet/aspnetcore` packages |
-| `build` | `dotnet publish` each (app × preset × runtime) combination; record compile time and tree SHA-256 integrity |
+| `build` | `dotnet publish` each (app × preset × runtime) combination; record compile time and tree SHA-256 integrity (content, sizes and paths; file modes are excluded because CI artifacts do not preserve them) |
 | `deploy-latest-app` | If SDK is latest daily: copy the CoreCLR viewer to `gh-pages/` and sample apps to `gh-pages/apps/{app}/` (CoreCLR starting with .NET 12, Mono for Uno or older SDKs). Kestrel-hosted apps and the commercially licensed `telerik-blazor` and `devexpress-blazor` are not deployed |
 
 ### Measurement

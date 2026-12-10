@@ -15,7 +15,8 @@ import {
     parseOverlaySpecs,
     type SourceLookupApi,
 } from '../src/lib/experiment-sources.js';
-import { computeTreeDigest } from '../src/lib/tree-digest.js';
+import { verifyIntegrity } from '../src/lib/measure-utils.js';
+import { computeTreeDigest, PUBLISH_TREE_DIGEST_OPTIONS } from '../src/lib/tree-digest.js';
 import { populateVersionFields } from '../src/lib/version-utils.js';
 import { validatePrebuiltCoreClrToolchain } from '../src/stages/build-runtime.js';
 import { run as bundleExperiment } from '../src/stages/bundle-experiment.js';
@@ -351,6 +352,23 @@ test('all live-mutating stages refuse to execute in experimental mode', async ()
     ] as const) {
         await assert.rejects(() => fn(ctx), new RegExp(`Refusing to run live-mutating stage '${name}' in experimental mode`));
     }
+});
+
+test('publish integrity ignores executable bits dropped by artifact transfer but detects content changes', async t => {
+    const root = await mkdtemp(join(tmpdir(), 'exp-publish-'));
+    t.after(() => rm(root, { recursive: true, force: true }));
+
+    const dll = join(root, 'wwwroot', '_framework', 'App.dll');
+    await mkdir(join(root, 'wwwroot', '_framework'), { recursive: true });
+    await writeFile(dll, 'app');
+    await chmod(dll, 0o755);
+    const built = await computeTreeDigest(root, undefined, PUBLISH_TREE_DIGEST_OPTIONS);
+
+    await chmod(dll, 0o644);
+    assert.equal((await verifyIntegrity(root, built)).valid, true);
+
+    await writeFile(dll, 'APP');
+    assert.equal((await verifyIntegrity(root, built)).valid, false);
 });
 
 test('tree digest and toolchain validator detect content and executable-bit tampering', async t => {

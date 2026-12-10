@@ -109,6 +109,7 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
         // Integrity verification
         const integrityCheck = await verifyIntegrity(entry.publishDir, entry.integrity);
         if (!integrityCheck.valid) {
+            totalMeasurements++;
             err(
                 `Integrity mismatch for ${entry.app}/${entry.preset}: ` +
                 `expected ${JSON.stringify(entry.integrity)}, ` +

@@ -1,6 +1,39 @@
 {
   "columns": [
     {
+      "sdkVersion": "12.0.100-alpha.1.26609.108",
+      "runtimeGitHash": "6187f102561d44f43e3e5aec855c8add871d4c2a",
+      "aspnetCoreGitHash": "d40b9714968747a13ac24921ebdf70a513e27b81",
+      "sdkGitHash": "da250148a66bdf727a98464198934f8f60413d67",
+      "vmrGitHash": "be442a5cbf62cb16d27b8e66673e99a696e5ea1d",
+      "sdkCommitDateTime": "2026-12-08T23:32:34Z",
+      "vmrCommitDateTime": "2026-12-09T15:43:00Z",
+      "runtimeCommitDateTime": "2026-12-09T00:57:58Z",
+      "runtimeCommitAuthor": "Pavel Savara",
+      "runtimeCommitMessage": "dotnet-pgo: Filter off-list references when merging MIBCs (#138546)",
+      "aspnetCoreCommitDateTime": "2026-12-08T15:56:52Z",
+      "aspnetCoreCommitAuthor": "Youssef Fahmy",
+      "aspnetCoreCommitMessage": "Harden Jwt error handling (#71032)",
+      "aspnetCoreVersion": "12.0.0-alpha.1.26609.108",
+      "runtimePackVersion": "12.0.0-alpha.1.26609.108",
+      "workloadVersion": "12.0.0-alpha.1.26609.108",
+      "bootstrapSdkVersion": "12.0.100-alpha.1.26608.101",
+      "releaseDate": "2026-12-09",
+      "major": 12,
+      "minor": 0,
+      "patch": 100,
+      "channel": "12.0",
+      "isPrerelease": true,
+      "monoRuntimePackAvailable": false,
+      "readyToRun": {
+        "compilation": "full",
+        "composite": true
+      },
+      "benchmarkDateTime": "2026-12-11T12:06:05.983Z",
+      "ciRunId": "48771106632",
+      "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/48771106632"
+    },
+    {
       "sdkVersion": "12.0.100-alpha.1.26610.125",
       "runtimeGitHash": "9cd5ee2658b471b8910e6112ab89c2aa983a9369",
       "aspnetCoreGitHash": "d40b9714968747a13ac24921ebdf70a513e27b81",

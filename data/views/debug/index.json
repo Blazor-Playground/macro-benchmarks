@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "generation": "a3e59d314653873f79755b67be085c0f571019e780617652fd602766a1871766",
-  "lastUpdated": "2026-12-11T13:16:01.522Z",
+  "generation": "1ff9103883c384d953fcdab9abde5ae23e7c2e4e3f5348a52eadb42d79915043",
+  "lastUpdated": "2026-12-11T14:20:07.259Z",
   "apps": [
     {
       "id": "empty-blazor",
-      "file": "generations/a3e59d314653873f79755b67be085c0f571019e780617652fd602766a1871766/empty-blazor.json"
+      "file": "generations/1ff9103883c384d953fcdab9abde5ae23e7c2e4e3f5348a52eadb42d79915043/empty-blazor.json"
     },
     {
       "id": "havit-bootstrap",
-      "file": "generations/a3e59d314653873f79755b67be085c0f571019e780617652fd602766a1871766/havit-bootstrap.json"
+      "file": "generations/1ff9103883c384d953fcdab9abde5ae23e7c2e4e3f5348a52eadb42d79915043/havit-bootstrap.json"
     }
   ]
 }

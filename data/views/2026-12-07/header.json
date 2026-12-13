@@ -166,7 +166,7 @@
       "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/48764199054"
     },
     {
-      "sdkVersion": "12.0.100-alpha.1.26612.101",
+      "sdkVersion": "12.0.100-alpha.1.26612.102",
       "runtimeGitHash": "9cd5ee2658b471b8910e6112ab89c2aa983a9369",
       "aspnetCoreGitHash": "d40b9714968747a13ac24921ebdf70a513e27b81",
       "sdkGitHash": "db54c5ce777521cca5965d7564c81d1fd5ebe38f",
@@ -179,9 +179,9 @@
       "aspnetCoreCommitDateTime": "2026-12-08T15:56:52Z",
       "aspnetCoreCommitAuthor": "Youssef Fahmy",
       "aspnetCoreCommitMessage": "Harden Jwt error handling (#71032)",
-      "aspnetCoreVersion": "12.0.0-alpha.1.26612.101",
-      "runtimePackVersion": "12.0.0-alpha.1.26612.101",
-      "workloadVersion": "12.0.0-alpha.1.26612.101",
+      "aspnetCoreVersion": "12.0.0-alpha.1.26612.102",
+      "runtimePackVersion": "12.0.0-alpha.1.26612.102",
+      "workloadVersion": "12.0.0-alpha.1.26612.102",
       "bootstrapSdkVersion": "12.0.100-alpha.1.26609.104",
       "releaseDate": "2026-12-12",
       "major": 12,
@@ -194,9 +194,9 @@
         "compilation": "full",
         "composite": true
       },
-      "benchmarkDateTime": "2026-12-12T21:33:57.722Z",
-      "ciRunId": "49026667400",
-      "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/49026667400"
+      "benchmarkDateTime": "2026-12-13T09:47:40.950Z",
+      "ciRunId": "49092025198",
+      "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/49092025198"
     }
   ],
   "apps": {

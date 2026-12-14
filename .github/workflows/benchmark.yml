@@ -188,7 +188,7 @@ jobs:
       !inputs.aspnetcore_commit && !inputs.aspnetcore_pr
     runs-on: ubuntu-24.04-arm
     # Allow for the full Radzen gallery and fresh Mono trials before its baseline can be reused.
-    timeout-minutes: ${{ inputs.dry_run && 120 || 240 }}
+    timeout-minutes: ${{ inputs.dry_run && 120 || 150 }}
     permissions:
       contents: read
     env:

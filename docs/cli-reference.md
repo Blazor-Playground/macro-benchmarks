@@ -236,7 +236,7 @@ requires a clean `gh-pages/` checkout tracking `origin/gh-pages` and changes onl
 Regular **Benchmark** runs include dev-loop jobs for stock SDK12:
 all supported dev-loop apps, five trials per measured runtime, sequentially on a
 native `ubuntu-24.04-arm` ARM64 runner, and publication on `main`.
-The full job allows up to 240 minutes for the gallery walkthrough and fresh
+The full job allows up to 150 minutes for the gallery walkthrough and fresh
 Mono trials while a compatible baseline is being collected.
 PRs and custom runtime/ASP.NET selections skip this job;
 dry runs collect one-trial smoke without publishing. Scheduling waits for its

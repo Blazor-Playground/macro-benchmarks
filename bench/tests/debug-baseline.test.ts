@@ -70,6 +70,25 @@ test('baseline construction rejects duplicate runs and mixed app or measurement 
     }
 });
 
+test('Radzen baselines use only Radzen runs with a measured gallery walkthrough', () => {
+    const runs = Array.from({ length: 10 }, (_, i) => privateMonoBatch('radzen-blazor', `2026-09-${20 + i}`));
+    const selectRadzen = (batches: DebugBatch[]) => selectMonoBaseline(batches, 'radzen-blazor', 'c'.repeat(64), sdk, 'linux-arm64');
+    const selected = selectRadzen([...sources(), ...runs]);
+    assert.equal(selected.length, 10);
+    assert(selected.every(batch => batch.app === 'radzen-blazor'));
+    const { baseline, ...runtime } = createMonoBaseline(selected, 'e'.repeat(64));
+    const current: DebugBatch = reusedMonoDebugBatch(selected);
+    current.monoBaseline = baseline;
+    current.runtimes.mono = runtime;
+    validateDebugBatch(current);
+    assert.equal(runtime.measurements['radzen-walkthrough']?.valueMs, 6000);
+    assert(!('havit-walkthrough' in runtime.measurements));
+    delete baseline.runs[0].values['radzen-walkthrough'];
+    assert.throws(() => validateDebugBatch(current), /Invalid/);
+    delete runs[0].runtimes.mono.measurements['radzen-walkthrough'];
+    assert.equal(selectRadzen(runs).length, 9);
+});
+
 test('smoke, incomplete, unverified, foreign-host and incompatible Mono runs are not baseline inputs', () => {
     const good = privateMonoBatch();
     for (const change of [
@@ -77,7 +96,7 @@ test('smoke, incomplete, unverified, foreign-host and incompatible Mono runs are
         (b: DebugBatch) => { b.environment.controlled = false; },
         (b: DebugBatch) => { b.environment.arch = 'x64'; },
         (b: DebugBatch) => { b.runtimes.mono.properties.NETCoreSdkRuntimeIdentifier = 'osx-arm64'; },
-        (b: DebugBatch) => { b.runtimes.mono.measurements = emptyDebugMeasurements(5); },
+        (b: DebugBatch) => { b.runtimes.mono.measurements = emptyDebugMeasurements(5, b.app); },
         (b: DebugBatch) => { b.measuredAt = '2099-01-01T00:00:00Z'; },
         (b: DebugBatch) => { b.runtimes.mono.sdk!.version = '11.0.100-rc.3'; },
     ]) {

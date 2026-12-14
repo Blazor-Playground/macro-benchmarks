@@ -8,7 +8,7 @@
             <DashboardSidebarHeader Active="@(Local ? "local-debug" : "debug")" />
             <label for="debug-app">Application</label>
             <select id="debug-app" value="@app" @onchange="ChangeApp">
-                @foreach (var id in report?.Apps ?? ["empty-blazor", "havit-bootstrap"])
+                @foreach (var id in report?.Apps ?? ["empty-blazor", "havit-bootstrap", "radzen-blazor"])
                 {
                     <option value="@id">@DashboardConfig.AppName(id)</option>
                 }

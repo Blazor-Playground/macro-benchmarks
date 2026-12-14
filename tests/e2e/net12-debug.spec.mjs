@@ -1,6 +1,21 @@
 import { test, expect } from 'playwright/test';
 import { debugBatch, debugResources, routeDebugFixture, monoGaDebugBatch, reusedMonoDebugBatch } from '../helpers/debug-fixture.mjs';
 
+test('local Radzen selection displays the gallery walkthrough and can switch back to Havit', async ({ page }) => {
+    const radzen = debugBatch('radzen-blazor');
+    radzen.environment.controlled = false;
+    radzen.environment.comparisonScope = 'local-paired';
+    await routeDebugFixture(page, debugResources([debugBatch(), radzen]), true);
+    await page.goto('/macro-benchmarks/net12-debug?local=true');
+    await page.locator('#debug-app').selectOption('radzen-blazor');
+    const walkthrough = page.locator('[data-metric="walkthrough"]');
+    await expect(walkthrough).toContainText('offline Radzen gallery');
+    await expect(walkthrough.locator('.focus-values dd')).toHaveText(['7.50 s', '6.00 s']);
+    await expect(walkthrough).toContainText('Full local paired run');
+    await page.locator('#debug-app').selectOption('havit-bootstrap');
+    await expect(walkthrough).toContainText('existing Havit interaction');
+});
+
 test('clean Debug renders real cards, values, capability gaps and reusable Chart.js curves', async ({ page }) => {
     await routeDebugFixture(page);
     await page.goto('/macro-benchmarks/net12-debug');

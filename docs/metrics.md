@@ -3,10 +3,10 @@
 ## Clean Debug developer loop
 
 The [issue's Debug scenarios](https://github.com/dotnet/runtime/issues/133691)
-use the existing configuration-only `dev-loop` preset. Empty Blazor and Havit
-are supported on macOS/Linux with Chromium.
+use the existing configuration-only `dev-loop` preset. Empty Blazor, Havit and
+Radzen Blazor are supported on macOS/Linux with Chromium.
 
-Stock-SDK builds of both apps use the matching private
+Stock-SDK builds of these apps use the matching private
 `Microsoft.AspNetCore.Components.WebAssembly.DevServer` package for `dotnet run`
 and `dotnet watch`. The evaluated host command is retained in each trial.
 
@@ -18,6 +18,7 @@ and `dotnet watch`. The evaluated host command is retained in each trial.
 | `debug-incremental-build` | The incremental build subprocess's start through successful exit, validated by subsequent rendered output |
 | `debug-hot-reload-edit-to-render` | Save a managed method-body edit through applied-delta and changed-render acknowledgement, without reload/restart |
 | `havit-walkthrough` | Existing in-browser Havit navigation scenario on the clean-Debug development host; initial load excluded |
+| `radzen-walkthrough` | Visit every included offline gallery page and wait for it to render on the clean-Debug host; initial load and final return home excluded |
 
 **Incremental run starts at the command; rebuild starts at the edit.**
 Run excludes saving and previous shutdown. Rebuild includes shutdown and uses

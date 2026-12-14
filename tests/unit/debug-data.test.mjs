@@ -96,6 +96,29 @@ test('reused Empty Blazor walkthrough stays unsupported instead of receiving an 
     assert.equal(metric.mono.valueMs, null);
     assert.equal(metric.comparison, null);
 });
+
+test('Radzen displays the gallery metric for fresh and reused Mono evidence', () => {
+    const app = 'radzen-blazor';
+    const fresh = withPrivateDebugCompiler(debugBatch(app));
+    const reused = reusedMonoDebugBatch(monoSources(app).map(withPrivateDebugCompiler));
+    for (const batch of [fresh, reused]) {
+        const report = buildDebugReport(publication([batch]), app, '14d', now);
+        const walkthrough = report.metrics.find(metric => metric.id === 'walkthrough');
+        assert.equal(report.metrics.length, 5);
+        assert.equal(walkthrough.key, 'radzen-walkthrough');
+        assert.match(walkthrough.description, /offline Radzen gallery/);
+        assert.equal(walkthrough.mono.valueMs, 6000);
+        assert.equal(walkthrough.coreclr.valueMs, 7500);
+        assert.equal(walkthrough.reusedMono, !!batch.monoBaseline);
+        const metrics = batch.runtimes.coreclr.measurements;
+        metrics['havit-walkthrough'] = metrics['radzen-walkthrough'];
+        delete metrics['radzen-walkthrough'];
+        assert.throws(() => publication([batch]), /Missing Debug outcome for radzen-walkthrough/);
+    }
+    const empty = buildDebugReport(publication(), app, '14d', now);
+    assert(empty.apps.includes(app));
+    assert.equal(empty.metrics.at(-1).status, 'unavailable');
+});
 test('wire validation rejects missing, circular, future or tampered historical-mean evidence', () => {
     for (const modify of [
         (current, sources) => { delete current.monoBaseline.runs[0].values['debug-first-run-to-first-render']; },

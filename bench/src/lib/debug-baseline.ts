@@ -1,6 +1,6 @@
 import type { SdkInfo } from '../context.js';
 import {
-    DEBUG_KEYS, DEBUG_METHOD, summarizeMonoBaseline, validateDebugBatch, type DebugBatch, type DebugMonoBaselineRuntime,
+    debugKeys, DEBUG_METHOD, summarizeMonoBaseline, validateDebugBatch, type DebugBatch, type DebugMonoBaselineRuntime,
 } from './debug-results.js';
 
 const ROOT = 'https://blazor-playground.github.io/macro-benchmarks/data/views/debug/';
@@ -44,10 +44,10 @@ export function isMonoBaselineSource(batch: DebugBatch): boolean {
         && batch.monoFallback?.branch === 'release/11.0' && batch.environment.controlled
         && /^11\.0\.\d+$/.test(mono.sdk?.version ?? '') && /^11\.0\.\d+$/.test(mono.sdk?.runtimePackVersion ?? '')
         && mono.properties.Configuration === 'Debug' && mono.properties.TargetFramework === 'net11.0'
-        && DEBUG_KEYS.every(key => {
+        && debugKeys(batch.app).every(key => {
             const metric = mono.measurements[key];
-            return key === 'havit-walkthrough' && batch.app === 'empty-blazor' ? metric.status === 'unsupported-app'
-                : metric.status === 'ok' && metric.requested >= 5;
+            return key === 'havit-walkthrough' && batch.app === 'empty-blazor' ? metric?.status === 'unsupported-app'
+                : metric?.status === 'ok' && metric.requested >= 5;
         });
 }
 
@@ -85,6 +85,7 @@ export function createMonoBaseline(sources: readonly DebugBatch[], generation: s
         throw new Error('A Mono baseline requires distinct, compatible current-policy source runs');
     }
     const mono = sources[0].runtimes.mono;
+    const keys = debugKeys(sources[0].app);
     const baseline: DebugMonoBaselineRuntime['baseline'] = {
         generation, outlierFilter: 'tukey-1.5-iqr', appDigest: sources[0].source.appDigest, methodology: DEBUG_METHOD,
         runs: sources.map(source => ({
@@ -94,13 +95,13 @@ export function createMonoBaseline(sources: readonly DebugBatch[], generation: s
                 arch: source.environment.arch,
                 ...(source.environment.cpu && source.environment.cpu !== 'unknown' ? { cpu: source.environment.cpu } : {}),
             },
-            values: Object.fromEntries(DEBUG_KEYS.map(key => [key, source.runtimes.mono.measurements[key].valueMs])) as DebugMonoBaselineRuntime['baseline']['runs'][number]['values'],
+            values: Object.fromEntries(keys.map(key => [key, source.runtimes.mono.measurements[key]!.valueMs])) as DebugMonoBaselineRuntime['baseline']['runs'][number]['values'],
         })),
     };
     return {
         sdk: { ...mono.sdk! }, properties: { ...mono.properties }, baseline,
-        measurements: Object.fromEntries(DEBUG_KEYS.map(key => [
-            key, summarizeMonoBaseline(baseline, key, mono.measurements[key].reason),
+        measurements: Object.fromEntries(keys.map(key => [
+            key, summarizeMonoBaseline(baseline, key, mono.measurements[key]!.reason),
         ])) as DebugMonoBaselineRuntime['measurements'],
     };
 }

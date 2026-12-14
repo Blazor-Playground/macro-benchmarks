@@ -1,4 +1,4 @@
-import { DEBUG_METHOD, LEGACY_DEBUG_METHOD, type DebugBatch, type DebugIndex, type DebugMeasurement, type DebugMonoBaseline,
+import { DEBUG_METHOD, LEGACY_DEBUG_METHOD, debugMetrics, type DebugBatch, type DebugIndex, type DebugMeasurement, type DebugMonoBaseline,
     type DebugPublication, type DebugSdk } from './debug-types.js';
 
 function record(value: unknown): Record<string, unknown> {
@@ -148,6 +148,7 @@ export function parseDebugPayload(value: unknown, index: DebugIndex, app: string
     if (payload.schemaVersion !== 1 || payload.generation !== index.generation || payload.app !== app || !Array.isArray(payload.batches)) {
         throw new Error('Debug payload does not match its index');
     }
+    const keys = [...debugMetrics(app).map(metric => metric.key), 'debug-incremental-build'];
     const ids = new Set<string>();
     return payload.batches.map(raw => {
         const b = record(raw), source = record(b.source), environment = record(b.environment), runtimes = record(b.runtimes);
@@ -210,8 +211,7 @@ export function parseDebugPayload(value: unknown, index: DebugIndex, app: string
                 .map(([key, value]) => [key, name === 'mono' && monoBaseline ? baselineMeasurement(value, monoBaseline, key, properties)
                     : measurement(value, runtimeSdk?.version,
                     b.monoFallback !== undefined ? name === 'mono' ? 'net11.0' : `net${sdk.version.split('.')[0]}.0` : undefined)]));
-            for (const key of ['debug-first-run-to-first-render', 'debug-incremental-run-to-first-render', 'debug-hot-reload-edit-to-render',
-                'debug-rebuild-edit-to-render', 'debug-incremental-build', 'havit-walkthrough']) {
+            for (const key of keys) {
                 if (!measurements[key]) throw new Error(`Missing Debug outcome for ${key}`);
             }
             if (Object.values(measurements).some(m => m.successful) && (properties.Configuration !== 'Debug' || !properties.TargetFramework)) {

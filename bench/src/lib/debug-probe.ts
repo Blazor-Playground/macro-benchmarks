@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Page } from 'playwright';
+import { getDebugApp } from './debug-apps.js';
 import type { RenderEvidence } from './debug-results.js';
 import type { DebugProcess } from './debug-process.js';
 
@@ -13,6 +14,8 @@ export class DebugProbe {
     error: Error | null = null;
 
     async install(page: Page, app: string): Promise<void> {
+        const adapter = getDebugApp(app);
+        if (!adapter) throw new Error(`No clean-Debug render adapter for ${app}`);
         page.on('framenavigated', frame => { if (frame === page.mainFrame()) this.navigations++; });
         const cdp = await page.context().newCDPSession(page);
         await cdp.send('Runtime.enable');
@@ -60,7 +63,7 @@ export class DebugProbe {
                         debuggerAttached, metadataUpdates, runtime });
                 },
             };
-        }, { selector: app === 'havit-bootstrap' ? 'h1#getting-started' : '#app h1' });
+        }, { selector: adapter.readySelector });
     }
 
     async waitFor(predicate: (value: RenderEvidence) => boolean, after: number,

@@ -18,7 +18,8 @@ import { measureFileSizes } from '../src/lib/measure-utils.js';
 test('live metrics reuse the existing dev-loop preset without adding a Debug flavor', async () => {
     const ctx = await buildContext(['--stages', 'measure-dev-loop', '--debug-runs', '1']);
     assert.deepEqual(ctx.presets, [Preset.DevLoop]);
-    assert.deepEqual(ctx.apps, ['empty-blazor', 'havit-bootstrap']);
+    assert.deepEqual(ctx.apps, ['empty-blazor', 'havit-bootstrap', 'radzen-blazor']);
+    assert.deepEqual((await buildContext(['--stages', 'measure-dev-loop', '--app', ''])).apps, ctx.apps);
     assert.deepEqual(ctx.engines, ['chrome']);
     assert.deepEqual(ctx.profiles, ['desktop']);
     assert.equal(ctx.debugRuns, 1);
@@ -138,6 +139,24 @@ test('clean Debug snapshots give MSBuild the shared browser modules from source'
     } finally { await rm(root, { recursive: true }); }
 });
 
+test('Radzen walkthrough trials persist under the gallery metric, not the Havit metric', async () => {
+    const cwd = await mkdtemp(join(tmpdir(), 'debug-radzen-walkthrough-'));
+    const batch: DebugBatch = withPrivateDebugCompiler(debugBatch('radzen-blazor'));
+    const mono = batch.runtimes.mono;
+    const attempt = mono.measurements['radzen-walkthrough']!.attempts[0];
+    mono.measurements = emptyDebugMeasurements(1, batch.app);
+    try {
+        await saveDebugBatch(batch, cwd, new AbortController().signal, {
+            runtime: 'mono', scenario: 'walkthrough', result: { attempt, buildMs: null, properties: mono.properties },
+        });
+        const persisted: DebugBatch = JSON.parse(await readFile(join(cwd, `debug-${batch.id}.json`), 'utf8'));
+        const measurements = persisted.runtimes.mono.measurements;
+        assert.equal(measurements['radzen-walkthrough']?.valueMs, 6000);
+        assert.equal(measurements['radzen-walkthrough']?.status, 'ok');
+        assert(!('havit-walkthrough' in measurements));
+    } finally { await rm(cwd, { recursive: true }); }
+});
+
 test('real in-place update proof rejects reload, restart and missing deltas', () => {
     const before: RenderEvidence = {
         version: 'before-0001', documentId: 'document', runtimeId: 'runtime', generation: 0,
@@ -174,7 +193,7 @@ test('an abort after staging results cancels both rebuild timings before publica
     const rebuild = 'debug-rebuild-edit-to-render', build = 'debug-incremental-build';
     const mono = batch.runtimes.mono;
     const attempt = mono.measurements[rebuild].attempts[0];
-    mono.measurements = emptyDebugMeasurements(2);
+    mono.measurements = emptyDebugMeasurements(2, batch.app);
     const controller = new AbortController();
     const save = (attempt: DebugAttempt, buildMs: number) => saveDebugBatch(batch, cwd, controller.signal, {
         runtime: 'mono', scenario: 'rebuild', result: { attempt, buildMs, properties: {} },

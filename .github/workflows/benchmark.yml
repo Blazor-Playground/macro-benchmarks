@@ -187,12 +187,14 @@ jobs:
       !inputs.runtime_commit && !inputs.runtime_pack && !inputs.runtime_pr &&
       !inputs.aspnetcore_commit && !inputs.aspnetcore_pr
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 120
+    # Allow for the full Radzen gallery and fresh Mono trials before its baseline can be reused.
+    timeout-minutes: ${{ inputs.dry_run && 120 || 150 }}
     permissions:
       contents: read
     env:
       DEV_LOOP_SDK_VERSION: ${{ needs.resolve.outputs.sdk-version }}
-      DEV_LOOP_APPS: ${{ inputs.dry_run && 'empty-blazor' || 'empty-blazor,havit-bootstrap' }}
+      # An empty filter uses the same registered apps in preparation and measurement.
+      DEV_LOOP_APPS: ${{ inputs.dry_run && 'empty-blazor' || '' }}
       DEV_LOOP_TRIALS: ${{ inputs.dry_run && '1' || '5' }}
     steps:
       - uses: actions/checkout@v6
@@ -204,9 +206,6 @@ jobs:
         run: |
           [[ "$DEV_LOOP_SDK_VERSION" =~ ^12\.0\.[0-9]+(-[a-z]+\.[0-9]+\.[0-9]+\.[0-9]+)?$ ]] || {
             echo "::error::Expected an exact SDK12 version"; exit 1;
-          }
-          [[ "$DEV_LOOP_APPS" == empty-blazor || "$DEV_LOOP_APPS" == empty-blazor,havit-bootstrap ]] || {
-            echo "::error::Expected the supported dev-loop applications"; exit 1;
           }
           [[ "$DEV_LOOP_TRIALS" == 1 || "$DEV_LOOP_TRIALS" == 5 ]] || {
             echo "::error::Expected one smoke trial or five full trials"; exit 1;

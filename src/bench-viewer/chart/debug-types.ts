@@ -107,7 +107,7 @@ export interface DebugReport {
     metrics: DebugMetricReport[];
 }
 
-export const DEBUG_METRICS = [
+const DEBUG_METRICS = [
     { id: 'first-run', key: 'debug-first-run-to-first-render', title: 'First dotnet run', unit: 's', divisor: 1000,
         boundary: 'Start dotnet run to first render',
         description: 'Includes build and startup with clean compilation outputs. Dependencies are prepared and the browser is already open.' },
@@ -124,3 +124,10 @@ export const DEBUG_METRICS = [
         boundary: 'Start interactions to scenario completion',
         description: 'Time to complete the existing Havit interaction scenario after startup. Initial page loading is not timed.' },
 ] as const;
+
+export function debugMetrics(app: string) {
+    return DEBUG_METRICS.map(metric => app === 'radzen-blazor' && metric.id === 'walkthrough'
+        ? { ...metric, key: 'radzen-walkthrough',
+            description: 'Navigate every included offline Radzen gallery page and wait for it to render. Initial loading and the final return home are not timed.' }
+        : metric);
+}

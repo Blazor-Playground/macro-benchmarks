@@ -1,5 +1,5 @@
 import { comparisonLabel, FOCUS_WINDOW_SIZE, historyBounds, isPositive, percentVsMono, rollingWindows } from './focus-data.js';
-import { DEBUG_METHOD, DEBUG_METRICS, type DebugBatch, type DebugMetricReport, type DebugPublication, type DebugReport } from './debug-types.js';
+import { DEBUG_METHOD, debugMetrics, type DebugBatch, type DebugMetricReport, type DebugPublication, type DebugReport } from './debug-types.js';
 import type { FocusRange } from './focus-types.js';
 
 function measurementWindows(batches: readonly DebugBatch[], runtime: 'mono' | 'coreclr', key: string) {
@@ -41,7 +41,7 @@ export function buildDebugReport(publication: DebugPublication, app: string, ran
         .sort((a, b) => a.sdk.day!.localeCompare(b.sdk.day!) || a.sdk.version.localeCompare(b.sdk.version, 'en', { numeric: true })
             || a.measuredAt.localeCompare(b.measuredAt) || a.id.localeCompare(b.id));
     const batches = allBatches.filter(b => b.sdk.day! >= bounds.startDay && b.sdk.day! <= bounds.endDay);
-    const metrics: DebugMetricReport[] = DEBUG_METRICS.map(definition => {
+    const metrics: DebugMetricReport[] = debugMetrics(app).map(definition => {
         const allPoints: DebugMetricReport['points'] = allBatches.map((batch, position) => {
             const mono = batch.runtimes.mono.measurements[definition.key];
             const coreclr = batch.runtimes.coreclr.measurements[definition.key];
@@ -117,7 +117,7 @@ export function buildDebugReport(publication: DebugPublication, app: string, ran
         };
     });
     return {
-        app, apps: [...new Set(['empty-blazor', 'havit-bootstrap', ...publication.index.apps.map(a => a.id)])],
+        app, apps: [...new Set(['empty-blazor', 'havit-bootstrap', 'radzen-blazor', ...publication.index.apps.map(a => a.id)])],
         range, ...bounds, lastUpdated: publication.index.lastUpdated,
         rawDataPath: publication.index.apps.some(a => a.id === app)
             ? `data/views/debug/${publication.index.apps.find(a => a.id === app)!.file}` : null,

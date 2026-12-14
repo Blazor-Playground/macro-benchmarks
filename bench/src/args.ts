@@ -7,6 +7,7 @@ import {
     parseRuntime, parsePreset, parseEngine, parseProfile, parseApp, parseStage,
 } from './enums.js';
 import { type BenchContext, loadContext } from './context.js';
+import { DEBUG_APPS } from './lib/debug-apps.js';
 import { parseHostRuntimeSwitches, validateExperimentId } from './lib/experiment-sources.js';
 
 // ── Help Text ────────────────────────────────────────────────────────────────
@@ -62,7 +63,7 @@ Clean Debug (measure-dev-loop; no publish, installs or tracking updates):
   --debug-scenarios <list> first-run,incremental-run,rebuild,hot-reload,walkthrough (default: all)
   --debug-browser-channel <name> Installed browser channel (default: bundled Playwright Chromium)
   --debug-views-dir <path> Local transform-debug-views output (default: artifacts/debug-views)
-                           Clean dev-loop defaults: empty-blazor,havit-bootstrap; mono,coreclr; desktop/chrome.
+                           Clean dev-loop defaults: ${DEBUG_APPS.join(',')}; mono,coreclr; desktop/chrome.
 
 Docker:
   --skip-docker-build      Reuse existing Docker images
@@ -252,7 +253,7 @@ export async function buildContext(argv?: string[]): Promise<BenchContext> {
     const useLoadedFilters = !cleanDebug && (!dryRun || Boolean(loaded.dryRun));
     const effectiveApps = apps.length > 0 ? apps
         : useLoadedFilters && loaded.apps?.length ? loaded.apps
-        : cleanDebug ? [App.EmptyBlazor, App.HavitBootstrap]
+        : cleanDebug ? [...DEBUG_APPS]
         : dryRun
             ? [App.MicroBenchmarks]
             : getDefaultApps();

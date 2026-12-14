@@ -210,7 +210,8 @@ bench/node_modules/.bin/tsx bench/src/main.ts \
 ```
 
 One trial is correctness smoke; use `--debug-runs 5` for a full batch.
-Defaults are `dev-loop`, both supported apps, Mono/CoreCLR and desktop Chromium.
+Defaults are `dev-loop`, Empty Blazor, Havit Bootstrap and Radzen Blazor,
+Mono/CoreCLR, and desktop Chromium.
 `--sdk-version` can enforce an exact installed version. Full local pairs remain
 labeled shared-host/non-CI. Avoid overlapping benchmarks, builds or tests.
 
@@ -233,8 +234,10 @@ requires a clean `gh-pages/` checkout tracking `origin/gh-pages` and changes onl
 `--dry-run` skips publication. Retries pull and recompute the batch union.
 
 Regular **Benchmark** runs include dev-loop jobs for stock SDK12:
-both supported apps, five trials per measured runtime, sequentially on a native
-`ubuntu-24.04-arm` ARM64 runner, and publication on `main`.
+all supported dev-loop apps, five trials per measured runtime, sequentially on a
+native `ubuntu-24.04-arm` ARM64 runner, and publication on `main`.
+The full job allows up to 150 minutes for the gallery walkthrough and fresh
+Mono trials while a compatible baseline is being collected.
 PRs and custom runtime/ASP.NET selections skip this job;
 dry runs collect one-trial smoke without publishing. Scheduling waits for its
 collection and publication to finish. One aggregate job prepares both result
@@ -254,7 +257,6 @@ JSON context with `sdkInfo` from `resolve-sdk`, or `{}` for installed-SDK lookup
 ```bash
 bench/node_modules/.bin/tsx bench/prepare-dev-loop.ts \
   --context /owned/path/dev-loop-context.json \
-  --app empty-blazor,havit-bootstrap \
   --dotnet /owned/path/sdk12/dotnet \
   --install-script /owned/path/dotnet-install.sh \
   --mono-sdk-dir /owned/path/mono11-sdk

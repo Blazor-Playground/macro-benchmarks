@@ -1,19 +1,24 @@
 import { createHash } from 'node:crypto';
+import { debugWalkthroughKey, type DebugWalkthroughKey } from './debug-apps.js';
 import { median, sortedMedian } from './stats.js';
 
 export const LEGACY_DEBUG_METHOD = 'debug-sdk-defaults-v1';
 export const DEBUG_METHOD = 'debug-sdk-defaults-v2';
 export const DEBUG_COMPILER_PIPE = /^mb-[a-f0-9]{24}$/;
-export const DEBUG_APPS = ['empty-blazor', 'havit-bootstrap'] as const;
 export const DEBUG_SCENARIOS = ['first-run', 'incremental-run', 'rebuild', 'hot-reload', 'walkthrough'] as const;
 export type DebugScenario = typeof DEBUG_SCENARIOS[number];
 export type DebugRuntime = 'mono' | 'coreclr';
-export const DEBUG_KEYS = [
+const DEBUG_LIFECYCLE_KEYS = [
     'debug-first-run-to-first-render', 'debug-incremental-run-to-first-render',
     'debug-rebuild-edit-to-render', 'debug-incremental-build', 'debug-hot-reload-edit-to-render',
-    'havit-walkthrough',
 ] as const;
-export type DebugKey = typeof DEBUG_KEYS[number];
+type DebugLifecycleKey = typeof DEBUG_LIFECYCLE_KEYS[number];
+export type DebugKey = DebugLifecycleKey | DebugWalkthroughKey;
+type DebugValues<T> = Record<DebugLifecycleKey, T> & Partial<Record<DebugWalkthroughKey, T>>;
+
+export function debugKeys(app: string): DebugKey[] {
+    return [...DEBUG_LIFECYCLE_KEYS, debugWalkthroughKey(app)];
+}
 export const DEBUG_OUTCOMES = [
     'ok', 'not-run', 'unsupported-runtime', 'unsupported-app', 'unsupported-edit',
     'build-failed', 'launch-failed', 'transport-failed', 'timeout', 'unexpected-reload',
@@ -130,7 +135,7 @@ export interface DebugBatch {
     runtimes: Record<DebugRuntime, {
         sdk?: DebugSdk;
         properties: Record<string, string>;
-        measurements: Record<DebugKey, DebugMeasurement>;
+        measurements: DebugValues<DebugMeasurement>;
     }>;
 }
 
@@ -143,14 +148,14 @@ export interface DebugMonoBaseline {
         id: string;
         measuredAt: string;
         environment: Pick<DebugBatch['environment'], 'os' | 'arch'>;
-        values: Record<DebugKey, number | null>;
+        values: DebugValues<number | null>;
     }[];
 }
 
 export interface DebugMonoBaselineRuntime {
     sdk: DebugSdk;
     properties: Record<string, string>;
-    measurements: Record<DebugKey, DebugMeasurement>;
+    measurements: DebugValues<DebugMeasurement>;
     baseline: DebugMonoBaseline;
 }
 
@@ -193,17 +198,17 @@ export function summarizeDebug(attempts: DebugAttempt[], requested: number): Deb
     };
 }
 
-export function emptyDebugMeasurements(requested: number): Record<DebugKey, DebugMeasurement> {
-    return Object.fromEntries(DEBUG_KEYS.map(key => [key, summarizeDebug([], requested)])) as Record<DebugKey, DebugMeasurement>;
+export function emptyDebugMeasurements(requested: number, app: string): DebugValues<DebugMeasurement> {
+    return Object.fromEntries(debugKeys(app).map(key => [key, summarizeDebug([], requested)])) as DebugValues<DebugMeasurement>;
 }
 
-export function scenarioKeys(scenario: DebugScenario): DebugKey[] {
+export function scenarioKeys(scenario: DebugScenario, app: string): DebugKey[] {
     switch (scenario) {
         case 'first-run': return ['debug-first-run-to-first-render'];
         case 'incremental-run': return ['debug-incremental-run-to-first-render'];
         case 'rebuild': return ['debug-rebuild-edit-to-render', 'debug-incremental-build'];
         case 'hot-reload': return ['debug-hot-reload-edit-to-render'];
-        case 'walkthrough': return ['havit-walkthrough'];
+        case 'walkthrough': return [debugWalkthroughKey(app)];
     }
 }
 
@@ -259,6 +264,7 @@ export function validateDebugBatch(value: unknown): asserts value is DebugBatch 
         || (b.environment.comparisonScope !== undefined
             && !['local-paired', 'ci-paired', 'historical-baseline'].includes(b.environment.comparisonScope))
         || (b.environment.comparisonScope === 'local-paired' && b.environment.controlled)) return fail();
+    const keys = debugKeys(b.app);
     if (b.monoBaseline !== undefined) {
         const baseline = b.monoBaseline;
         if (!b.monoFallback || !baseline || !/^[a-f0-9]{64}$/.test(baseline.generation)
@@ -271,7 +277,7 @@ export function validateDebugBatch(value: unknown): asserts value is DebugBatch 
                 || !Number.isFinite(Date.parse(run.measuredAt)) || Date.parse(run.measuredAt) > Date.parse(b.measuredAt)
                 || !run.environment || typeof run.environment.os !== 'string' || !run.environment.os
                 || run.environment.arch !== b.environment.arch || !run.values
-                || DEBUG_KEYS.some(key => b.app === 'empty-blazor' && key === 'havit-walkthrough'
+                || keys.some(key => b.app === 'empty-blazor' && key === 'havit-walkthrough'
                     ? run.values[key] !== null : !Number.isFinite(run.values[key]) || run.values[key]! <= 0))
             || b.environment.comparisonScope !== 'historical-baseline'
             || !/^11\.0\.\d+$/.test(b.runtimes.mono?.sdk?.version ?? '')
@@ -287,7 +293,7 @@ export function validateDebugBatch(value: unknown): asserts value is DebugBatch 
         if (!r || !r.properties || Object.values(r.properties).some(v => typeof v !== 'string') || !r.measurements
             || (r.sdk !== undefined && !validDebugSdk(r.sdk))) return fail();
         if (r.sdk && r.sdk.version !== b.sdk.version && (runtime !== 'mono' || !b.monoFallback)) return fail();
-        for (const key of DEBUG_KEYS) {
+        for (const key of keys) {
             const m = r.measurements[key];
             if (!m || !Number.isInteger(m.requested) || m.requested < 1 || !Array.isArray(m.attempts)
                 || m.attempts.length > m.requested || (runtime === 'mono' && b.monoBaseline && m.attempts.length)) return fail();

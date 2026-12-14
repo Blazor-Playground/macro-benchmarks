@@ -23,9 +23,9 @@ The R2R presets are `aot` and `r2r-pgo`, which follow the selected SDK's
 composite default. Retired and unknown presets in historical data are ignored
 by filters and charts.
 
-The Radzen walkthrough is measured only on desktop Chrome. Its chart uses
-those measurements even when the profile filter is set to mobile. Runtime and
-preset filters still apply.
+The Radzen, Telerik and DevExpress walkthroughs are measured only on desktop Chrome. Their
+charts use those measurements even when the profile filter is set to mobile.
+Runtime and preset filters still apply.
 
 Byte-valued charts and detail panels use binary units: MiB is 1,048,576 bytes
 and KiB is 1,024 bytes. OpenTelemetry heap, working-set, and allocation-rate
@@ -243,7 +243,7 @@ when enabled, the SDK version/build day/commit timestamp/full hash, the VMR
 commit timestamp/full hash when available, and the runtime-pack
 version/commit timestamp/full hash. Focus results also show the recorded
 runtime commit author and subject. Hashes link to their repository commits.
-OS and architecture are shown per runtime; build time uses the build host.
+OS, architecture and CPU are shown per runtime; build time uses the build host.
 Missing environments and timestamps are **Not recorded**, not inferred. Keyboard users
 can focus a graph and press Enter or Space to toggle its latest visible point;
 Escape or the close button dismisses the panel.
@@ -266,9 +266,9 @@ Aborted selections cannot overwrite newer reports. Focus charts have a separate
 lifetime from Home charts.
 
 These are historical dimension-matched results, not certified same-environment
-experiments. New runs retain OS/architecture per metric, including replica and
+experiments. New runs retain OS, architecture and CPU per metric, including replica and
 build hosts. Older cells lack this data. Published cells still omit exact
-hardware/browser, evaluated build settings,
+browser version, evaluated build settings,
 methodology revision and reliable per-cell timestamps. The examined Havit runtime
 jobs used different runners. Header timestamps are representative; index refresh
 time is not measurement time. A stable marker does not prove atomic publication
@@ -291,6 +291,8 @@ node --experimental-strip-types tests/helpers/serve-viewer.mjs
 using CoreCLR and the `no-workload` preset. The Pages deployment copies this
 viewer to the site root. Static sample apps deploy with CoreCLR starting
 with .NET 12. Older sample app deployments and Uno Gallery still use Mono.
+Telerik Blazor and DevExpress Blazor are never deployed because their output
+contains commercially licensed binaries, so the dashboard hides their app links.
 If the selected SDK has no Mono runtime pack and no custom pack is supplied,
 the existing Uno Gallery snapshot stays in place.
 The project restores locked viewer npm dependencies, compiles TypeScript before

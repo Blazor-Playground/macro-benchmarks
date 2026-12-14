@@ -93,7 +93,7 @@ test('Windows checks developer tools and Python 3, giving Developer Command Prom
 
 test('tsx preflight imports a file URL, including paths with spaces and URL-reserved characters', async t => {
     const root = await mkdtemp(join(tmpdir(), 'bench loader #%-'));
-    t.after(() => rm(root, { recursive: true, force: true }));
+    t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10 }));
     const loader = join(root, 'bench', 'node_modules', 'tsx', 'dist', 'loader.mjs');
     await mkdir(join(loader, '..'), { recursive: true });
     await writeFile(loader, 'export {};\n');
@@ -195,7 +195,7 @@ test('command probes return executable failures explicitly and never install too
 
 test('CLI preflight failure does not create output directories or clone/build a checkout', async t => {
     const root = await mkdtemp(join(tmpdir(), 'bench-prerequisite-cli-'));
-    t.after(() => rm(root, { recursive: true, force: true }));
+    t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10 }));
     const output = join(root, 'no-output-expected');
     for (const flags of [[], ['--check-prerequisites']]) {
         const result = spawnSync(process.execPath, [resolve('bench/compare-local-runtime.mjs'),

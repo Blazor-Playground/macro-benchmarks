@@ -83,7 +83,7 @@ for (const scenario of ['expired-lock', 'older-servicing', 'pull-failure', 'push
         } finally {
             if (token === undefined) delete process.env.GH_TOKEN;
             else process.env.GH_TOKEN = token;
-            await rm(root, { recursive: true, force: true });
+            await rm(root, { recursive: true, force: true, maxRetries: 10 });
         }
     });
 }

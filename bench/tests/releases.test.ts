@@ -18,6 +18,8 @@ function pack(sdkVersion: string, runtimePackVersion: string, releaseDate = '202
         sdkGitHash: `sdk-${sdkVersion}`,
         vmrGitHash: `vmr-${sdkVersion}`,
         runtimeCommitDateTime: `${releaseDate}T00:00:00Z`,
+        sdkCommitDateTime: `${releaseDate}T00:00:00Z`,
+        vmrCommitDateTime: `${releaseDate}T00:00:00Z`,
         runtimeCommitAuthor: 'Test', runtimeCommitMessage: 'Release fixture',
         aspnetCoreCommitDateTime: `${releaseDate}T00:00:00Z`,
         aspnetCoreCommitAuthor: 'Test', aspnetCoreCommitMessage: 'Release fixture',
@@ -70,7 +72,7 @@ for (const phase of ['active', 'go-live', 'unavailable']) {
         } finally {
             if (token === undefined) delete process.env.GH_TOKEN;
             else process.env.GH_TOKEN = token;
-            await rm(root, { recursive: true, force: true });
+            await rm(root, { recursive: true, force: true, maxRetries: 10 });
         }
     });
 }
@@ -112,6 +114,6 @@ test('GA measurements produce net8 through net11 release buckets while net12 rem
     } finally {
         if (gitConfig === undefined) delete process.env.GIT_CONFIG_GLOBAL;
         else process.env.GIT_CONFIG_GLOBAL = gitConfig;
-        await rm(root, { recursive: true, force: true });
+        await rm(root, { recursive: true, force: true, maxRetries: 10 });
     }
 });

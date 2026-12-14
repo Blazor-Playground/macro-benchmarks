@@ -45,7 +45,7 @@ test('ordinary transform-views neither creates nor merges Debug views', async ()
     } finally {
         if (gitConfig === undefined) delete process.env.GIT_CONFIG_GLOBAL;
         else process.env.GIT_CONFIG_GLOBAL = gitConfig;
-        await rm(repoRoot, { recursive: true, force: true });
+        await rm(repoRoot, { recursive: true, force: true, maxRetries: 10 });
     }
 });
 
@@ -119,6 +119,6 @@ test('publish views retain replica environments per metric and never borrow the 
     } finally {
         if (gitConfig === undefined) delete process.env.GIT_CONFIG_GLOBAL;
         else process.env.GIT_CONFIG_GLOBAL = gitConfig;
-        await rm(repoRoot, { recursive: true, force: true });
+        await rm(repoRoot, { recursive: true, force: true, maxRetries: 10 });
     }
 });

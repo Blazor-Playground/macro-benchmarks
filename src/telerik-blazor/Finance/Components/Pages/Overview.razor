@@ -1,0 +1,318 @@
+﻿@page "/finance"
+
+@inject TransactionService TransactionService
+@inject PaymentMethodService PaymentMethodService
+@inject AccountService AccountService
+@inject UserService UserService
+@inject InvestmentService InvestmentService
+
+@inject NavigationManager NavigationManager
+
+<PageTitle>Overview</PageTitle>
+
+<h1>Overview</h1>
+
+<UICard Title="Account snapshot" ContentGap="4">
+    <div class="overview-account__identity">
+        <div class="overview-account__icon" aria-hidden="true">
+            <TelerikSvgIcon Icon="@SvgIconsNS.SvgIcon.Wallet" Size="@ThemeConstants.SvgIcon.Size.Large" />
+        </div>
+        <div>
+            <strong>@Account.AccountName</strong>
+            <span>@Account.AccountType · @Account.AccountNumber</span>
+        </div>
+        <TelerikBadge ThemeColor="@ThemeConstants.Badge.ThemeColor.Success"
+                      Rounded="@ThemeConstants.Badge.Rounded.Large"
+                      Position="@BadgePosition.Inline">
+            @Account.Status
+        </TelerikBadge>
+    </div>
+    <div class="overview-account__metrics">
+        <div>
+            <span>Account balance</span>
+            <strong>@Account.Balance.ToString("C2")</strong>
+        </div>
+        <div>
+            <span>Available cash</span>
+            <strong>@Account.AvailableCash.ToString("C2")</strong>
+        </div>
+        <div>
+            <span>Invested assets</span>
+            <strong>@TotalInvested.ToString("C2")</strong>
+        </div>
+    </div>
+</UICard>
+
+<SummaryCard Title="Earnings" Value="15000" Change="2" />
+<SummaryCard Title="Spendings" Value="50000" Change="1" />
+<SummaryCard Title="Investments" Value="35000" Change="-0.8" />
+
+<UICard Title="Savings"
+        SubTitle="@Savings.ToString("c2")"
+        ColSpanOnLargeScreen="6"
+        ColSpanOnMediumScreen="6"
+        ContentClass="savings-card__content"
+        ContentGap="3">
+    <div class="progressbar-wrapper">
+        <div class="savings-progress__header">
+            <span>Education</span>
+            <span>@SavingsEducation.ToString("c2")</span>
+        </div>
+        <TelerikProgressBar Max="100" Value="@GetSavingsPercent(SavingsEducation)">
+            <ProgressBarLabel Visible="false" />
+        </TelerikProgressBar>
+    </div>
+    <div class="progressbar-wrapper">
+        <div class="savings-progress__header">
+            <span>Dream Home</span>
+            <span>@SavingsDreamHome.ToString("c2")</span>
+        </div>
+        <TelerikProgressBar Max="100" Value="@GetSavingsPercent(SavingsDreamHome)">
+            <ProgressBarLabel Visible="false" />
+        </TelerikProgressBar>
+    </div>
+    <div class="progressbar-wrapper">
+        <div class="savings-progress__header">
+            <span>Car</span>
+            <span>@SavingsCar.ToString("c2")</span>
+        </div>
+        <TelerikProgressBar Max="100" Value="@GetSavingsPercent(SavingsCar)">
+            <ProgressBarLabel Visible="false" />
+        </TelerikProgressBar>
+    </div>
+    <div class="progressbar-wrapper">
+        <div class="savings-progress__header">
+            <span>Holidays</span>
+            <span>@SavingsHolidays.ToString("c2")</span>
+        </div>
+        <TelerikProgressBar Max="100" Value="@GetSavingsPercent(SavingsHolidays)">
+            <ProgressBarLabel Visible="false" />
+        </TelerikProgressBar>
+    </div>
+    <div class="progressbar-wrapper">
+        <div class="savings-progress__header">
+            <span>Health Care</span>
+            <span>@SavingsHealthCare.ToString("c2")</span>
+        </div>
+        <TelerikProgressBar Max="100" Value="@GetSavingsPercent(SavingsHealthCare)">
+            <ProgressBarLabel Visible="false" />
+        </TelerikProgressBar>
+    </div>
+</UICard>
+
+<UICard Title="Budget Utilization"
+        SubTitle="@( $"{(UsedBudget / TotalBudget).ToString("P0")} of the Budget used" )"
+        ColSpanOnMediumScreen="6" ColSpanOnLargeScreen="6" TitleGap="11" ContentGap="11">
+    <div class="budget-utilization__gauge">
+    <TelerikArcGauge Width="260px" Height="140px">
+        <ArcGaugePointers>
+            <ArcGaugePointer Value="50" Size="12" Color="var(--kendo-color-series-b)" />
+        </ArcGaugePointers>
+        <ArcGaugeCenterLabel>
+            <Template>
+                <div class="center-label budget-utilization__gauge-label">@( (UsedBudget / TotalBudget).ToString("P0") )</div>
+            </Template>
+        </ArcGaugeCenterLabel>
+    </TelerikArcGauge>
+    </div>
+    <div class="budget-utilization__summary">
+        <div class="budget-utilization__amount budget-utilization__amount--end">
+            <span class="budget-utilization__value">@( TotalBudget.ToString("C2") )</span>
+            <span>Total budget</span>
+        </div>
+        <span class="k-separator k-separator-vertical budget-utilization__divider"></span>
+        <div class="budget-utilization__amount">
+            <span class="budget-utilization__value">@( UsedBudget.ToString("C2") )</span>
+            <span>Used budget</span>
+        </div>
+    </div>
+</UICard>
+
+<UICard Title="Transactions">
+    @if (IsTransactionsLoading)
+    {
+        <div class="overview-state" role="status" aria-live="polite">
+            <span class="loading-indicator" aria-hidden="true"></span>
+            <strong>Loading recent activity</strong>
+        </div>
+    }
+    else if (TransactionsLoadError)
+    {
+        <div class="overview-state overview-state--error" role="alert">
+            <TelerikSvgIcon Icon="@SvgIconsNS.SvgIcon.WarningCircle" />
+            <strong>Recent activity is unavailable</strong>
+            <TelerikButton OnClick="@LoadTransactions" ThemeColor="@ThemeConstants.Button.ThemeColor.Primary">Try again</TelerikButton>
+        </div>
+    }
+    else if (GridData.Count == 0)
+    {
+        <div class="overview-state" role="status">
+            <TelerikSvgIcon Icon="@SvgIconsNS.SvgIcon.Inbox" />
+            <strong>No recent transactions</strong>
+            <span>There is no recorded activity for this account.</span>
+        </div>
+    }
+    else
+    {
+    <TelerikGrid Data="@GridData"
+                 TItem="@Transaction"
+                 FilterMode="GridFilterMode.FilterMenu"
+                 Groupable="true"
+                 Height="570px"
+                 Navigable="true"
+                 OnStateInit="@OnGridStateInit"
+                 Pageable="true"
+                 SelectionMode="@GridSelectionMode.Multiple"
+                 @bind-SelectedItems="@GridSelectedItems"
+                 ShowColumnMenu="true"
+                 Sortable="true">
+        <GridToolBar>
+            <GridToolBarExcelExportTool>Export to Excel</GridToolBarExcelExportTool>
+            <GridToolBarPdfExportTool>Export to PDF</GridToolBarPdfExportTool>
+        </GridToolBar>
+        <GridSettings>
+            <GridExcelExport AllPages="true"
+                             FileName="blazor-financial-dashboard"
+                             OnBeforeExport="@OnGridBeforeExcelExport" />
+            <GridPdfExport AllPages="true"
+                           FileName="blazor-financial-dashboard"
+                           OnBeforeExport="@OnGridBeforePdfExport"
+                           PageOrientation="@GridPdfExportPageOrientation.Landscape" />
+        </GridSettings>
+        <GridColumns>
+            <GridCheckboxColumn SelectAll="true" SelectAllMode="@GridSelectAllMode.All" ShowColumnMenu="false" />
+            <GridColumn Field="@nameof(Transaction.Date)"
+                        DisplayFormat="{0:d}" />
+            <GridColumn Field="@nameof(Transaction.Amount)"
+                        DisplayFormat="{0:c2}"
+                        HeaderClass="right-header"
+                        TextAlign="@ColumnTextAlign.Right" />
+            <GridColumn Field="@nameof(Transaction.Merchant)"
+                        HeaderClass="centered-header"
+                        TextAlign="@ColumnTextAlign.Center"
+                        Visible="@IsMediumOrLargeScreen" />
+            <GridColumn Field="@nameof(Transaction.Category)"
+                        HeaderClass="centered-header"
+                        TextAlign="@ColumnTextAlign.Center"
+                        Visible="@IsLargeScreen" />
+            <GridColumn Field="@nameof(Transaction.PaymentMethodId)"
+                        HeaderClass="centered-header"
+                        TextAlign="@ColumnTextAlign.Center"
+                        Title="Payment Method"
+                        Visible="@IsLargeScreen">
+                <Template>
+                    @{ var dataItem = (Transaction)context; }
+                    @PaymentMethods.FirstOrDefault(x => x.Id == dataItem.PaymentMethodId)?.Name
+                </Template>
+            </GridColumn>
+            <GridColumn Field="@nameof(Transaction.Status)"
+                        HeaderClass="centered-header"
+                        TextAlign="@ColumnTextAlign.Center">
+                <Template>
+                    @{ var dataItem = (Transaction)context; }
+                    <TelerikBadge ThemeColor="@dataItem.GetStatusThemeColor()"
+                                  Rounded="@ThemeConstants.Badge.Rounded.Large"
+                                  Size="@ThemeConstants.Badge.Size.Large"
+                                  Position="@BadgePosition.Inline">
+                        @dataItem.Status.ToString()
+                    </TelerikBadge>
+                </Template>
+            </GridColumn>
+            <GridColumn Title="Details" HeaderClass="centered-header" TextAlign="@ColumnTextAlign.Center">
+                <Template>
+                    @{ var dataItem = (Transaction)context; }
+                    <TelerikButton FillMode="@ThemeConstants.Button.FillMode.Flat"
+                                   OnClick="@(() => OpenTransactionDetails(dataItem.Id))"
+                                   Icon="@SvgIconsNS.SvgIcon.Eye">
+                        View
+                    </TelerikButton>
+                </Template>
+            </GridColumn>
+        </GridColumns>
+    </TelerikGrid>
+    }
+</UICard>
+
+@code {
+    private decimal TotalBudget { get; set; } = 15_000;
+    private decimal UsedBudget { get; set; } = 7_500;
+    private decimal Savings { get; set; } = 104_500;
+    private decimal SavingsEducation { get; set; } = 3_000;
+    private decimal SavingsDreamHome { get; set; } = 25_000;
+    private decimal SavingsCar { get; set; } = 6_500;
+    private decimal SavingsHolidays { get; set; } = 20_000;
+    private decimal SavingsHealthCare { get; set; } = 50_000;
+
+    private List<Transaction> GridData { get; set; } = new();
+    private IEnumerable<Transaction> GridSelectedItems { get; set; } = new List<Transaction>();
+
+    private List<PaymentMethod> PaymentMethods { get; set; } = new();
+    private AccountSummary Account { get; set; } = new();
+    private User AppUser { get; set; } = new();
+    private decimal TotalInvested { get; set; }
+    private bool IsTransactionsLoading { get; set; } = true;
+    private bool TransactionsLoadError { get; set; }
+
+    [CascadingParameter(Name = "IsLargeScreen")]
+    public bool IsLargeScreen { get; set; }
+    [CascadingParameter(Name = "IsMediumOrLargeScreen")]
+    public bool IsMediumOrLargeScreen { get; set; }
+
+    private void OnGridStateInit(GridStateEventArgs<Transaction> args)
+    {
+        args.GridState.SortDescriptors.Add(new()
+        {
+            Member = nameof(Transaction.Date),
+            SortDirection = ListSortDirection.Descending
+        });
+    }
+
+    private void OnGridBeforeExcelExport(GridBeforeExcelExportEventArgs args)
+    {
+        CommonUtils.SetExportableColumnWidths(args.Columns);
+    }
+
+    private void OnGridBeforePdfExport(GridBeforePdfExportEventArgs args)
+    {
+        CommonUtils.SetExportableColumnWidths(args.Columns);
+    }
+
+    private double GetSavingsPercent(decimal value)
+    {
+        return 100 * Convert.ToDouble(value) / Convert.ToDouble(Savings);
+    }
+
+    private async Task LoadTransactions()
+    {
+        IsTransactionsLoading = true;
+        TransactionsLoadError = false;
+
+        try
+        {
+            GridData = await TransactionService.Read();
+        }
+        catch
+        {
+            TransactionsLoadError = true;
+        }
+        finally
+        {
+            IsTransactionsLoading = false;
+        }
+    }
+
+    private void OpenTransactionDetails(int transactionId) =>
+        NavigationManager.NavigateTo($"finance/transactions/{transactionId}");
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadTransactions();
+        PaymentMethods = await PaymentMethodService.Read();
+        Account = await AccountService.Read();
+        AppUser = await UserService.Read(1);
+        TotalInvested = (await InvestmentService.ReadTotalInvestments()).Sum(item => item.Value);
+
+        await base.OnInitializedAsync();
+    }
+
+}

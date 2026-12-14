@@ -1,0 +1,46 @@
+<div class="uicard-layout uicard-layout--md-@ColSpanOnMediumScreen uicard-layout--lg-@ColSpanOnLargeScreen">
+    <TelerikCard Class="uicard">
+        <CardHeader>
+            <div class="uicard__header uicard__header--gap-@GetSpacingStep(TitleGap)">
+                <h2>@Title</h2>
+                @if (!string.IsNullOrEmpty(SubTitle))
+                {
+                    <div class="card-subtitle uicard__subtitle">@SubTitle</div>
+                }
+            </div>
+        </CardHeader>
+        <CardBody>
+            <div class="uicard__content uicard__content--gap-@GetSpacingStep(ContentGap) @ContentClass">
+                @ChildContent
+            </div>
+        </CardBody>
+    </TelerikCard>
+</div>
+
+@code {
+    [Parameter]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public string SubTitle { get; set; } = string.Empty;
+
+    [Parameter]
+    public int ColSpanOnMediumScreen { get; set; } = 12;
+
+    [Parameter]
+    public int ColSpanOnLargeScreen { get; set; } = 12;
+
+    [Parameter]
+    public string TitleGap { get; set; } = "4";
+
+    [Parameter]
+    public string ContentGap { get; set; } = "0";
+
+    [Parameter]
+    public string ContentClass { get; set; } = string.Empty;
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    private static string GetSpacingStep(string step) => step == "thin" ? "2" : step;
+}

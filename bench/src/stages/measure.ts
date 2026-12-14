@@ -36,6 +36,8 @@ import { collectStartup, measureFirstInteraction, type StartupSample } from '../
 import { runMudWalkthrough } from '../lib/mud-walkthrough.js';
 import { runIgniteUIWalkthrough } from '../lib/igniteui-walkthrough.js';
 import { runRadzenWalkthrough } from '../lib/radzen-walkthrough.js';
+import { runTelerikWalkthrough } from '../lib/telerik-walkthrough.js';
+import { runDevExpressWalkthrough } from '../lib/devexpress-walkthrough.js';
 import { runUnoWalkthrough } from '../lib/uno-walkthrough.js';
 import { runSemiWalkthrough } from '../lib/semi-walkthrough.js';
 import { avaloniaScenario } from '../lib/avalonia-scenarios.js';
@@ -52,6 +54,7 @@ import {
     runParamsCountServerStress, runTooManyComponentsServerStress,
 } from '../lib/blazor-perf-bench.js';
 import { startKestrelServer, type KestrelServer } from '../lib/kestrel-launcher.js';
+import { externalRequestError, isExternalRequestError, recordExternalRequests } from '../lib/external-requests.js';
 import { type WalkthroughOpts, type WalkthroughResult as WalkthroughFnReturn, hasOtel } from '../lib/walkthrough-types.js';
 import { type SampleStats, computeStats, formatStats, sortedMedian, sortedIQM } from '../lib/stats.js';
 import type { CDPSession, Page, BrowserContext, Browser } from 'playwright';
@@ -107,6 +110,7 @@ export async function run(ctx: BenchContext): Promise<BenchContext> {
         // Integrity verification
         const integrityCheck = await verifyIntegrity(entry.publishDir, entry.integrity);
         if (!integrityCheck.valid) {
+            totalMeasurements++;
             err(
                 `Integrity mismatch for ${entry.app}/${entry.preset}: ` +
                 `expected ${JSON.stringify(entry.integrity)}, ` +
@@ -301,6 +305,8 @@ const WALKTHROUGHS: { app: A; metric: MetricKey; fn: WalkthroughFn; runs?: numbe
     { app: A.MudBlazor, metric: MetricKey.MudWalkthrough, fn: runMudWalkthrough as WalkthroughFn },
     { app: A.IgniteUILight, metric: MetricKey.IgniteUIWalkthrough, fn: runIgniteUIWalkthrough as WalkthroughFn },
     { app: A.RadzenBlazor, metric: MetricKey.RadzenWalkthrough, fn: runRadzenWalkthrough },
+    { app: A.TelerikBlazor, metric: MetricKey.TelerikWalkthrough, fn: runTelerikWalkthrough },
+    { app: A.DevExpressBlazor, metric: MetricKey.DevExpressWalkthrough, fn: runDevExpressWalkthrough },
     { app: A.UnoGallery, metric: MetricKey.UnoWalkthrough, fn: runUnoWalkthrough as WalkthroughFn },
     // selfNav: fresh browser per run so each Avalonia boot's WebGL context is fully
     // torn down, avoiding Chromium's live-context cap during the multi-run walkthrough.
@@ -1255,6 +1261,7 @@ async function measureBrowser(
     } : null;
 
     let lastError: Error | null = null;
+    const externalRequests = new Set<string>();
 
     try {
         for (let attempt = 0; attempt <= maxRetries; attempt++) {
@@ -1277,11 +1284,11 @@ async function measureBrowser(
                 '--disable-renderer-backgrounding',
                 '--disable-backgrounding-occluded-windows',
             ] : undefined;
-            const launchBrowser = () => browserType.launch({
+            const launchBrowser = async () => recordExternalRequests(await browserType.launch({
                 channel: isChromium ? ctx.chromiumChannel : undefined,
                 headless: ctx.headless,
                 args: launchArgs,
-            });
+            }), externalRequests);
             const browser = await launchBrowser();
             try {
                 const result = await runBrowserSession(
@@ -1293,8 +1300,11 @@ async function measureBrowser(
                 await sleep(100);
                 try { await browser.close(); } catch { /* already closed for allSelfNav */ }
                 await sleep(400);
+                if (externalRequests.size > 0) throw externalRequestError(externalRequests);
                 return result;
             } catch (e) {
+                // Retrying cannot make an app offline.
+                if (isExternalRequestError(e)) throw e;
                 lastError = e instanceof Error ? e : new Error(String(e));
                 try {
                     await browser.close();

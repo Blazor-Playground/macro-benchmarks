@@ -46,8 +46,9 @@ export interface FocusExperimentCell {
     metrics: Record<string, number>;
     replicas: number;
     measuredAt?: string;
-    environment?: { os: string; arch: string };
-    buildEnvironment?: { os: string; arch: string };
+    environment?: { os: string; arch: string; cpu?: string };
+    environments?: Array<{ os: string; arch: string; cpu?: string }>;
+    buildEnvironment?: { os: string; arch: string; cpu?: string };
 }
 
 export interface FocusExperimentBundle {
@@ -158,6 +159,24 @@ export function validateFocusExperimentBundle(raw: unknown, expectedId?: string)
             if (typeof val !== 'number' || !Number.isFinite(val) || val <= 0) {
                 throw new Error(`Invalid metric '${metricKey}' in experiment cell '${key}'.`);
             }
+        }
+        const checkEnv = (env: unknown, label: string) => {
+            if (!env || typeof env !== 'object' || Array.isArray(env)) {
+                throw new Error(`Invalid ${label} in experiment cell '${key}'.`);
+            }
+            const rec = env as Record<string, unknown>;
+            if (typeof rec.os !== 'string' || !rec.os || typeof rec.arch !== 'string' || !rec.arch
+                || (rec.cpu !== undefined && (typeof rec.cpu !== 'string' || !rec.cpu))) {
+                throw new Error(`Invalid ${label} fields in experiment cell '${key}'.`);
+            }
+        };
+        if (cell.environment !== undefined) checkEnv(cell.environment, 'environment');
+        if (cell.buildEnvironment !== undefined) checkEnv(cell.buildEnvironment, 'buildEnvironment');
+        if (cell.environments !== undefined) {
+            if (!Array.isArray(cell.environments) || cell.environments.length === 0) {
+                throw new Error(`Invalid environments list in experiment cell '${key}'.`);
+            }
+            for (const env of cell.environments) checkEnv(env, 'environments[]');
         }
     }
 
@@ -443,6 +462,31 @@ export function focusExperimentDetail(report: FocusReport, bundle: FocusExperime
     if (bundle.sources.sdk) sections.push(sourceSection('SDK StaticWebAssets composition', bundle.sources.sdk));
     if (bundle.sources.aspnetcore) sections.push(sourceSection('ASP.NET Core composition', bundle.sources.aspnetcore));
     if (bundle.sources.mono) sections.push(sourceSection('Mono control source', bundle.sources.mono));
+
+    const appCells = bundle.cells.filter(c => c.app === report.app);
+    const formatEnv = (env: { os: string; arch: string; cpu?: string }) =>
+        `${env.os} · ${env.arch}${env.cpu ? ` · ${env.cpu}` : ''}`;
+    const envRows: FocusDetailRow[] = [];
+    const buildHosts = [...new Set(appCells.map(c => c.buildEnvironment).filter((e): e is NonNullable<typeof e> => Boolean(e)).map(formatEnv))];
+    if (buildHosts.length > 0) {
+        envRows.push({ label: 'Build host', value: buildHosts.join('; ') });
+    }
+    for (const cell of appCells) {
+        const list = cell.environments?.length ? cell.environments : cell.environment ? [cell.environment] : [];
+        if (list.length === 0) continue;
+        const counts = new Map<string, number>();
+        for (const env of list) {
+            const formatted = formatEnv(env);
+            counts.set(formatted, (counts.get(formatted) ?? 0) + 1);
+        }
+        const summaryText = [...counts.entries()]
+            .map(([desc, n]) => list.length > 1 ? `${n}× ${desc}` : desc)
+            .join('; ');
+        envRows.push({ label: `${cell.runtime}/${cell.preset} (${cell.profile})`, value: summaryText });
+    }
+    if (envRows.length > 0) {
+        sections.push({ title: `Execution environments (${report.app})`, rows: envRows });
+    }
 
     if (bundle.artifacts?.length) {
         sections.push({

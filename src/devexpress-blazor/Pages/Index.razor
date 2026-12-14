@@ -1,0 +1,84 @@
+﻿@page "/"
+@using DevExpress.Blazor.Internal
+@using DevExpress.Images.Blazor.Internal
+@layout MainLayout
+
+@inject DemoConfiguration Configuration
+@inject NavigationManager NavigationManager
+@inject DemoThemeService Themes
+
+@{
+    RenderFragment<DemoProductInfo> DemoComponentTile = (info) =>
+    @<a class="demo-product" href="@info.PageUri">
+        <div class="demo-product-icon">
+            <span class="@info.IconKey"></span>
+        </div>
+        <span>@info.Title</span>
+    </a>;
+}
+<div class="demo-products demo-products-description theme-@Themes.ActiveTheme.Name.Replace(" ", "-")">
+    <h1 class="mb-4">DevExpress UI Components for Blazor</h1>
+    <p>The <a href="https://www.devexpress.com/blazor/" target="_blank">DevExpress Blazor UI component suite</a> ships with a comprehensive suite of Blazor components (including a DataGrid, Scheduler, Chart, Data Editors, Rich Text Editor, and Reporting). To learn more about the capabilities of our Blazor UI suite for your next great Blazor-based web app, select a component library from the list below. DevExpress Blazor UI components ship as part of the DevExpress ASP.NET, DXperience, and Universal Subscriptions.</p>
+    <p>Should you have any questions about the products listed herein or are considering DevExpress UI components for an upcoming Blazor project, please email <a href="mailto:info@devexpress.com" tabindex="-1">info@devexpress.com</a>. We will be happy to follow-up.</p>
+    <h2 class="mb-4">Components</h2>
+    <div class="demo-products-container mb-4">
+        @foreach (var info in Configuration.Products)
+        {
+            @DemoComponentTile.Invoke(info)
+        }
+    </div>
+    <h2 class="mb-4">Component gallery</h2>
+    @foreach (var group in GalleryPages.All.GroupBy(entry => entry.Group))
+    {
+        <h3 class="mb-2">@group.Key</h3>
+        <ul class="mb-4">
+            @foreach (var entry in group)
+            {
+                <li><a href="@entry.Path" data-benchmark-route="@entry.Path">@entry.Title</a></li>
+            }
+        </ul>
+    }
+</div>
+
+<h2 class="mb-4">Getting Started</h2>
+
+<p>
+    New to Blazor? First time using DevExpress Blazor UI component libraries? Review to the following resources and hit-the-ground running…
+</p>
+
+<ul>
+    <li><a href="https://docs.devexpress.com/Blazor/401055/prerequisites" target="_blank">Set up your Environment</a></li>
+    <li><a href="https://docs.devexpress.com/Blazor/401058/demos#run-demos-locally" target="_blank">Run this demo on your machine</a></li>
+    <li><a href="https://docs.devexpress.com/Blazor/401057/get-started" target="_blank">Create and configure a new project</a></li>
+</ul>
+
+<h2 class="my-4">Helpful Resources</h2>
+
+<p>
+    Our components include extensive reference materials, documentation, examples, and step-by-step tutorial.
+</p>
+
+<ul>
+    <li><a href="https://docs.devexpress.com/Blazor/400725/blazor-components" target="_blank">Documentation</a></li>
+    <li><a href="https://supportcenter.devexpress.com/ticket/list?preset=971248ea-952a-45d0-98e3-8b227de870f4" target="_blank">Examples</a></li>
+    <li><a href="https://www.youtube.com/playlist?list=PL8h4jt35t1wiA7rjbbJQ0sYpsSghc7XYJ" target="_blank">Videos</a></li>
+    <li><a href="https://github.com/DevExpress/demos-blazor" target="_blank">GitHub repository</a></li>
+    <li><a href="https://www.youtube.com/playlist?list=PL8h4jt35t1wjvwFnvcB2LlYL4jLRzRmoz" target="_blank">Free Blazor training course</a></li>
+    <li><a href="https://docs.microsoft.com/en-us/aspnet/core/blazor/" target="_blank">Official Blazor documentation</a></li>
+</ul>
+
+<h2 class="my-4">Troubleshooting</h2>
+
+<p>
+    Need help or require more information? Explore the <a href="https://docs.devexpress.com/Blazor/401608/troubleshooting" target="_blank">Troubleshooting</a> help topic or submit your support inquiries via the <a href="https://supportcenter.devexpress.com/" target="_blank">DevExpress Support Center</a> for assistance.
+</p>
+
+@code {
+    public override async Task SetParametersAsync(ParameterView parameters)
+    {
+        if (Configuration.ShowOnlyReporting)
+            NavigationManager.NavigateTo("ReportViewer");
+        else
+            await base.SetParametersAsync(parameters);
+    }
+}

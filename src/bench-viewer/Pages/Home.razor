@@ -43,7 +43,7 @@ else
             <div class="tabs-header px-3 pt-3 d-flex justify-content-between align-items-end">
                 <AppTabs Apps="@viewIndex.Apps" ActiveApp="@currentApp" OnAppChanged="@HandleAppChanged" />
             </div>
-            @if (!string.IsNullOrEmpty(currentApp))
+            @if (!string.IsNullOrEmpty(currentApp) && !DashboardConfig.UndeployedApps.Contains(currentApp))
             {
                 <div class="app-link-panel">
                     <a href="./apps/@currentApp/" target="_blank" rel="noopener">

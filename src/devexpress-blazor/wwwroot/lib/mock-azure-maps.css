@@ -1,0 +1,11 @@
+/* Styles for the offline Azure Maps mock (mock-azure-maps.js). */
+.mock-atlas-map{position:relative;width:100%;height:100%;overflow:hidden;user-select:none;touch-action:none;cursor:grab;background:#f2efe9}
+.mock-atlas-map canvas{position:absolute;inset:0;width:100%;height:100%}
+.mock-atlas-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mock-atlas-overlay{position:absolute;inset:0;pointer-events:none}
+.mock-atlas-marker{position:absolute;left:-14px;top:-38px;pointer-events:auto;cursor:pointer}
+.mock-atlas-popup{position:absolute;left:0;top:0;pointer-events:auto;background:#fff;color:#222;border-radius:4px;padding:4px 8px;box-shadow:0 1px 4px rgba(0,0,0,.3);white-space:nowrap;translate:-50% -100%;font-size:12px}
+.mock-atlas-controls{position:absolute;top:8px;right:8px;display:flex;flex-direction:column;gap:6px}
+.mock-atlas-control{display:flex;flex-direction:column;background:#fff;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.mock-atlas-control button{width:30px;height:30px;border:0;background:transparent;font-size:16px;line-height:1;cursor:pointer}
+.mock-atlas-attribution{position:absolute;right:4px;bottom:2px;font:10px sans-serif;color:#555;background:rgba(255,255,255,.7);padding:0 4px;pointer-events:none}

@@ -3,7 +3,7 @@ import { readFile, readdir, stat, access } from 'node:fs/promises';
 import { join, extname, resolve, normalize } from 'node:path';
 import type { SdkInfo } from '../context.js';
 import type { MetricKey } from '../enums.js';
-import { computeTreeDigest } from './tree-digest.js';
+import { computeTreeDigest, PUBLISH_TREE_DIGEST_OPTIONS } from './tree-digest.js';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -221,7 +221,7 @@ export async function verifyIntegrity(
     expected: { fileCount: number; totalBytes: number; treeSha256?: string },
 ): Promise<{ valid: boolean; actual: { fileCount: number; totalBytes: number; treeSha256?: string } }> {
     if (expected.treeSha256) {
-        const actual = await computeTreeDigest(publishDir);
+        const actual = await computeTreeDigest(publishDir, undefined, PUBLISH_TREE_DIGEST_OPTIONS);
         return {
             valid: actual.fileCount === expected.fileCount
                 && actual.totalBytes === expected.totalBytes

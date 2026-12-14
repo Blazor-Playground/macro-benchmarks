@@ -26,7 +26,7 @@ export interface FocusCohort extends Omit<FocusFlavorOption, 'id' | 'label'> {
 }
 export type FocusSeries = 'coreclr' | 'mono' | 'percent' | 'coreclrBefore';
 export type FocusRows = Record<string, (number | null)[]>;
-export interface FocusEnvironment { os: string; arch: string }
+export interface FocusEnvironment { os: string; arch: string; cpu?: string }
 export type FocusEnvironmentRows = Record<string, (FocusEnvironment[] | null)[]>;
 
 export interface FocusIndex {

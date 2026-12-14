@@ -268,7 +268,10 @@ test('point details keep separate main and GA-baseline environments; older recor
     const key = 'time-to-first-render-cold';
     latest.appMetrics['havit-bootstrap'][key]['mono/no-workload/mobile/chrome'][14] = null;
     latest.environments = { 'havit-bootstrap': { [key]: {
-        'coreclr/aot/mobile/chrome': latest.header.columns.map(() => [{ os: 'Ubuntu 24.04', arch: 'arm64' }]),
+        'coreclr/aot/mobile/chrome': latest.header.columns.map(() => [
+            { os: 'Ubuntu 24.04', arch: 'arm64', cpu: 'Arm Neoverse-N1 (0x41:0xd0c r3p1)' },
+            { os: 'Ubuntu 24.04', arch: 'arm64', cpu: 'Microsoft Azure Cobalt 100 (0x6d:0xd49 r0p0)' },
+        ]),
     } } };
     const ga = fixture.buckets.at(-1);
     ga.environments = { 'havit-bootstrap': { [key]: {
@@ -277,7 +280,10 @@ test('point details keep separate main and GA-baseline environments; older recor
     const metric = buildFocusReport(publicationFor('havit-bootstrap', fixture), 'havit-bootstrap', '14d', now).metrics[0];
     const environment = focusPointDetail(metric, metric.latest, false).sections.find(section => section.title === 'Environment');
     assert(environment.rows.some(row => row.label === 'CoreCLR architecture' && row.value === 'arm64'));
+    assert(environment.rows.some(row => row.label === 'CoreCLR CPU'
+        && row.value === 'Arm Neoverse-N1 (0x41:0xd0c r3p1); Microsoft Azure Cobalt 100 (0x6d:0xd49 r0p0)'));
     assert(environment.rows.some(row => row.label === 'Mono OS' && row.value === 'Ubuntu 22.04'));
+    assert(environment.rows.some(row => row.label === 'Mono CPU' && row.value === 'Not recorded'));
     const old = focusPointDetail(metric, metric.points[0], false).sections.find(section => section.title === 'Environment');
     assert(old.rows.every(row => row.value === 'Not recorded'));
 });

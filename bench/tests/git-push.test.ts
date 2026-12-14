@@ -62,7 +62,7 @@ test('commitAndPushWithRetry reapplies changes after a concurrent push', async (
         assert.equal((await readFile(join(worker, 'concurrent.txt'), 'utf-8')).trim(), 'concurrent');
         assert.equal(git(worker, 'show', 'origin/tracking:locks/test.failed'), 'attempt 2');
     } finally {
-        await rm(root, { recursive: true, force: true });
+        await rm(root, { recursive: true, force: true, maxRetries: 10 });
     }
 });
 
@@ -102,6 +102,6 @@ test('commitAndPushWithRetry cleans up a commit after retries are exhausted', as
         assert.equal(git(worker, 'status', '--porcelain'), '');
         assert.equal(git(worker, 'rev-parse', 'HEAD'), git(worker, 'rev-parse', 'origin/tracking'));
     } finally {
-        await rm(root, { recursive: true, force: true });
+        await rm(root, { recursive: true, force: true, maxRetries: 10 });
     }
 });

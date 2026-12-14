@@ -1,0 +1,15 @@
+﻿<DemoPageSectionComponent Id="Navigation-TreeView-HierarchicalDataBinding" VerticalAlignment=VerticalAlignment.Top ShowSizeMode="true">
+    <ChildContentWithParameters Context="Params">
+        <div class="cw-240">
+            <div class="card-title h5">Chemical elements</div>
+            <DxTreeView Data="@ChemicalElements.Groups"
+                        SizeMode="Params.SizeMode"
+                        AnimationType="LayoutAnimationType.Slide">
+                <DataMappings>
+                    <DxTreeViewDataMapping Children="Groups"
+                                           Text="Name"/>
+                </DataMappings>
+            </DxTreeView>
+        </div>
+    </ChildContentWithParameters>
+</DemoPageSectionComponent>

@@ -8,7 +8,7 @@ import { MONO_BASELINE_REF, monoBaselineCommit, selectMonoBaseline } from '../..
 
 test('Mono selection uses one release/11.0 first-parent tip and committer-time cutoff, never main or a side branch', async t => {
     const root = await mkdtemp(join(tmpdir(), 'mono-source-'));
-    t.after(() => rm(root, { recursive: true, force: true }));
+    t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10 }));
     const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
     git('init', '--quiet');
     git('config', 'user.name', 'Fixture');

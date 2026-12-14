@@ -87,7 +87,7 @@ test('R2R metadata records exact profile identity for partial and split R2R and 
             });
         }
     } finally {
-        await rm(root, { recursive: true, force: true });
+        await rm(root, { recursive: true, force: true, maxRetries: 10 });
     }
 });
 
@@ -146,6 +146,6 @@ test('MSBuild full/partial presets inherit SDK composite defaults and retain the
         assert.deepEqual(server.Items.PublishReadyToRunPgoFiles, []);
         assert.deepEqual(server.Items.PackageDownload, []);
     } finally {
-        await rm(root, { recursive: true, force: true });
+        await rm(root, { recursive: true, force: true, maxRetries: 10 });
     }
 });

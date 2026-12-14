@@ -1,0 +1,50 @@
+﻿@using static DevExpress.Blazor.DxTabs
+@inject NwindDataService NwindDataService
+<DemoPageSectionComponent Id="Layout-Tabs-DragAndDrop" ShowSizeMode="true">
+    <ChildContentWithParameters Context="Params">
+        @if (Employees == null) {
+            <p>
+                <em>Loading...</em>
+            </p>
+        } else {
+            <div class="w-100 chi-220 max-h-300">
+                <DxTabs TabsPosition="@Position" RenderMode="TabsRenderMode.AllTabs" SizeMode="Params.SizeMode" AllowTabReorder="true" CssClass="demo-tabs-employees">
+                    @foreach (var employee in Employees) {
+                        <DxTabPage Text="@(employee.FirstName + ' ' + employee.LastName)" AllowClose="true">
+                            <div class="h-100 d-flex @EmployeeCardCssClass">
+                                <div class="flex-shrink-0 pe-3">
+                                    <img src="@(StaticAssetUtils.GetEmployeeImagePath(employee.EmployeeId))" width="125" alt="@(employee.FullName + " photo")" />
+                                </div>
+                                <div class="flex-grow-1">
+                                    <div class="h5">@employee.Title @employee.FirstName @employee.LastName</div>
+                                    <p>
+                                        <b>Birthday:</b> @employee.BirthDate?.ToShortDateString()
+                                    </p>
+                                </div>
+                            </div>
+                        </DxTabPage>
+                    }
+                </DxTabs>
+            </div>
+        }
+    </ChildContentWithParameters>
+    <OptionsContent>
+        <OptionComboBox Label="Tab Position:"
+                        Data="@Positions"
+                        @bind-Value="Position">
+        </OptionComboBox>
+    </OptionsContent>
+
+    @code {
+        /*BeginHide*/
+        IEnumerable<TabsPosition> Positions { get; } = Enum.GetValues<TabsPosition>();
+        TabsPosition Position { get; set; } = TabsPosition.Top;
+        string EmployeeCardCssClass => string.Format("{0} {0}-{1}", "demo-employee-card", Position.ToString().ToLowerInvariant());
+        /*EndHide*/
+        List<Employee> Employees { get; set; }
+
+        protected override async Task OnInitializedAsync() {
+            Employees =  new List<Employee>(await NwindDataService.GetEmployeesAsync());
+        }
+    }
+</DemoPageSectionComponent>

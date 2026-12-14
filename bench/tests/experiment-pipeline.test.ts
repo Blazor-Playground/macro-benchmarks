@@ -15,7 +15,8 @@ import {
     parseOverlaySpecs,
     type SourceLookupApi,
 } from '../src/lib/experiment-sources.js';
-import { computeTreeDigest } from '../src/lib/tree-digest.js';
+import { verifyIntegrity } from '../src/lib/measure-utils.js';
+import { computeTreeDigest, PUBLISH_TREE_DIGEST_OPTIONS } from '../src/lib/tree-digest.js';
 import { populateVersionFields } from '../src/lib/version-utils.js';
 import { validatePrebuiltCoreClrToolchain } from '../src/stages/build-runtime.js';
 import { run as bundleExperiment } from '../src/stages/bundle-experiment.js';
@@ -50,7 +51,7 @@ test('parseOverlaySpecs and parseHostRuntimeSwitches validate multi-PR inputs st
 
 test('resolve-sdk composes 3 PRs across runtime and sdk while preserving Mono release/11.0 control', async t => {
     const root = await mkdtemp(join(tmpdir(), 'exp-resolve-'));
-    t.after(() => rm(root, { recursive: true, force: true }));
+    t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10 }));
 
     const dailySdk = populateVersionFields({
         sdkVersion: '12.0.100-alpha.1.26602.107',
@@ -228,7 +229,13 @@ test('resolve-sdk composes 3 PRs across runtime and sdk while preserving Mono re
 
 test('checkoutAndComposeSource merges multiple commits cleanly and aborts on conflict', async t => {
     const root = await mkdtemp(join(tmpdir(), 'exp-git-compose-'));
-    t.after(() => rm(root, { recursive: true, force: true }));
+    t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10 }));
+    // Isolate from machine Git settings such as Git for Windows' system core.autocrlf=true.
+    for (const [name, value] of [['GIT_CONFIG_NOSYSTEM', '1'], ['GIT_CONFIG_GLOBAL', join(root, 'gitconfig')]] as const) {
+        const previous = process.env[name];
+        process.env[name] = value;
+        t.after(() => { if (previous === undefined) delete process.env[name]; else process.env[name] = previous; });
+    }
 
     const upstream = join(root, 'upstream.git');
     const work = join(root, 'work');
@@ -299,7 +306,7 @@ test('checkoutAndComposeSource merges multiple commits cleanly and aborts on con
 
 test('host BCL and StaticWebAssets overlays patch isolated SDK and inject runtimeconfig switches', async t => {
     const root = await mkdtemp(join(tmpdir(), 'exp-sdk-overlay-'));
-    t.after(() => rm(root, { recursive: true, force: true }));
+    t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10 }));
 
     const sdkVersion = '12.0.100-alpha.1.test';
     const fxVersion = '12.0.0-alpha.1.test';
@@ -353,9 +360,26 @@ test('all live-mutating stages refuse to execute in experimental mode', async ()
     }
 });
 
+test('publish integrity ignores executable bits dropped by artifact transfer but detects content changes', async t => {
+    const root = await mkdtemp(join(tmpdir(), 'exp-publish-'));
+    t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10 }));
+
+    const dll = join(root, 'wwwroot', '_framework', 'App.dll');
+    await mkdir(join(root, 'wwwroot', '_framework'), { recursive: true });
+    await writeFile(dll, 'app');
+    await chmod(dll, 0o755);
+    const built = await computeTreeDigest(root, undefined, PUBLISH_TREE_DIGEST_OPTIONS);
+
+    await chmod(dll, 0o644);
+    assert.equal((await verifyIntegrity(root, built)).valid, true);
+
+    await writeFile(dll, 'APP');
+    assert.equal((await verifyIntegrity(root, built)).valid, false);
+});
+
 test('tree digest and toolchain validator detect content and executable-bit tampering', async t => {
     const root = await mkdtemp(join(tmpdir(), 'exp-toolchain-'));
-    t.after(() => rm(root, { recursive: true, force: true }));
+    t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10 }));
 
     const tcDir = join(root, 'runtime-toolchain-coreclr');
     const payload = join(tcDir, 'payload');
@@ -372,7 +396,10 @@ test('tree digest and toolchain validator detect content and executable-bit tamp
     const digest1 = await computeTreeDigest(payload);
     await chmod(cgBin, 0o644);
     const digestNoExec = await computeTreeDigest(payload);
-    assert.notEqual(digest1.treeSha256, digestNoExec.treeSha256, 'executable bit is part of tree digest');
+    // Windows file systems have no POSIX executable bit to tamper with.
+    if (process.platform !== 'win32') {
+        assert.notEqual(digest1.treeSha256, digestNoExec.treeSha256, 'executable bit is part of tree digest');
+    }
     await chmod(cgBin, 0o755);
 
     await writeFile(join(tcDir, 'toolchain-manifest.json'), JSON.stringify({
@@ -396,14 +423,14 @@ test('tree digest and toolchain validator detect content and executable-bit tamp
 
 test('bundle-experiment pools replicas and publish-experiment enforces immutability', async t => {
     const root = await mkdtemp(join(tmpdir(), 'exp-bundle-'));
-    t.after(() => rm(root, { recursive: true, force: true }));
+    t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10 }));
 
     const resultsDir = join(root, 'results');
     await mkdir(resultsDir, { recursive: true });
 
-    for (const [replica, coldSamples, compileTime] of [
-        ['1', [920, 940, 930, 935], 26100],
-        ['2', [910, 925, 930, 928], 25900],
+    for (const [replica, coldSamples, compileTime, cpu] of [
+        ['1', [920, 940, 930, 935], 26100, 'Arm Neoverse-N1 (0x41:0xd0c r3p1)'],
+        ['2', [910, 925, 930, 928], 25900, 'Microsoft Azure Cobalt 100 (0x6d:0xd49 r0p0)'],
     ] as const) {
         await writeFile(join(resultsDir, `r${replica}.json`), JSON.stringify({
             meta: {
@@ -415,6 +442,8 @@ test('bundle-experiment pools replicas and publish-experiment enforces immutabil
                 benchmarkDateTime: '2026-12-05T18:00:00Z',
                 experimental: true,
                 experimentId: 'parallel-brotli-demo',
+                environment: { os: 'Ubuntu 24.04.5 LTS', arch: 'arm64', cpu },
+                buildEnvironment: { os: 'Ubuntu 24.04.5 LTS', arch: 'x64', cpu: 'AMD EPYC 7763 64-Core Processor' },
             },
             metrics: {
                 'time-to-first-render-cold': coldSamples[0],
@@ -468,6 +497,11 @@ test('bundle-experiment pools replicas and publish-experiment enforces immutabil
     const bundle = JSON.parse(await readFile(bundleJsonPath, 'utf8'));
     assert.equal(bundle.experimentId, 'parallel-brotli-demo');
     assert.equal(bundle.cells.length, 1);
+    assert.equal(bundle.cells[0].buildEnvironment.cpu, 'AMD EPYC 7763 64-Core Processor');
+    assert.deepEqual(
+        bundle.cells[0].environments.map((e: { cpu?: string }) => e.cpu),
+        ['Arm Neoverse-N1 (0x41:0xd0c r3p1)', 'Microsoft Azure Cobalt 100 (0x6d:0xd49 r0p0)'],
+    );
     assert.equal(bundle.cells[0].replicas, 2);
     assert.equal(bundle.cells[0].metrics['compile-time'], 26000);
     assert.equal(bundle.cells[0].metrics['time-to-first-render-cold'], 928);

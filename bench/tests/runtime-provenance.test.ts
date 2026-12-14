@@ -226,7 +226,7 @@ test('transform-views publishes both source descriptors in one comparison column
     t.after(async () => {
         if (previousGitConfig === undefined) delete process.env.GIT_CONFIG_GLOBAL;
         else process.env.GIT_CONFIG_GLOBAL = previousGitConfig;
-        await rm(repoRoot, { recursive: true, force: true });
+        await rm(repoRoot, { recursive: true, force: true, maxRetries: 10 });
     });
 
     const ghPages = join(repoRoot, 'gh-pages');

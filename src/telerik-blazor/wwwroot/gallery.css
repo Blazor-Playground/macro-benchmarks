@@ -1,0 +1,81 @@
+/* The route container must not affect the layouts of the embedded sample applications. */
+#page-content {
+    display: contents;
+}
+
+.gallery {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 24px;
+    font-family: var(--kendo-font-family);
+}
+
+.gallery-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--kendo-color-border, #ddd);
+}
+
+.gallery-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: inherit;
+    text-decoration: none;
+}
+
+.gallery-badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--kendo-color-base-subtle, #eee);
+    font-size: 0.75rem;
+}
+
+.gallery-body {
+    padding: 16px 0;
+}
+
+.gallery-body h1:focus {
+    outline: none;
+}
+
+.gallery-section h2 {
+    margin: 24px 0 8px;
+    font-size: 1.125rem;
+}
+
+.gallery-links {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 8px;
+    padding: 0;
+    list-style: none;
+}
+
+.gallery-links a {
+    display: block;
+    padding: 8px 12px;
+    border: 1px solid var(--kendo-color-border, #ddd);
+    border-radius: 6px;
+    color: var(--kendo-color-primary, #0f62fe);
+    text-decoration: none;
+}
+
+.gallery-footer {
+    padding-top: 16px;
+    border-top: 1px solid var(--kendo-color-border, #ddd);
+    font-size: 0.875rem;
+}
+
+#blazor-error-ui {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    z-index: 1000;
+    width: 100%;
+    padding: 0.6rem 1.25rem 0.7rem;
+    background: lightyellow;
+    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
+}

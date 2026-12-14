@@ -43,6 +43,8 @@ export enum App {
     SemiAvalonia = 'semi-avalonia',
     IgniteUILight = 'igniteui-light',
     RadzenBlazor = 'radzen-blazor',
+    TelerikBlazor = 'telerik-blazor',
+    DevExpressBlazor = 'devexpress-blazor',
     AvaloniaBench = 'avalonia-bench',
 }
 
@@ -59,6 +61,8 @@ export function getDefaultApps(): App[] {
         App.UnoGallery,
         App.IgniteUILight,
         App.RadzenBlazor,
+        App.TelerikBlazor,
+        App.DevExpressBlazor,
         App.BlazorPerf,
     ];
 }
@@ -127,6 +131,8 @@ export enum MetricKey {
     MudWalkthrough = 'mud-walkthrough',
     IgniteUIWalkthrough = 'igniteui-walkthrough',
     RadzenWalkthrough = 'radzen-walkthrough',
+    TelerikWalkthrough = 'telerik-walkthrough',
+    DevExpressWalkthrough = 'devexpress-walkthrough',
     UnoWalkthrough = 'uno-walkthrough',
     SemiWalkthrough = 'semi-walkthrough',
     BlazorJsToCsNumber = 'blazor-js-to-cs-number',
@@ -192,6 +198,8 @@ export interface AppConfig {
      * `clientRuntimeFor`.
      */
     kestrelHosted?: boolean;
+    /** Published output contains commercially licensed binaries, so it is never deployed publicly. */
+    licenseRestricted?: boolean;
     /** Relative path from src/<app>/ to the .csproj file (default: auto-detect in directory) */
     projectPath?: string;
 }
@@ -206,6 +214,8 @@ export const APP_CONFIG: Record<App, AppConfig> = {
     [App.MudBlazor]: { browserOnly: true, internal: false, monoOnly: false, initialRender: true },
     [App.IgniteUILight]: { browserOnly: true, internal: false, monoOnly: false, initialRender: true },
     [App.RadzenBlazor]: { browserOnly: true, internal: false, monoOnly: false, initialRender: true },
+    [App.TelerikBlazor]: { browserOnly: true, internal: false, monoOnly: false, initialRender: true, licenseRestricted: true },
+    [App.DevExpressBlazor]: { browserOnly: true, internal: false, monoOnly: false, initialRender: true, licenseRestricted: true },
 
     [App.BenchViewer]: { browserOnly: true, internal: false, monoOnly: false, initialRender: true },
     // Uno's WASM bootstrap isn't CoreCLR-compatible.
@@ -225,7 +235,7 @@ export const NON_WORKLOAD_PRESETS = new Set<Preset>([
 ]);
 
 /** Apps that use Blazor (DOM-dependent, no CLI engine support). */
-export const BLAZOR_APPS = new Set<App>([App.EmptyBlazor, App.BlazorPerf, App.BlazingPizza, App.HavitBootstrap, App.BenchViewer, App.MudBlazor, App.IgniteUILight, App.RadzenBlazor, App.BlazorPerf]);
+export const BLAZOR_APPS = new Set<App>([App.EmptyBlazor, App.BlazorPerf, App.BlazingPizza, App.HavitBootstrap, App.BenchViewer, App.MudBlazor, App.IgniteUILight, App.RadzenBlazor, App.TelerikBlazor, App.DevExpressBlazor, App.BlazorPerf]);
 export const CORECLR_R2R_PRESETS = new Set<Preset>([
     Preset.Aot, Preset.R2RPgo, Preset.R2RSplit,
 ]);
@@ -262,6 +272,9 @@ export function shouldSkipDeployment(runtime: Runtime, app: App, preset: Preset,
     }
     if (APP_CONFIG[app].kestrelHosted) {
         return `Kestrel-hosted app '${app}' cannot be deployed as static site`;
+    }
+    if (APP_CONFIG[app].licenseRestricted) {
+        return `App '${app}' contains commercially licensed binaries and is not deployed publicly`;
     }
     const deploymentRuntime = deploymentRuntimeFor(app, ctx.sdkInfo.major);
     if (runtime !== deploymentRuntime) {
@@ -367,6 +380,12 @@ export function shouldSkipBuild(runtime: Runtime, app: App, preset: Preset, ctx:
     }
     if (app === App.RadzenBlazor && ctx.sdkInfo.major < 9) {
         return `Radzen Blazor app '${app}' does not build with SDK versions below 9.0.0`;
+    }
+    if (app === App.TelerikBlazor && ctx.sdkInfo.major < 10) {
+        return `Telerik Blazor app '${app}' does not build with SDK versions below 10.0.0`;
+    }
+    if (app === App.DevExpressBlazor && ctx.sdkInfo.major < 10) {
+        return `DevExpress Blazor app '${app}' does not build with SDK versions below 10.0.0`;
     }
     if (AVALONIA_APPS.has(app) && ctx.sdkInfo.major < 10) {
         return `Avalonia app '${app}' does not build with SDK versions below 10.0.0`;

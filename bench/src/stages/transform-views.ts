@@ -135,7 +135,10 @@ async function loadResults(ctx: BenchContext): Promise<LoadedResult[]> {
         } = m;
         for (const env of [environment, buildEnvironment]) {
             if (env !== undefined && (!env || typeof env.os !== 'string' || !env.os
-                || typeof env.arch !== 'string' || !env.arch)) throw new Error(`Invalid environment in ${filename}`);
+                || typeof env.arch !== 'string' || !env.arch
+                || (env.cpu !== undefined && (typeof env.cpu !== 'string' || !env.cpu)))) {
+                throw new Error(`Invalid environment in ${filename}`);
+            }
         }
         const profile = rawProfile || 'desktop';
         const rowKey = `${runtime}/${preset}/${profile}/${engine}`;
@@ -168,7 +171,14 @@ async function loadResults(ctx: BenchContext): Promise<LoadedResult[]> {
                 if (usesSamples ? !replica.rawSamples?.[key]?.length : !Number.isFinite(replica.metrics[key])) continue;
                 const env = key === 'compile-time' ? replica.buildEnvironment : replica.environment;
                 if (!env) complete = false;
-                else recorded.set(JSON.stringify(env), env);
+                else {
+                    const normalized: MeasurementEnvironment = {
+                        os: env.os,
+                        arch: env.arch,
+                        ...(env.cpu ? { cpu: env.cpu } : {}),
+                    };
+                    recorded.set(JSON.stringify(normalized), normalized);
+                }
             }
             return [key, complete ? [...recorded.values()] : []];
         }));

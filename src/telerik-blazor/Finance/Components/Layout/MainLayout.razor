@@ -1,0 +1,243 @@
+﻿@inherits LayoutComponentBase
+@layout TelerikLayout
+
+@inject NavigationManager NavManager
+@inject SearchService SearchService
+@inject UserService UserService
+@inject NotificationService NotificationService
+@implements IDisposable
+
+<HeadContent>
+    <link rel="stylesheet" href="css/finance.css" />
+</HeadContent>
+
+<TelerikMediaQuery Media="(min-width: 1200px)" OnChange="@( (bool matches) => IsOverMaxWidth = matches )" />
+<TelerikMediaQuery Media="(min-width: 992px)" OnChange="@( (bool matches) => IsLargeScreen = matches )" />
+<TelerikMediaQuery Media="(min-width: 768px)" OnChange="@( (bool matches) => IsMediumOrLargeScreen = matches )" />
+
+<TelerikDrawer Data="@DrawerData"
+               TItem="@NavItem"
+               @bind-Expanded="@DrawerExpanded"
+               SelectedItem="@DrawerSelectedItem"
+               SelectedItemChanged="@DrawerSelectedItemChanged"
+               Mode="@DrawerMode.Overlay"
+               MiniMode="true"
+               Class="mainlayout-drawer">
+    <DrawerContent>
+        <div id="drawer-content-wrapper" class="drawer-content">
+
+            <TelerikAppBar ThemeColor="@ThemeConstants.AppBar.ThemeColor.Base"
+                           Class="appbar-top">
+                <AppBarSection>
+                    <TelerikButton Class="appbar-menu-button"
+                                   FillMode="@ThemeConstants.Button.FillMode.Flat"
+                                   Icon="@SvgIconsNS.SvgIcon.Menu"
+                                   AriaLabel="Open navigation menu"
+                                   OnClick="@ToggleDrawer" />
+                    <div class="greeting">
+                        <TelerikAvatar Width="42px" Height="42px">
+                            <img src="images/maria-avatar.jpeg" alt="Maria profile photo" />
+                        </TelerikAvatar>
+                        <span>
+                            <strong>Hi, @AppUser.FirstName!</strong>
+                            <span>Welcome back!</span>
+                        </span>
+                    </div>
+                </AppBarSection>
+                <AppBarSpacer />
+                <AppBarSection>
+                    <TelerikAutoComplete OnRead="@OnAutoCompleteRead"
+                                         TItem="@SearchablePage"
+                                         @bind-Value="@AutoCompleteValue"
+                                         ValueField="@nameof(SearchablePage.Title)"
+                                         Filterable="true"
+                                         FilterOperator="@StringFilterOperator.Contains"
+                                         OnChange="@OnAutoCompleteValueChange"
+                                         Placeholder="Search app content or components"
+                                         Rounded="@ThemeConstants.AutoComplete.Rounded.Large"
+                                         Class="search-textbox">
+                        <AutoCompletePrefixTemplate>
+                            <TelerikSvgIcon Icon="@SvgIconsNS.SvgIcon.Search" />
+                        </AutoCompletePrefixTemplate>
+                        <AutoCompleteSettings>
+                            <AutoCompletePopupSettings Height="auto" />
+                        </AutoCompleteSettings>
+                    </TelerikAutoComplete>
+                </AppBarSection>
+                <AppBarSpacer />
+                <AppBarSection>
+                    <TelerikButton ThemeColor="@ThemeConstants.Button.ThemeColor.Primary"
+                                   Size="@ThemeConstants.Button.Size.Small"
+                                   Rounded="@ThemeConstants.Button.Rounded.Large"
+                                   OnClick="@GoToAIAssistantPage">AI Assistant</TelerikButton>
+                </AppBarSection>
+                <AppBarSection>
+                    <TelerikButton FillMode="@ThemeConstants.Button.FillMode.Flat"
+                                   OnClick="@GoToNotificationsPage"
+                                   AriaLabel="@NotificationsAriaLabel">
+                        @NotificationsLabel
+                    </TelerikButton>
+                </AppBarSection>
+            </TelerikAppBar>
+
+            <main class="main-layout__content">
+                <CascadingValue Value="@IsLargeScreen" Name="IsLargeScreen">
+                    <CascadingValue Value="@IsMediumOrLargeScreen" Name="IsMediumOrLargeScreen">
+                        <CascadingValue Value="@this" IsFixed="true">
+                            @Body
+                        </CascadingValue>
+                    </CascadingValue>
+                </CascadingValue>
+            </main>
+
+            <TelerikAppBar ThemeColor="@ThemeConstants.AppBar.ThemeColor.Base"
+                           Class="@( $"appbar-bottom {( IsOverMaxWidth ? "narrow" : string.Empty )}" )">
+                <AppBarSection>
+                    <div class="appbar-bottom__content @( IsOverMaxWidth ? string.Empty : "appbar-bottom__content--padded" )">
+                        <a class="appbar-bottom__source-link"
+                            href="https://github.com/telerik/blazor-ui/tree/master/sample-applications/blazor-financial-dashboard"
+                            target="_blank">
+                            <img src="images/github-icon.svg" alt="GitHub logo" /> Get the Source Code
+                        </a>
+
+                        <div class="appbar-bottom__copyright">Copyright &copy; @DateTime.Today.Year Progress Software. All rights reserved.</div>
+                    </div>
+                </AppBarSection>
+                <AppBarSpacer />
+            </TelerikAppBar>
+
+        </div>
+    </DrawerContent>
+</TelerikDrawer>
+
+@code {
+    private readonly IEnumerable<NavItem> DrawerData = new List<NavItem>() {
+        new NavItem("Menu", SvgIconsNS.SvgIcon.Menu, string.Empty),
+        new NavItem(),
+        new NavItem("Overview", SvgIconsNS.SvgIcon.Grid, "finance"),
+        new NavItem("Transactions", SvgIconsNS.SvgIcon.ArrowsSwap, "finance/transactions"),
+        new NavItem("Investments", SvgIconsNS.SvgIcon.Dollar, "finance/investments"),
+        new NavItem("Analytics", SvgIconsNS.SvgIcon.ChartColumnStacked, "finance/analytics"),
+        new NavItem("AI Assistant", SvgIconsNS.SvgIcon.Sparkles, "finance/ai-assistant"),
+        new NavItem("Notifications", SvgIconsNS.SvgIcon.Bell, "finance/notifications"),
+        new NavItem("Help & Support", SvgIconsNS.SvgIcon.QuestionCircle, "finance/help"),
+        new NavItem(),
+        new NavItem("Settings", SvgIconsNS.SvgIcon.Gear, "finance/settings")
+    };
+
+    private bool DrawerExpanded { get; set; }
+
+    private int UnreadCount => NotificationService.UnreadCount;
+
+    private string NotificationsLabel => UnreadCount > 0 ? $"Notifications ({UnreadCount})" : "Notifications";
+
+    private string NotificationsAriaLabel => UnreadCount > 0
+        ? $"View {UnreadCount} unread notification{(UnreadCount == 1 ? string.Empty : "s")}"
+        : "View notifications";
+
+    private void ToggleDrawer() => DrawerExpanded = !DrawerExpanded;
+
+    private void OnNotificationsChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => NotificationService.Changed -= OnNotificationsChanged;
+
+    private NavItem? DrawerSelectedItem { get; set; }
+
+    private string AutoCompleteValue { get; set; } = string.Empty;
+
+    private bool IsOverMaxWidth { get; set; }
+    private bool IsLargeScreen { get; set; }
+    private bool IsMediumOrLargeScreen { get; set; }
+
+    private User AppUser { get; set; } = null!;
+
+    private void DrawerSelectedItemChanged(NavItem newSelectedItem)
+    {
+        if (newSelectedItem?.Icon is SvgIconsNS.Menu)
+        {
+            DrawerExpanded = !DrawerExpanded;
+        }
+        else
+        {
+            DrawerSelectedItem = newSelectedItem;
+        }
+    }
+    private void GoToAIAssistantPage()
+    {
+        NavItem aiAssistantItem = DrawerData.First(i => i.Url == "finance/ai-assistant");
+        DrawerSelectedItem = aiAssistantItem;
+        NavManager.NavigateTo(aiAssistantItem.Url);
+    }
+
+    private void GoToNotificationsPage()
+    {
+        NavItem notificationsItem = DrawerData.First(i => i.Url == "finance/notifications");
+        DrawerSelectedItem = notificationsItem;
+        NavManager.NavigateTo(notificationsItem.Url);
+    }
+
+    private void SelectDrawerItem()
+    {
+        var url = NavManager.ToBaseRelativePath(NavManager.Uri).ToLowerInvariant();
+
+        DrawerSelectedItem = DrawerData.FirstOrDefault(x => x.Url.ToLowerInvariant() == url);
+    }
+
+    internal async Task GetAppUser(bool forceRefresh = false)
+    {
+        AppUser = await UserService.Read(1);
+
+        if (forceRefresh)
+        {
+            StateHasChanged();
+        }
+    }
+
+    private void OnAutoCompleteValueChange(object currentValue)
+    {
+        string currentStringValue = currentValue?.ToString()?.ToLowerInvariant() ?? "";
+
+        if (string.IsNullOrEmpty(currentStringValue))
+        {
+            return;
+        }
+
+        SearchablePage? matchedPage = FilteredAutoCompleteData.FirstOrDefault(x => x.Title.ToLowerInvariant().Contains(currentStringValue));
+
+        if (matchedPage is not null && matchedPage.Title != DrawerSelectedItem?.Text)
+        {
+            NavItem? matchedNavItem = DrawerData.FirstOrDefault(x => x.Text == matchedPage.Title);
+
+            if (matchedNavItem is not null)
+            {
+                DrawerSelectedItem = matchedNavItem;
+                NavManager.NavigateTo(matchedNavItem.Url);
+                AutoCompleteValue = string.Empty;
+                FilteredAutoCompleteData = new();
+            }
+        }
+    }
+
+    private List<SearchablePage> FilteredAutoCompleteData { get; set; } = new();
+
+    private async Task OnAutoCompleteRead(AutoCompleteReadEventArgs args)
+    {
+        var result = await SearchService.Read(args.Request);
+
+        args.Data = result.Data;
+        args.Total = result.Total;
+
+        FilteredAutoCompleteData = result.Data.Cast<SearchablePage>().ToList();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        NotificationService.Changed += OnNotificationsChanged;
+
+        await GetAppUser();
+
+        SelectDrawerItem();
+
+        await base.OnInitializedAsync();
+    }
+}

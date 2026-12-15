@@ -1,1 +1,1 @@
-{"mono/native-relink/desktop/chrome":[null,null,null,null,null,null,null,null,[{"os":"Ubuntu 24.04.5 LTS","arch":"x64","cpu":"AMD EPYC 9V74 80-Core Processor"}]]}
+{"mono/native-relink/desktop/chrome":[null,null,null,null,null,null,null,null,[{"os":"Ubuntu 24.04.5 LTS","arch":"x64","cpu":"AMD EPYC 9V74 80-Core Processor"}],[{"os":"Ubuntu 24.04.5 LTS","arch":"x64","cpu":"AMD EPYC 7763 64-Core Processor"}]]}

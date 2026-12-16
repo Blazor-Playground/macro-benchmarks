@@ -49,7 +49,7 @@ FROM base AS browser-bench-build
 
 # .NET SDK native dependencies
 RUN apt-get update && apt-get install -y \
-    libicu-dev libssl-dev zlib1g-dev \
+    libicu-dev libssl-dev zlib1g-dev libkrb5-dev \
     # Emscripten / wasm-tools workload dependencies
     libatomic1 \
     # Runtime repo build prerequisites (cmake, clang, etc.)

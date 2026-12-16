@@ -12,7 +12,7 @@ const flavors = ['release-release', 'default-release', 'r2r-release', 'r2r-aot']
 test('defaults and the four permitted runtime/preset mappings have one central definition', () => {
     assert.deepEqual(DEFAULT_FOCUS_SELECTION, { flavor: 'r2r-release', startupProfile: 'mobile' });
     assert.deepEqual(FOCUS_FLAVORS.map(f => [f.id, f.label, f.coreclrPreset, f.monoPreset, f.monoSource]), [
-        ['release-release', 'publish vs publish/interp', 'no-workload', 'no-workload', 'same-sdk-or-net11-ga'],
+        ['release-release', 'publish/interp vs publish', 'no-workload', 'no-workload', 'same-sdk-or-net11-ga'],
         ['default-release', 'publish vs publish', 'default-publish', 'no-workload', 'net11-ga'],
         ['r2r-release', 'publish/R2R vs publish', 'aot', 'no-workload', 'same-sdk-or-net11-ga'],
         ['r2r-aot', 'publish/R2R vs publish/AOT', 'aot', 'aot', 'same-sdk-or-net11-ga'],

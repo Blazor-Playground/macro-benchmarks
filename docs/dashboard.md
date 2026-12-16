@@ -129,7 +129,7 @@ Flavor direction is always **CoreCLR versus Mono**:
 
 | Choice | CoreCLR preset | Mono preset |
 |---|---|---|
-| publish vs publish/interp | App publish baseline | App publish baseline (interpreter) |
+| publish/interp vs publish | App publish baseline (interpreter) | App publish baseline |
 | publish vs publish | `default-publish` | Latest eligible .NET 11 GA app publish baseline |
 | publish/R2R vs publish | `aot` (ReadyToRun) | App publish baseline |
 | publish/R2R vs publish/AOT | `aot` (ReadyToRun) | `aot` (Mono AOT) |

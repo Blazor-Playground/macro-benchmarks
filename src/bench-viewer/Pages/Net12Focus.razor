@@ -278,7 +278,7 @@ else
                     Band bounds are the raw minimum and maximum of each exact rolling window, not uncertainty estimates.</p>
                 <p>Percentage curve controls the comparison line, its axis and parity reference. Actual measurements controls both runtime curves and their units axis.
                     Smoothing and min-max bands apply only to enabled curves. Turning both off removes the charts without changing either summary, raw values or data selectors.</p>
-                <p>The flavor explicitly chooses CoreCLR and Mono presets. <strong>publish vs publish/interp</strong> uses the app's configured publish baseline.
+                <p>The flavor explicitly chooses CoreCLR and Mono presets. <strong>publish/interp vs publish</strong> uses the app's configured publish baseline.
                     <strong>publish vs publish</strong> uses exact CoreCLR default-publish rows against the latest eligible .NET11 GA Mono publish baseline.
                     CoreCLR publish/R2R is aot with ReadyToRun; Mono publish/AOT is aot with Mono AOT.
                     Configured lanes retain their existing Release settings. default-publish contributes no lane-specific publish properties, so it does not inherit no-workload trimming or R2R overrides.</p>

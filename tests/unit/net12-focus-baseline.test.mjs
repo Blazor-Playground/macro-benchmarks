@@ -24,7 +24,7 @@ test('native baseline labels and row metadata are effective across all flavors a
     const expectations = {
         'release-release': {
             coreclr: 'native-relink', mono: 'native-relink',
-            labels: ['CoreCLR publish (native-relink)', 'Mono interp (native-relink)'], ready: true,
+            labels: ['CoreCLR interp (native-relink)', 'Mono publish (native-relink)'], ready: true,
         },
         'default-release': {
             coreclr: 'default-publish', mono: 'native-relink',

@@ -3,8 +3,8 @@ import type {
 } from './focus-types.js';
 
 export const FOCUS_FLAVORS = [
-    { id: 'release-release', label: 'publish vs publish/interp', coreclrPreset: 'no-workload', monoPreset: 'no-workload',
-        coreclrLabel: 'CoreCLR publish', monoLabel: 'Mono interp', monoSource: 'same-sdk-or-net11-ga' },
+    { id: 'release-release', label: 'publish/interp vs publish', coreclrPreset: 'no-workload', monoPreset: 'no-workload',
+        coreclrLabel: 'CoreCLR interp', monoLabel: 'Mono publish', monoSource: 'same-sdk-or-net11-ga' },
     { id: 'default-release', label: 'publish vs publish', coreclrPreset: 'default-publish', monoPreset: 'no-workload',
         coreclrLabel: 'CoreCLR publish', monoLabel: 'Mono .NET11 publish', monoSource: 'net11-ga' },
     { id: 'r2r-release', label: 'publish/R2R vs publish', coreclrPreset: 'aot', monoPreset: 'no-workload',

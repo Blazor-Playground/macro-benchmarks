@@ -244,8 +244,12 @@ export function buildFocusReport(publication: FocusPublication, app: string, ran
             hasCohortRows ||= !!rows && (rowKeys.mono in rows || rowKeys.coreclr in rows);
             const recordedMono = rows?.[rowKeys.mono]?.[observation.columnIndex] ?? null;
             const coreclr = rows?.[rowKeys.coreclr]?.[observation.columnIndex] ?? null;
-            const monoBaseline = recordedMono === null && isPositive(coreclr) ? gaBaseline : undefined;
-            const mono = monoBaseline ? gaValue! : recordedMono;
+            const monoBaseline = cohort.monoSource === 'net11-ga'
+                ? gaBaseline
+                : recordedMono === null && isPositive(coreclr) ? gaBaseline : undefined;
+            const mono = cohort.monoSource === 'net11-ga'
+                ? monoBaseline ? gaValue! : null
+                : monoBaseline ? gaValue! : recordedMono;
             const percent = percentVsMono(coreclr, mono);
             const environments = (runtime: 'mono' | 'coreclr') => {
                 const source = runtime === 'mono' && monoBaseline ? monoBaseline : observation;

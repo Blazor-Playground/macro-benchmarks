@@ -129,14 +129,17 @@ Flavor direction is always **CoreCLR versus Mono**:
 
 | Choice | CoreCLR preset | Mono preset |
 |---|---|---|
-| publish vs publish | App publish baseline | App publish baseline |
+| publish/interp vs publish | App publish baseline (interpreter) | App publish baseline |
+| publish vs publish | `default-publish` | Latest eligible .NET 11 GA app publish baseline |
 | publish/R2R vs publish | `aot` (ReadyToRun) | App publish baseline |
 | publish/R2R vs publish/AOT | `aot` (ReadyToRun) | `aot` (Mono AOT) |
 
-These are existing **configured publish** presets, not untouched SDK defaults.
-MSBuild `Configuration=Release`, producer presets, historical row identities and
-stable flavor selection IDs are unchanged. `chart/focus-selection.ts` is the
-shared authority for effective cohorts, labels and selection defaults.
+`default-publish` adds no lane-specific publish properties and therefore follows
+the project/SDK publish defaults rather than inheriting the `no-workload` trimming
+or R2R overrides. The other choices use existing **configured publish** presets.
+Existing flavor selection IDs remain stable; the new `publish vs publish` choice
+uses `default-release`. `chart/focus-selection.ts` is the shared authority for
+effective cohorts, labels and selection defaults.
 
 The **app publish baseline** is resolved once from all its loaded eligible SDK 12
 Focus metric row identities, before cropping dates or selecting a startup
@@ -150,6 +153,11 @@ remain `aot`.
 Effective labels, comparison context, tooltips and card row metadata disclose the
 choice. Missing values never switch presets. A Mono-only app has no CoreCLR
 comparison.
+
+The `publish vs publish` choice always pins Mono to the latest eligible .NET 11
+GA row for the selected app baseline preset, profile and Chromium. It never uses
+a same-column Mono 12 row. Other flavors use that .NET 11 row only when the
+selected Mono 12 value is absent at a valid CoreCLR point.
 
 **Startup profile** affects only cold startup. Mobile emulates 3x CPU slowdown,
 20 Mbps download, 5 Mbps upload and 70 ms latency; desktop has no throttling.

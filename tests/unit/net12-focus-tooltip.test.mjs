@@ -5,9 +5,9 @@ import { FocusCharts, focusPointDetail, wrapFocusTooltipText } from '../../src/b
 import { buildFocusReport, formatFocusValue } from '../../src/bench-viewer/wwwroot/chart/focus-data.js';
 
 test('native tooltip text wraps at word boundaries without dropping labels or measurements', () => {
-    const text = 'CoreCLR publish (native-relink) raw: 142,094 ms';
+    const text = 'CoreCLR interp (native-relink) raw: 142,094 ms';
     const lines = wrapFocusTooltipText(text, 18, value => value.length);
-    assert.deepEqual(lines, ['CoreCLR publish', '(native-relink)', 'raw: 142,094 ms']);
+    assert.deepEqual(lines, ['CoreCLR interp', '(native-relink)', 'raw: 142,094 ms']);
     assert.equal(lines.join(' '), text);
 });
 

@@ -3,6 +3,7 @@ import { expectedComparison, focusFixture, monoGaFixture, FOCUS_FIXTURE_TIME, ro
 
 const path = '/macro-benchmarks/net12-focus';
 const titles = ['Cold first render', 'Walkthrough', 'Cold download size', 'Build time'];
+const flavors = ['release-release', 'default-release', 'r2r-release', 'r2r-aot'];
 
 test('GA baseline and recorded environments appear in the point side pane', async ({ page }) => {
     const fixture = monoGaFixture();
@@ -186,7 +187,7 @@ test('default selections, flavor/profile mappings and sidebar navigation are exp
     await expect(page.locator('#focus-flavor')).toHaveValue('r2r-release');
     await expect(page.locator('#focus-startup-profile')).toHaveValue('mobile');
     await expect(page.locator('#focus-flavor option')).toHaveText([
-        'publish vs publish', 'publish/R2R vs publish', 'publish/R2R vs publish/AOT',
+        'publish/interp vs publish', 'publish vs publish', 'publish/R2R vs publish', 'publish/R2R vs publish/AOT',
     ]);
     await expect(page.locator('.focus-header')).toHaveCount(0);
     const sidebar = page.getByRole('complementary', { name: 'NET12 focus settings' });
@@ -201,7 +202,7 @@ test('default selections, flavor/profile mappings and sidebar navigation are exp
     })).toBeTruthy();
     await assertSelectionValues(page, 'havit-bootstrap', 'r2r-release', 'mobile');
     const originalRequests = requests;
-    for (const flavor of ['release-release', 'r2r-release', 'r2r-aot']) {
+    for (const flavor of flavors) {
         await selectComparison(page, flavor, 'desktop');
         const otherCards = await page.locator('.focus-card-summary').allTextContents();
         await assertSelectionValues(page, 'havit-bootstrap', flavor, 'desktop');
@@ -218,11 +219,11 @@ test('default selections, flavor/profile mappings and sidebar navigation are exp
     expect(requests).toBe(originalRequests);
 });
 
-test('all apps retain honest availability in all six selector combinations', async ({ page }) => {
+test('all apps retain honest availability in all eight selector combinations', async ({ page }) => {
     await open(page, focusFixture(), null);
     for (const app of focusFixture().index.apps) {
         await page.locator('#focus-app').selectOption(app);
-        for (const flavor of ['release-release', 'r2r-release', 'r2r-aot']) {
+        for (const flavor of flavors) {
             for (const profile of ['desktop', 'mobile']) {
                 await selectComparison(page, flavor, profile);
                 await expect(page.locator('.focus-card')).toHaveCount(4);
@@ -239,7 +240,7 @@ test('native publish labels and context reach the real runtime curves and hover 
     await open(page);
     await page.locator('#focus-app').selectOption('semi-avalonia');
     for (const [flavor, labels] of [
-        ['release-release', ['CoreCLR publish (native-relink)', 'Mono publish (native-relink)']],
+        ['release-release', ['CoreCLR interp (native-relink)', 'Mono publish (native-relink)']],
         ['r2r-release', ['CoreCLR publish/R2R', 'Mono publish (native-relink)']],
         ['r2r-aot', ['CoreCLR publish/R2R', 'Mono publish/AOT']],
     ]) {
@@ -270,6 +271,17 @@ test('native publish labels and context reach the real runtime curves and hover 
         await expect.poll(async () => (await charts(page)).length).toBe(0);
         await page.getByLabel('Actual measurements', { exact: true }).check();
     }
+    await selectComparison(page, 'default-release', 'mobile');
+    await assertSelectionValues(page, 'semi-avalonia', 'default-release', 'mobile');
+    await expect(page.locator('.focus-selection-note').first())
+        .toHaveText('CoreCLR publish vs Mono .NET11 publish (native-relink)');
+    await expect(page.locator('.focus-baseline')).toHaveText('native-relink');
+    await expect(page.locator('.focus-baseline')).toHaveAttribute('title', /pinned to the latest eligible .NET 11 GA/);
+    await expect(page.locator('.focus-card canvas')).toHaveCount(0);
+    await expect(page.locator('[data-metric="startup"]')).toHaveAttribute(
+        'data-coreclr-row', 'coreclr/default-publish/mobile/chrome');
+    await expect(page.locator('[data-metric="startup"]')).toHaveAttribute(
+        'data-mono-row', 'mono/native-relink/mobile/chrome');
     await page.locator('#focus-app').selectOption('havit-bootstrap');
     await selectComparison(page, 'r2r-release', 'mobile');
     await expect(page.locator('.focus-baseline')).toHaveText('no-workload');
@@ -371,7 +383,7 @@ test('native and missing-runtime cards remain readable on 390px mobile, includin
     await open(page);
     for (const app of ['semi-avalonia', 'uno-gallery']) {
         await page.locator('#focus-app').selectOption(app);
-        for (const flavor of ['release-release', 'r2r-release', 'r2r-aot']) {
+        for (const flavor of flavors) {
             await selectComparison(page, flavor, 'mobile');
             await expect(page.locator('.focus-card')).toHaveCount(4);
             expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
@@ -518,7 +530,7 @@ test('three dual-axis ordinal series retain same-day builds and do not mutate su
     expect(initial).toHaveLength(4);
     expect([...origins]).toEqual([new URL(page.url()).origin]);
     for (const chart of initial) {
-        expect(chart.labels).toEqual(['CoreCLR publish', 'Mono publish', 'CoreCLR vs Mono (%)']);
+        expect(chart.labels).toEqual(['CoreCLR interp', 'Mono publish', 'CoreCLR vs Mono (%)']);
         expect(chart.axes).toEqual(['y', 'y', 'comparison']);
         expect(chart.spanGaps).toEqual([false, false, false]);
         expect(chart.values[0]).toHaveLength(23);
@@ -567,7 +579,7 @@ test('all app selections keep four cards with truthful partial and unavailable e
         expect(await page.locator('.focus-percentage').evaluateAll(values =>
             values.every(value => value.scrollWidth <= value.clientWidth))).toBeTruthy();
     }
-    await expect(page.locator('.focus-card-status').first()).toContainText('CoreCLR publish (native-relink) measurements are missing');
+    await expect(page.locator('.focus-card-status').first()).toContainText('CoreCLR interp (native-relink) measurements are missing');
 });
 
 test('real canvas bands fill at 0.2 with open boundaries and disappear independently of summaries', async ({ page }) => {
@@ -657,12 +669,14 @@ test('both missing runtimes are explicit in chart and graphs-off summaries', asy
     await open(page, fixture);
     const build = page.locator('[data-metric="build"]');
     await expect(build).toHaveAttribute('data-status', 'incomplete-pair');
-    await expect(build.locator('.focus-empty')).toContainText('Both CoreCLR publish and Mono publish measurements are missing.');
+    await expect(build.locator('.focus-empty'))
+        .toContainText('Both CoreCLR interp and Mono publish measurements are missing.');
     await expect(build.locator('.focus-card-summary .focus-summary-note')).toHaveCount(0);
     await expect(build.locator('.focus-kpi')).toHaveCount(0);
     await expect(build.locator('.focus-rolling-caption')).toHaveCount(0);
     await page.getByLabel('Actual measurements', { exact: true }).uncheck();
-    await expect(build.locator('.focus-summary-note')).toContainText('Both CoreCLR publish and Mono publish measurements are missing.');
+    await expect(build.locator('.focus-summary-note'))
+        .toContainText('Both CoreCLR interp and Mono publish measurements are missing.');
 });
 
 test('loading and unsupported metrics do not acquire a cohort-gap explanation', async ({ page }) => {
@@ -731,7 +745,7 @@ test('cards have no inspection controls while hover tooltips retain measurement 
     });
     expect(tooltip).toContain('12.0.100-alpha.1.26469.103');
     expect(tooltip).toContain('SDK day 2026-09-19');
-    expect(tooltip).toContain('CoreCLR publish raw: 767 ms');
+    expect(tooltip).toContain('CoreCLR interp raw: 767 ms');
     expect(tooltip).toContain('Mono publish raw: 401 ms');
     expect(tooltip).toContain('5/5 points');
     expect(tooltip).not.toContain('Inspect');

@@ -1,6 +1,8 @@
 import { expect, test } from 'playwright/test';
 import { expectedComparison, FOCUS_FIXTURE_TIME, routeFocusFixture } from '../helpers/focus-fixture.mjs';
 
+const flavors = ['release-release', 'default-release', 'r2r-release', 'r2r-aot'];
+
 async function open(page) {
     await page.clock.setFixedTime(FOCUS_FIXTURE_TIME);
     await routeFocusFixture(page);
@@ -55,7 +57,7 @@ for (const viewport of [
         let checked = 0;
         for (const app of ['havit-bootstrap', 'semi-avalonia', 'uno-gallery']) {
             await page.locator('#focus-app').selectOption(app);
-            for (const flavor of ['release-release', 'r2r-release', 'r2r-aot']) {
+            for (const flavor of flavors) {
                 await page.locator('#focus-flavor').selectOption(flavor);
                 for (const profile of ['mobile', 'desktop']) {
                     await page.locator('#focus-startup-profile').selectOption(profile);

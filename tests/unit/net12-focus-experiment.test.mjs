@@ -8,7 +8,7 @@ import {
     validateFocusExperimentBundle,
 } from '../../src/bench-viewer/wwwroot/chart/focus-experiment.js';
 import { FocusSession } from '../../src/bench-viewer/wwwroot/chart/focus-interop.js';
-import { publicationFor } from '../helpers/focus-fixture.mjs';
+import { monoGaFixture, publicationFor } from '../helpers/focus-fixture.mjs';
 
 function sampleExperimentBundle() {
     return {
@@ -248,6 +248,37 @@ test('applyExperimentToFocusReport attaches horizontal lines across all four met
     assert(execEnv.rows.some(r => r.label === 'coreclr/r2r-split (desktop)'
         && r.value.includes('2× Ubuntu 24.04.5 LTS · arm64 · Arm Neoverse-N1')
         && r.value.includes('1× Ubuntu 24.04.5 LTS · arm64 · Microsoft Azure Cobalt 100')));
+});
+
+test('default publish experiment overlays keep the fixed Mono .NET11 GA baseline', () => {
+    const fixture = monoGaFixture();
+    const base = buildFocusReport(publicationFor('havit-bootstrap', fixture), 'havit-bootstrap', '14d',
+        new Date('2026-09-20'), { flavor: 'default-release', startupProfile: 'mobile' });
+    const bundle = sampleExperimentBundle();
+    bundle.cells = bundle.cells.slice(0, 2).map(cell => ({ ...cell, preset: 'default-publish' }));
+    bundle.cells.push(
+        {
+            app: 'havit-bootstrap', runtime: 'mono', preset: 'no-workload', profile: 'mobile', engine: 'chrome',
+            replicas: 2, metrics: { 'time-to-first-render-cold': 9999 },
+        },
+        {
+            app: 'havit-bootstrap', runtime: 'mono', preset: 'no-workload', profile: 'desktop', engine: 'chrome',
+            replicas: 2, metrics: {
+                'time-to-first-render-cold': 9999,
+                'havit-walkthrough': 9999,
+                'download-size-cold': 9999,
+                'compile-time': 9999,
+            },
+        },
+    );
+    const overlaid = applyExperimentToFocusReport(base, validateFocusExperimentBundle(bundle));
+    for (const metric of overlaid.metrics) {
+        assert.equal(metric.experiment.coreclrPreset, 'default-publish');
+        assert.equal(metric.experiment.monoValue, null);
+        assert.equal(metric.experiment.monoPreset, null);
+        assert.equal(metric.experiment.percentBaselineKind, 'live-mono');
+        assert.equal(metric.latest.mono, metric.id === 'startup' ? 200 : 100);
+    }
 });
 
 test('FocusCharts draws horizontal experiment lines across full chart width without altering datasets', () => {

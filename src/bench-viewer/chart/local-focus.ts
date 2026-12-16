@@ -221,6 +221,7 @@ function localSingleReport(raw: unknown, profile: FocusProfile) {
         availableStartDay: day, availableEndDay: day, excludedCustomBuilds: 0,
         cohort: { baselinePreset: reference.manifest.preset === 'no-workload' ? 'no-workload' : null,
             usesBaseline: reference.manifest.preset === 'no-workload',
+            monoSource: 'same-sdk-or-net11-ga',
             baselineDescription: 'Explicit local merge-base baseline, not published SDK history.',
             coreclrPreset: preset, monoPreset: reference.manifest.preset, coreclrLabel: afterLabel, monoLabel: beforeLabel },
         metrics,

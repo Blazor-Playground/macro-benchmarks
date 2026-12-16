@@ -5,6 +5,8 @@ export const FOCUS_FIXTURE_TIME = new Date('2026-09-20T12:00:00Z');
 
 export function focusFixture() {
     const fixture = JSON.parse(readFileSync(new URL('../fixtures/net12-focus.json', import.meta.url), 'utf8'));
+    fixture.index.dimensions.presets.push('default-publish');
+    fixture.index.dimensions.presets.sort();
     for (const bucket of fixture.buckets) {
         for (const column of bucket.header.columns) {
             column.sdkCommitDateTime ??= `${column.releaseDate}T06:15:00Z`;
@@ -19,6 +21,17 @@ export function focusFixture() {
             bucket.header.apps[app].push(firstRender);
             const environments = bucket.environments?.[app];
             if (environments?.[legacy]) environments[firstRender] = structuredClone(environments[legacy]);
+        }
+        // The recorded fixture predates default-publish. Distinct synthetic values
+        // ensure source-row tests cannot pass by accidentally reading no-workload.
+        for (const metrics of Object.values(bucket.appMetrics)) {
+            for (const rows of Object.values(metrics)) {
+                for (const [row, values] of Object.entries(rows)) {
+                    if (!row.startsWith('coreclr/no-workload/')) continue;
+                    rows[row.replace('coreclr/no-workload/', 'coreclr/default-publish/')] =
+                        values.map(value => typeof value === 'number' && value > 0 ? value + 123 : value);
+                }
+            }
         }
     }
     return fixture;
@@ -81,6 +94,7 @@ export function expectedComparison(app, flavor, startupProfile, fixture = focusF
     const baseline = ['semi-avalonia', 'uno-gallery'].includes(app) ? 'native-relink' : 'no-workload';
     const presets = {
         'release-release': [baseline, baseline],
+        'default-release': ['default-publish', baseline],
         'r2r-release': ['aot', baseline],
         'r2r-aot': ['aot', 'aot'],
     }[flavor];
@@ -112,7 +126,7 @@ export function expectedComparison(app, flavor, startupProfile, fixture = focusF
         const points = observations.map(({ bucket, column, index }) => {
             const rows = bucket.appMetrics[app]?.[key] ?? {};
             const coreclr = rows[coreclrRow]?.[index] ?? null;
-            const mono = rows[monoRow]?.[index] ?? null;
+            const mono = flavor === 'default-release' ? null : rows[monoRow]?.[index] ?? null;
             const percent = Number.isFinite(coreclr) && coreclr > 0 && Number.isFinite(mono) && mono > 0
                 ? 100 * (coreclr / mono - 1) : null;
             if (percent === null) window.length = 0;

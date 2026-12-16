@@ -309,7 +309,7 @@ test('host runtime overlay stages the matching native dependency and ignores bro
     t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10 }));
 
     const buildArtifacts = join(root, 'runtime-artifacts');
-    const hostNativeDir = join(buildArtifacts, 'bin', 'native', 'linux-x64-Release');
+    const hostNativeDir = join(buildArtifacts, 'bin', 'native', 'net12.0-linux-Release-x64');
     const browserNativeDir = join(buildArtifacts, 'bin', 'native', 'browser-wasm-Release');
     const hostOverlay = join(root, 'host-overlay');
     await mkdir(hostNativeDir, { recursive: true });

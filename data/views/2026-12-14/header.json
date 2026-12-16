@@ -32,6 +32,39 @@
       "benchmarkDateTime": "2026-12-15T14:22:35.585Z",
       "ciRunId": "49551777558",
       "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/49551777558"
+    },
+    {
+      "sdkVersion": "12.0.100-alpha.1.26615.106",
+      "runtimeGitHash": "92cd5e94c63604759f362bda225ea97bb89d02bd",
+      "aspnetCoreGitHash": "93db027781046f3dc8ab590259f02d05002d0990",
+      "sdkGitHash": "067d161011c3fb45a81d613787c8b7879c22ef37",
+      "vmrGitHash": "4bde57931eb354b329a8f8da7078d07c5045c11a",
+      "sdkCommitDateTime": "2026-12-14T21:53:10Z",
+      "vmrCommitDateTime": "2026-12-15T13:49:14Z",
+      "runtimeCommitDateTime": "2026-12-15T00:32:09Z",
+      "runtimeCommitAuthor": "dependabot[bot]",
+      "runtimeCommitMessage": "Bump ws from 8.21.0 to 8.23.0 in /src/libraries/System.Net.WebSockets.Client/tests (#138892)",
+      "aspnetCoreCommitDateTime": "2026-12-14T21:12:06Z",
+      "aspnetCoreCommitAuthor": "Shane Neuville",
+      "aspnetCoreCommitMessage": "Document WebAssembly globalization fallback during hydration (#71161)",
+      "aspnetCoreVersion": "12.0.0-alpha.1.26615.106",
+      "runtimePackVersion": "12.0.0-alpha.1.26615.106",
+      "workloadVersion": "12.0.0-alpha.1.26615.106",
+      "bootstrapSdkVersion": "12.0.100-alpha.1.26609.104",
+      "releaseDate": "2026-12-15",
+      "major": 12,
+      "minor": 0,
+      "patch": 100,
+      "channel": "12.0",
+      "isPrerelease": true,
+      "monoRuntimePackAvailable": false,
+      "readyToRun": {
+        "compilation": "full",
+        "composite": true
+      },
+      "benchmarkDateTime": "2026-12-16T07:24:08.105Z",
+      "ciRunId": "49738254863",
+      "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/49738254863"
     }
   ],
   "apps": {

@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-16T09:20:37.869Z",
+  "lastUpdated": "2026-12-16T13:15:01.426Z",
   "activeRelease": "net12",
   "releases": [
     "net8",
@@ -505,6 +505,7 @@
     ],
     "presets": [
       "aot",
+      "default-publish",
       "dev-loop",
       "invariant",
       "native-relink",

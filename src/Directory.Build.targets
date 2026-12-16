@@ -25,12 +25,12 @@
     <Target Name="ValidateBenchmarkReadyToRunSplit" BeforeTargets="_CreateR2RImages"
             DependsOnTargets="_WasmCoreClrSelectR2RDirectories;_WasmCoreClrConfigureReadyToRunPgo"
             Condition="'$(BenchmarkReadyToRunSplit)' == 'true' and '$(RuntimeIdentifier)' == 'browser-wasm' and '$(RuntimeFlavor)' == 'CoreCLR'">
-        <Error Condition="'$(_WasmAuxiliaryR2ROutputsFile)' == '' or '$(PublishReadyToRun)' != 'true' or !$([System.String]::Copy('$(PublishReadyToRunCrossgen2ExtraArgs)').Contains('--auxiliary-modules'))"
+        <Error Condition="'$(WasmEnableAuxiliaryR2RModules)' != 'true' or '$(_WasmAuxiliaryR2ROutputsFile)' == '' or '$(PublishReadyToRun)' != 'true' or !$([System.String]::Copy('$(PublishReadyToRunCrossgen2ExtraArgs)').Contains('--auxiliary-modules'))"
                Text="Split R2R benchmarks require ReadyToRun auxiliary-module support (dotnet/runtime#138163)." />
         <Error Condition="$([System.String]::Copy('$(PublishReadyToRunCrossgen2ExtraArgs)').Contains('--partial'))"
                Text="Split R2R benchmarks must not pass --partial; cold methods belong in the .1.wasm auxiliary module." />
         <Error Condition="!Exists('$(BrowserWasmMibcProfile)')" Text="Benchmark PGO profile does not exist: $(BrowserWasmMibcProfile)" />
-        <Message Importance="High" Text="Benchmark split R2R: $(BrowserWasmMibcProfile); composite=$(PublishReadyToRunComposite); crossgen2=$(PublishReadyToRunCrossgen2ExtraArgs)" />
+        <Message Importance="High" Text="Benchmark split R2R: $(BrowserWasmMibcProfile); auxiliary=$(WasmEnableAuxiliaryR2RModules); composite=$(PublishReadyToRunComposite); crossgen2=$(PublishReadyToRunCrossgen2ExtraArgs)" />
     </Target>
     <Target Name="ValidateBenchmarkReadyToRunSplitOutputs" AfterTargets="_WasmCoreClrPruneStalePerAppR2R"
             Condition="'$(BenchmarkReadyToRunSplit)' == 'true' and '$(RuntimeIdentifier)' == 'browser-wasm' and '$(RuntimeFlavor)' == 'CoreCLR'">

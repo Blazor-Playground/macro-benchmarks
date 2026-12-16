@@ -96,7 +96,7 @@ test('MSBuild full/partial presets inherit SDK composite defaults and retain the
 }, async () => {
     const root = await realpath(await mkdtemp(join(tmpdir(), 'benchmark-r2r-msbuild-')));
     try {
-        const presets = fileURLToPath(new URL('../../src/presets.props', import.meta.url));
+        const props = fileURLToPath(new URL('../../src/Directory.Build.props', import.meta.url));
         const targets = fileURLToPath(new URL('../../src/Directory.Build.targets', import.meta.url));
         const project = join(root, 'test.proj');
         await writeFile(project, `<Project>
@@ -105,7 +105,7 @@ test('MSBuild full/partial presets inherit SDK composite defaults and retain the
     <NuGetPackageRoot>${root}</NuGetPackageRoot>
     <BrowserWasmMibcProfileVersion>1.0.0-prerelease.26502.1</BrowserWasmMibcProfileVersion>
   </PropertyGroup>
-  <Import Project="${presets}" />
+  <Import Project="${props}" />
   <Import Project="${targets}" />
   <PropertyGroup>
     <PublishReadyToRunComposite Condition="'$(PublishReadyToRunComposite)' == ''">$(TestSdkCompositeDefault)</PublishReadyToRunComposite>
@@ -116,7 +116,7 @@ test('MSBuild full/partial presets inherit SDK composite defaults and retain the
                 const result = JSON.parse(execFileSync(process.env.BENCH_TEST_DOTNET!, [
                     'msbuild', project, ...Object.entries(buildSettings(preset, Runtime.CoreCLR)).map(([key, value]) => `-p:${key}=${value}`),
                     `-p:TestSdkCompositeDefault=${composite}`,
-                    '-getProperty:PublishReadyToRun,PublishReadyToRunComposite,Configuration,PublishReadyToRunCrossgen2ExtraArgs',
+                    '-getProperty:PublishReadyToRun,PublishReadyToRunComposite,Configuration,PublishReadyToRunCrossgen2ExtraArgs,WasmEnableAuxiliaryR2RModules',
                     '-getItem:PackageDownload,PublishReadyToRunPgoFiles',
                 ], { encoding: 'utf8' }));
                 assert.equal(result.Properties.PublishReadyToRun, 'true');
@@ -130,9 +130,12 @@ test('MSBuild full/partial presets inherit SDK composite defaults and retain the
                     assert.equal(result.Items.PackageDownload[0].Version, '[1.0.0-prerelease.26502.1]');
                 }
                 if (preset === Preset.R2RSplit) {
+                    assert.equal(result.Properties.WasmEnableAuxiliaryR2RModules, 'true');
                     assert.match(result.Properties.PublishReadyToRunCrossgen2ExtraArgs, /--auxiliary-modules/);
                     assert.match(result.Properties.PublishReadyToRunCrossgen2ExtraArgs, /--mibc:/);
                     assert.doesNotMatch(result.Properties.PublishReadyToRunCrossgen2ExtraArgs, /--partial/);
+                } else {
+                    assert.equal(result.Properties.WasmEnableAuxiliaryR2RModules, '');
                 }
             }
         }

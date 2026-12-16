@@ -16,6 +16,13 @@ const WEBASSEMBLY_SDK_PACK_ID = 'Microsoft.NET.Sdk.WebAssembly.Pack';
 const SOURCE_RECORD = 'benchmark-source.json';
 const TOOLCHAIN_DIR_NAME = 'runtime-toolchain-coreclr';
 const TOOLCHAIN_MANIFEST = 'toolchain-manifest.json';
+const HOST_NATIVE_DEPENDENCIES: Readonly<Record<string, Readonly<Record<'windows' | 'linux' | 'darwin', string>>>> = {
+    'System.IO.Compression.Brotli': {
+        windows: 'System.IO.Compression.Native.dll',
+        linux: 'libSystem.IO.Compression.Native.so',
+        darwin: 'libSystem.IO.Compression.Native.dylib',
+    },
+};
 
 export interface CoreClrToolchainManifest {
     schemaVersion: 1;
@@ -239,6 +246,52 @@ async function buildFlavor(
     }
 }
 
+function getHostRuntimeNativeLibraries(
+    platform: 'windows' | 'linux' | 'darwin',
+    hostRuntimeLibs: string[],
+): string[] {
+    return [...new Set(hostRuntimeLibs
+        .map(lib => HOST_NATIVE_DEPENDENCIES[lib]?.[platform])
+        .filter((name): name is string => Boolean(name)))].sort();
+}
+
+export async function stageHostRuntimeNativeLibraries(
+    buildArtifactsDir: string,
+    hostOverlayDir: string,
+    platform: 'windows' | 'linux' | 'darwin',
+    hostRuntimeLibs: string[],
+): Promise<string[]> {
+    const required = getHostRuntimeNativeLibraries(platform, hostRuntimeLibs);
+    if (required.length === 0) return [];
+
+    const nativeBinRoot = join(buildArtifactsDir, 'bin', 'native');
+    if (!existsSync(nativeBinRoot)) {
+        throw new Error(`Host native runtime output directory not found: ${nativeBinRoot}`);
+    }
+
+    const entries = await readdir(nativeBinRoot, { recursive: true, withFileTypes: true });
+    const copied: string[] = [];
+    for (const fileName of required) {
+        const matches = entries
+            .filter(entry => entry.isFile() && entry.name === fileName)
+            .map(entry => join(entry.parentPath || entry.path, entry.name))
+            .filter(path => !/(^|[/\\])(browser|wasi)[^/\\]*([/\\]|$)/i.test(path))
+            .filter(path => /(^|[/\\])[^/\\]*-Release([/\\]|$)/i.test(path))
+            .sort();
+        if (matches.length !== 1) {
+            throw new Error(
+                `Expected exactly one host ${fileName} under ${nativeBinRoot}, found ${matches.length}: ${matches.join(', ') || '(none)'}`,
+            );
+        }
+
+        await cp(matches[0], join(hostOverlayDir, fileName));
+        copied.push(fileName);
+        info(`Staged host native library ${fileName} from ${matches[0]}`);
+    }
+
+    return copied;
+}
+
 async function buildHostRuntimeOverlay(options: {
     cloneDir: string;
     artifactsDir: string;
@@ -264,10 +317,12 @@ async function buildHostRuntimeOverlay(options: {
     await mkdir(hostOverlayDir, { recursive: true });
 
     banner(`Build targeted host BCL libraries: ${libs.join(', ')}`);
+    const nativeLibraries = getHostRuntimeNativeLibraries(platform, libs);
+    const hostSubset = nativeLibraries.length > 0 ? 'clr.corelib+libs.native' : 'clr.corelib';
     const corelibArgs = isWin
-        ? ['/c', buildScript, 'clr.corelib', '-c', 'Release']
-        : [buildScript, 'clr.corelib', '-c', 'Release'];
-    await exec(shell, corelibArgs, { cwd: cloneDir, label: 'build host clr.corelib' });
+        ? ['/c', buildScript, hostSubset, '-c', 'Release']
+        : [buildScript, hostSubset, '-c', 'Release'];
+    await exec(shell, corelibArgs, { cwd: cloneDir, label: `build host ${hostSubset}` });
 
     for (const lib of libs) {
         const proj = join(cloneDir, 'src', 'libraries', lib, 'src', `${lib}.csproj`);
@@ -312,6 +367,7 @@ async function buildHostRuntimeOverlay(options: {
         await cp(foundDll, join(hostOverlayDir, `${lib}.dll`));
         info(`Staged host library ${lib}.dll from ${foundDll}`);
     }
+    await stageHostRuntimeNativeLibraries(buildArtifactsDir, hostOverlayDir, platform, libs);
 
     const digest = await computeTreeDigest(hostOverlayDir, new Set([SOURCE_RECORD]));
     if (rec) {

@@ -25,13 +25,9 @@
       "channel": "12.0",
       "isPrerelease": true,
       "monoRuntimePackAvailable": false,
-      "readyToRun": {
-        "compilation": "full",
-        "composite": true
-      },
-      "benchmarkDateTime": "2026-12-15T14:22:35.585Z",
-      "ciRunId": "49551777558",
-      "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/49551777558"
+      "benchmarkDateTime": "2026-12-16T13:48:01.017Z",
+      "ciRunId": "49810208249",
+      "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/49810208249"
     },
     {
       "sdkVersion": "12.0.100-alpha.1.26615.106",

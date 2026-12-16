@@ -7,13 +7,15 @@ import { FocusSession } from '../../src/bench-viewer/wwwroot/chart/focus-interop
 
 const now = () => new Date('2026-09-20T12:00:00Z');
 const near = (a, b) => assert(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
+const flavors = ['release-release', 'default-release', 'r2r-release', 'r2r-aot'];
 
-test('defaults and the three permitted runtime/preset mappings have one central definition', () => {
+test('defaults and the four permitted runtime/preset mappings have one central definition', () => {
     assert.deepEqual(DEFAULT_FOCUS_SELECTION, { flavor: 'r2r-release', startupProfile: 'mobile' });
-    assert.deepEqual(FOCUS_FLAVORS.map(f => [f.id, f.label, f.coreclrPreset, f.monoPreset]), [
-        ['release-release', 'publish vs publish', 'no-workload', 'no-workload'],
-        ['r2r-release', 'publish/R2R vs publish', 'aot', 'no-workload'],
-        ['r2r-aot', 'publish/R2R vs publish/AOT', 'aot', 'aot'],
+    assert.deepEqual(FOCUS_FLAVORS.map(f => [f.id, f.label, f.coreclrPreset, f.monoPreset, f.monoSource]), [
+        ['release-release', 'publish vs publish/interp', 'no-workload', 'no-workload', 'same-sdk-or-net11-ga'],
+        ['default-release', 'publish vs publish', 'default-publish', 'no-workload', 'net11-ga'],
+        ['r2r-release', 'publish/R2R vs publish', 'aot', 'no-workload', 'same-sdk-or-net11-ga'],
+        ['r2r-aot', 'publish/R2R vs publish/AOT', 'aot', 'aot', 'same-sdk-or-net11-ga'],
     ]);
     assert.equal(focusConfiguration().defaultFlavor, DEFAULT_FOCUS_SELECTION.flavor);
     const result = buildFocusReport(publicationFor('havit-bootstrap'), 'havit-bootstrap', '14d', now());
@@ -24,7 +26,7 @@ test('defaults and the three permitted runtime/preset mappings have one central 
     assert.deepEqual(result.metrics.map(metric => metric.profile), ['mobile', 'desktop', 'desktop', 'desktop']);
 });
 
-for (const flavor of ['release-release', 'r2r-release', 'r2r-aot']) {
+for (const flavor of flavors) {
     for (const startupProfile of ['desktop', 'mobile']) {
         test(`${flavor}/${startupProfile}: every app uses exact source rows, same-column pairs and per-point averages`, () => {
             const fixture = focusFixture();

@@ -3,12 +3,14 @@ import type {
 } from './focus-types.js';
 
 export const FOCUS_FLAVORS = [
-    { id: 'release-release', label: 'publish vs publish', coreclrPreset: 'no-workload', monoPreset: 'no-workload',
-        coreclrLabel: 'CoreCLR publish', monoLabel: 'Mono publish' },
+    { id: 'release-release', label: 'publish vs publish/interp', coreclrPreset: 'no-workload', monoPreset: 'no-workload',
+        coreclrLabel: 'CoreCLR publish', monoLabel: 'Mono interp', monoSource: 'same-sdk-or-net11-ga' },
+    { id: 'default-release', label: 'publish vs publish', coreclrPreset: 'default-publish', monoPreset: 'no-workload',
+        coreclrLabel: 'CoreCLR publish', monoLabel: 'Mono .NET11 publish', monoSource: 'net11-ga' },
     { id: 'r2r-release', label: 'publish/R2R vs publish', coreclrPreset: 'aot', monoPreset: 'no-workload',
-        coreclrLabel: 'CoreCLR publish/R2R', monoLabel: 'Mono publish' },
+        coreclrLabel: 'CoreCLR publish/R2R', monoLabel: 'Mono publish', monoSource: 'same-sdk-or-net11-ga' },
     { id: 'r2r-aot', label: 'publish/R2R vs publish/AOT', coreclrPreset: 'aot', monoPreset: 'aot',
-        coreclrLabel: 'CoreCLR publish/R2R', monoLabel: 'Mono publish/AOT' },
+        coreclrLabel: 'CoreCLR publish/R2R', monoLabel: 'Mono publish/AOT', monoSource: 'same-sdk-or-net11-ga' },
 ] as const satisfies readonly FocusFlavorOption[];
 
 // Razor initialization reads these defaults through focusConfiguration().
@@ -48,17 +50,20 @@ export function resolveFocusCohort(flavor: FocusFlavorOption, appRowKeys: Iterab
     const coreclrPreset = effectivePreset(flavor.coreclrPreset);
     const monoPreset = effectivePreset(flavor.monoPreset);
     const label = (preset: FocusPreset, name: string) => preset === 'native-relink' ? `${name} (native-relink)` : name;
-    return {
-        baselinePreset, usesBaseline, coreclrPreset, monoPreset,
-        coreclrLabel: label(coreclrPreset, flavor.coreclrLabel),
-        monoLabel: label(monoPreset, flavor.monoLabel),
-        baselineDescription: !usesBaseline
+    const baselineDescription = flavor.monoSource === 'net11-ga'
+        ? `CoreCLR uses exact default-publish rows. Mono is pinned to the latest eligible .NET 11 GA ${monoPreset} row for the same app, profile and Chromium; same-column Mono 12 data is not substituted. Missing rows stay missing.`
+        : !usesBaseline
             ? 'This flavor uses the explicit aot presets for CoreCLR publish/R2R and Mono publish/AOT, not the app publish baseline.'
             : baselinePreset === 'native-relink'
                 ? 'Publish uses native-relink for this app: no no-workload rows exist in its loaded SDK 12 Focus metrics. This app-wide choice never fills individual gaps or replaces R2R/AOT.'
                 : baselinePreset === 'no-workload'
                     ? 'Publish uses no-workload app-wide, including all-null or one-sided rows. Missing values never switch presets.'
-                    : 'Publish baseline unavailable: neither no-workload nor native-relink rows exist in this app\'s loaded SDK 12 Focus metrics. Other presets are not substituted.',
+                    : 'Publish baseline unavailable: neither no-workload nor native-relink rows exist in this app\'s loaded SDK 12 Focus metrics. Other presets are not substituted.';
+    return {
+        baselinePreset, usesBaseline, coreclrPreset, monoPreset, monoSource: flavor.monoSource,
+        coreclrLabel: label(coreclrPreset, flavor.coreclrLabel),
+        monoLabel: label(monoPreset, flavor.monoLabel),
+        baselineDescription,
     };
 }
 

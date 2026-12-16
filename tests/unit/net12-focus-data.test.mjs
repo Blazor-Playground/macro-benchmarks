@@ -243,8 +243,9 @@ for (const runtimes of [['coreclr'], ['mono'], ['coreclr', 'mono']]) {
             }
         }
         const build = report('havit-bootstrap', '14d', now, fixture).metrics[3];
-        const missing = runtimes.length === 2 ? 'Both CoreCLR publish and Mono publish measurements are missing.'
-            : `${runtimes[0] === 'coreclr' ? 'CoreCLR' : 'Mono'} publish measurements are missing.`;
+        const missing = runtimes.length === 2 ? 'Both CoreCLR publish and Mono interp measurements are missing.'
+            : runtimes[0] === 'coreclr' ? 'CoreCLR publish measurements are missing.'
+                : 'Mono interp measurements are missing.';
         assert.equal(build.status, 'incomplete-pair');
         assert.equal(build.message, `No complete desktop/Chromium pair in this range. ${missing} Selected preset/profile gaps stay missing.`);
         assert.equal(build.latest, null);

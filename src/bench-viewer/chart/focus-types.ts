@@ -1,8 +1,9 @@
 export type FocusRange = '14d' | '1m' | '3m' | '6m' | '12m';
-export type FocusFlavor = 'release-release' | 'r2r-release' | 'r2r-aot';
+export type FocusFlavor = 'release-release' | 'default-release' | 'r2r-release' | 'r2r-aot';
 export type FocusProfile = 'desktop' | 'mobile';
 export type FocusBaselinePreset = 'no-workload' | 'native-relink';
-export type FocusPreset = FocusBaselinePreset | 'aot';
+export type FocusPreset = FocusBaselinePreset | 'default-publish' | 'aot';
+export type FocusMonoSource = 'same-sdk-or-net11-ga' | 'net11-ga';
 export interface FocusGraphVisibility {
     percentage: boolean;
     measurements: boolean;
@@ -18,6 +19,7 @@ export interface FocusFlavorOption {
     monoPreset: FocusPreset;
     coreclrLabel: string;
     monoLabel: string;
+    monoSource: FocusMonoSource;
 }
 export interface FocusCohort extends Omit<FocusFlavorOption, 'id' | 'label'> {
     baselinePreset: FocusBaselinePreset | null;

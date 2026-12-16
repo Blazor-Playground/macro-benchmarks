@@ -303,7 +303,7 @@ export function applyExperimentToFocusReport(
             && cell.preset === expCoreclrPreset
             && cell.profile === metric.profile
             && cell.engine === 'chrome');
-        const monoCell = bundle.cells.find(cell =>
+        const monoCell = report.cohort.monoSource === 'net11-ga' ? undefined : bundle.cells.find(cell =>
             cell.app === report.app
             && cell.runtime === 'mono'
             && cell.preset === metric.monoPreset

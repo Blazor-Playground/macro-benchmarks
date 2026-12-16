@@ -278,8 +278,10 @@ else
                     Band bounds are the raw minimum and maximum of each exact rolling window, not uncertainty estimates.</p>
                 <p>Percentage curve controls the comparison line, its axis and parity reference. Actual measurements controls both runtime curves and their units axis.
                     Smoothing and min-max bands apply only to enabled curves. Turning both off removes the charts without changing either summary, raw values or data selectors.</p>
-                <p>The flavor explicitly chooses CoreCLR and Mono presets: publish uses the app's baseline; CoreCLR publish/R2R is aot with ReadyToRun;
-                    Mono publish/AOT is aot with Mono AOT. These are configured publish builds, not SDK defaults; the underlying MSBuild Configuration=Release is unchanged.</p>
+                <p>The flavor explicitly chooses CoreCLR and Mono presets. <strong>publish vs publish/interp</strong> uses the app's configured publish baseline.
+                    <strong>publish vs publish</strong> uses exact CoreCLR default-publish rows against the latest eligible .NET11 GA Mono publish baseline.
+                    CoreCLR publish/R2R is aot with ReadyToRun; Mono publish/AOT is aot with Mono AOT.
+                    Configured lanes retain their existing Release settings. default-publish contributes no lane-specific publish properties, so it does not inherit no-workload trimming or R2R overrides.</p>
                 <p>The publish baseline is chosen once per app across all its loaded SDK 12 Focus metric rows, before selecting a date range or startup profile.
                     Any no-workload row keeps no-workload for both runtimes, even if all its values are null or it covers only one runtime, metric, profile or engine.
                     Only apps with no no-workload rows use native-relink in publish baseline slots, when published. Effective runtime labels and the baseline context disclose this choice.
@@ -289,7 +291,8 @@ else
                     desktop has no throttling. This timer runs from JS bootstrap to managed-ready, not navigation to full rendering.
                     Walkthrough, download and build comparisons use their published desktop/Chromium rows for the selected flavor.
                     Download bytes are not assumed profile-independent.</p>
-                <p>Missing Mono12 at a valid CoreCLR point uses the latest .NET11 GA measurement for the same app, preset, profile and Chromium.
+                <p>Most flavors use the latest .NET11 GA measurement for the same app, preset, profile and Chromium only when Mono12 is missing at a valid CoreCLR point.
+                    The <strong>publish vs publish</strong> flavor always uses that .NET11 GA Mono measurement and never substitutes same-column Mono12 data.
                     Its SDK/day is shown and may be outside the history window. Other gaps stay missing.
                     Comparison averages reset when the baseline changes.</p>
                 <p>Build time excludes restore. Download sizes use binary MiB (1 MiB = 1,048,576 bytes). SDK 12 does not imply a net12.0 target: the actual recorded TFM is shown in the settings.

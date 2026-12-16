@@ -7,6 +7,7 @@ import { focusPointDetail } from '../../src/bench-viewer/wwwroot/chart/focus-cha
 
 const app = 'semi-avalonia';
 const now = new Date('2026-09-20T12:00:00Z');
+const flavors = ['release-release', 'default-release', 'r2r-release', 'r2r-aot'];
 const report = (publication, flavor = 'release-release', startupProfile = 'mobile', range = '14d', date = now) =>
     buildFocusReport(publication, app, range, date, { flavor, startupProfile });
 
@@ -20,23 +21,40 @@ function removeRows(publication, matches) {
 
 test('native baseline labels and row metadata are effective across all flavors and startup profiles', () => {
     const publication = publicationFor(app);
-    for (const flavor of ['release-release', 'r2r-release', 'r2r-aot']) {
+    const expectations = {
+        'release-release': {
+            coreclr: 'native-relink', mono: 'native-relink',
+            labels: ['CoreCLR publish (native-relink)', 'Mono interp (native-relink)'], ready: true,
+        },
+        'default-release': {
+            coreclr: 'default-publish', mono: 'native-relink',
+            labels: ['CoreCLR publish', 'Mono .NET11 publish (native-relink)'], ready: false,
+        },
+        'r2r-release': {
+            coreclr: 'aot', mono: 'native-relink',
+            labels: ['CoreCLR publish/R2R', 'Mono publish (native-relink)'], ready: true,
+        },
+        'r2r-aot': {
+            coreclr: 'aot', mono: 'aot',
+            labels: ['CoreCLR publish/R2R', 'Mono publish/AOT'], ready: true,
+        },
+    };
+    for (const flavor of flavors) {
         for (const profile of ['desktop', 'mobile']) {
             const result = report(publication, flavor, profile);
             assert.equal(result.cohort.baselinePreset, 'native-relink');
             assert.equal(result.cohort.usesBaseline, flavor !== 'r2r-aot');
-            const coreclr = flavor === 'release-release' ? 'native-relink' : 'aot';
-            const mono = flavor === 'r2r-aot' ? 'aot' : 'native-relink';
-            const labels = [
-                coreclr === 'aot' ? 'CoreCLR publish/R2R' : 'CoreCLR publish (native-relink)',
-                mono === 'aot' ? 'Mono publish/AOT' : 'Mono publish (native-relink)',
-            ];
+            const { coreclr, mono, labels, ready } = expectations[flavor];
             for (const metric of result.metrics) {
                 const effectiveProfile = metric.id === 'startup' ? profile : 'desktop';
                 assert.equal(metric.coreclrRowKey, `coreclr/${coreclr}/${effectiveProfile}/chrome`);
                 assert.equal(metric.monoRowKey, `mono/${mono}/${effectiveProfile}/chrome`);
                 assert.deepEqual([metric.coreclrLabel, metric.monoLabel], labels);
-                assert.equal(metric.status, 'ready');
+                assert.equal(metric.status, ready ? 'ready' : 'incomplete-pair');
+                if (!ready) {
+                    assert.equal(metric.latest, null);
+                    assert(metric.points.every(point => point.coreclr === null && point.mono === null));
+                }
                 assert(metric.description.includes(result.cohort.baselineDescription));
                 assert.deepEqual(focusChartModel(metric, false, false).series.map(series => series.label), labels);
             }
@@ -59,12 +77,13 @@ for (const row of ['mono/no-workload/desktop/firefox', 'coreclr/no-workload/mobi
             bucket.metrics['compile-time'][row] = bucket.header.columns.map(() => value);
             const date = new Date('2026-09-26T12:00:00Z');
             for (const range of ['14d', '1m']) {
-                for (const flavor of ['release-release', 'r2r-release', 'r2r-aot']) {
+                for (const flavor of flavors) {
                     for (const profile of ['mobile', 'desktop']) {
                         const result = report(publication, flavor, profile, range, date);
                         assert.equal(result.cohort.baselinePreset, 'no-workload');
                         for (const metric of result.metrics) {
-                            assert.equal(metric.coreclrPreset, flavor === 'release-release' ? 'no-workload' : 'aot');
+                            assert.equal(metric.coreclrPreset, flavor === 'release-release' ? 'no-workload'
+                                : flavor === 'default-release' ? 'default-publish' : 'aot');
                             assert.equal(metric.monoPreset, flavor === 'r2r-aot' ? 'aot' : 'no-workload');
                             assert(!metric.coreclrLabel.includes('native-relink'));
                             assert(!metric.monoLabel.includes('native-relink'));
@@ -74,7 +93,9 @@ for (const row of ['mono/no-workload/desktop/firefox', 'coreclr/no-workload/mobi
                                 assert.equal(metric.latest, null);
                                 assert(metric.points.every(point => point.percent === null));
                                 assert(metric.points.every(point => point.mono === null));
-                                if (flavor === 'release-release') assert(metric.points.every(point => point.coreclr === null));
+                                if (flavor === 'release-release' || flavor === 'default-release') {
+                                    assert(metric.points.every(point => point.coreclr === null));
+                                }
                             }
                         }
                     }
@@ -113,10 +134,12 @@ test('no-workload holes and a missing individual metric row never acquire native
 test('neither baseline preset means unavailable publish slots, not an AOT substitute', () => {
     const publication = publicationFor(app);
     removeRows(publication, key => key.includes('/native-relink/'));
-    for (const flavor of ['release-release', 'r2r-release']) {
+    for (const flavor of ['release-release', 'default-release', 'r2r-release']) {
         const result = report(publication, flavor);
         assert.equal(result.cohort.baselinePreset, null);
-        assert.match(result.cohort.baselineDescription, /neither no-workload nor native-relink/);
+        if (flavor !== 'default-release') {
+            assert.match(result.cohort.baselineDescription, /neither no-workload nor native-relink/);
+        }
         assert(result.metrics.every(metric => metric.latest === null));
         assert(result.metrics.every(metric => metric.points.every(point => point.mono === null)));
     }
@@ -165,7 +188,7 @@ test('missing native mobile or Chromium rows never borrow desktop or Firefox mea
 });
 
 test('Uno shows its native Mono observations but never a fabricated CoreCLR comparison', () => {
-    for (const flavor of ['release-release', 'r2r-release', 'r2r-aot']) {
+    for (const flavor of flavors) {
         const result = buildFocusReport(publicationFor('uno-gallery'), 'uno-gallery', '14d', now, { flavor, startupProfile: 'mobile' });
         assert.equal(result.cohort.baselinePreset, 'native-relink');
         for (const metric of result.metrics) {
@@ -173,7 +196,11 @@ test('Uno shows its native Mono observations but never a fabricated CoreCLR comp
             assert.equal(metric.comparison, null);
             assert.equal(metric.averageComparison, null);
             assert(metric.points.every(point => point.coreclr === null));
-            if (flavor !== 'r2r-aot') {
+            if (flavor === 'default-release') {
+                assert.equal(metric.status, 'incomplete-pair');
+                assert(metric.points.every(point => point.mono === null));
+                assert.match(metric.message, /Both CoreCLR publish and Mono \.NET11 publish/);
+            } else if (flavor !== 'r2r-aot') {
                 assert.equal(metric.status, 'incomplete-pair');
                 assert(metric.points.some(point => point.mono > 0));
                 assert.match(metric.message, /CoreCLR .* measurements are missing/);
@@ -202,7 +229,7 @@ test('missing Mono12 uses matching GA11 rows without adding GA dates to SDK12 hi
             for (const [key, values] of Object.entries(rows)) if (key.startsWith('mono/')) values.fill(null);
         }
     }
-    for (const flavor of ['release-release', 'r2r-release', 'r2r-aot']) {
+    for (const flavor of flavors) {
         for (const startupProfile of ['desktop', 'mobile']) {
             const result = buildFocusReport(publicationFor('havit-bootstrap', fixture), 'havit-bootstrap', '14d', now,
                 { flavor, startupProfile });
@@ -218,6 +245,29 @@ test('missing Mono12 uses matching GA11 rows without adding GA dates to SDK12 hi
                 assert.equal(metric.comparison.value, 100 * (metric.latest.coreclr / expected - 1));
             }
         }
+    }
+});
+
+test('default publish always uses Mono .NET11 GA even when matching Mono12 rows exist', () => {
+    const fixture = monoGaFixture();
+    for (const bucket of fixture.buckets.slice(0, -1)) {
+        for (const rows of Object.values(bucket.appMetrics['havit-bootstrap'])) {
+            for (const [key, values] of Object.entries(rows)) {
+                if (key.startsWith('mono/no-workload/')) values.fill(9999);
+            }
+        }
+    }
+    const result = buildFocusReport(publicationFor('havit-bootstrap', fixture), 'havit-bootstrap', '14d', now,
+        { flavor: 'default-release', startupProfile: 'mobile' });
+    for (const metric of result.metrics) {
+        const expected = metric.id === 'startup' ? 200 : 100;
+        assert.equal(metric.coreclrPreset, 'default-publish');
+        assert.equal(metric.monoPreset, 'no-workload');
+        assert.equal(metric.latest.mono, expected);
+        assert.equal(metric.latest.monoBaseline.sdkVersion, '11.0.100');
+        assert(metric.points.every(point => point.mono === expected));
+        assert(metric.points.every(point => point.monoBaseline?.sdkVersion === '11.0.100'));
+        assert(metric.points.every(point => point.mono !== 9999));
     }
 });
 

@@ -1,1 +1,1 @@
-{"coreclr/aot/desktop/chrome":[18,23],"coreclr/dev-loop/desktop/chrome":[19,26],"coreclr/no-workload/desktop/chrome":[24,19],"coreclr/r2r-pgo/desktop/chrome":[25,20],"coreclr/default-publish/desktop/chrome":[null,26]}
+{"coreclr/aot/desktop/chrome":[18,23,22],"coreclr/dev-loop/desktop/chrome":[19,26,18],"coreclr/no-workload/desktop/chrome":[24,19,23],"coreclr/r2r-pgo/desktop/chrome":[25,20,20],"coreclr/default-publish/desktop/chrome":[null,26,23]}

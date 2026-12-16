@@ -18,7 +18,7 @@ import {
 import { verifyIntegrity } from '../src/lib/measure-utils.js';
 import { computeTreeDigest, PUBLISH_TREE_DIGEST_OPTIONS } from '../src/lib/tree-digest.js';
 import { populateVersionFields } from '../src/lib/version-utils.js';
-import { validatePrebuiltCoreClrToolchain } from '../src/stages/build-runtime.js';
+import { stageHostRuntimeNativeLibraries, validatePrebuiltCoreClrToolchain } from '../src/stages/build-runtime.js';
 import { run as bundleExperiment } from '../src/stages/bundle-experiment.js';
 import { run as deployLatestApp } from '../src/stages/deploy-latest-app.js';
 import { run as publishDebugViews } from '../src/stages/publish-debug-views.js';
@@ -304,6 +304,44 @@ test('checkoutAndComposeSource merges multiple commits cleanly and aborts on con
     );
 });
 
+test('host runtime overlay stages the matching native dependency and ignores browser outputs', async t => {
+    const root = await mkdtemp(join(tmpdir(), 'exp-host-native-overlay-'));
+    t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10 }));
+
+    const buildArtifacts = join(root, 'runtime-artifacts');
+    const hostNativeDir = join(buildArtifacts, 'bin', 'native', 'linux-x64-Release');
+    const browserNativeDir = join(buildArtifacts, 'bin', 'native', 'browser-wasm-Release');
+    const hostOverlay = join(root, 'host-overlay');
+    await mkdir(hostNativeDir, { recursive: true });
+    await mkdir(browserNativeDir, { recursive: true });
+    await mkdir(hostOverlay, { recursive: true });
+    await writeFile(join(hostNativeDir, 'libSystem.IO.Compression.Native.so'), 'host-parallel-brotli');
+    await writeFile(join(browserNativeDir, 'libSystem.IO.Compression.Native.so'), 'browser-brotli');
+
+    const copied = await stageHostRuntimeNativeLibraries(
+        buildArtifacts,
+        hostOverlay,
+        'linux',
+        ['System.IO.Compression.Brotli'],
+    );
+
+    assert.deepEqual(copied, ['libSystem.IO.Compression.Native.so']);
+    assert.equal(
+        await readFile(join(hostOverlay, 'libSystem.IO.Compression.Native.so'), 'utf8'),
+        'host-parallel-brotli',
+    );
+    assert.deepEqual(
+        await stageHostRuntimeNativeLibraries(buildArtifacts, hostOverlay, 'linux', ['System.Text.Json']),
+        [],
+    );
+
+    await rm(join(hostNativeDir, 'libSystem.IO.Compression.Native.so'));
+    await assert.rejects(
+        stageHostRuntimeNativeLibraries(buildArtifacts, hostOverlay, 'linux', ['System.IO.Compression.Brotli']),
+        /Expected exactly one host libSystem\.IO\.Compression\.Native\.so .* found 0/,
+    );
+});
+
 test('host BCL and StaticWebAssets overlays patch isolated SDK and inject runtimeconfig switches', async t => {
     const root = await mkdtemp(join(tmpdir(), 'exp-sdk-overlay-'));
     t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10 }));
@@ -316,6 +354,7 @@ test('host BCL and StaticWebAssets overlays patch isolated SDK and inject runtim
     await mkdir(sharedFx, { recursive: true });
     await mkdir(swaTools, { recursive: true });
     await writeFile(join(sharedFx, 'System.IO.Compression.Brotli.dll'), 'stock-brotli');
+    await writeFile(join(sharedFx, 'libSystem.IO.Compression.Native.so'), 'stock-native-brotli');
     await writeFile(join(swaTools, 'Microsoft.NET.Sdk.StaticWebAssets.Tool.dll'), 'stock-tool');
     await writeFile(join(swaTools, 'Microsoft.NET.Sdk.StaticWebAssets.Tool.runtimeconfig.json'), JSON.stringify({
         runtimeOptions: { tfm: 'net12.0', rollForward: 'LatestMajor' },
@@ -324,6 +363,7 @@ test('host BCL and StaticWebAssets overlays patch isolated SDK and inject runtim
     const hostOverlay = join(root, 'host-overlay');
     await mkdir(hostOverlay, { recursive: true });
     await writeFile(join(hostOverlay, 'System.IO.Compression.Brotli.dll'), 'parallel-brotli');
+    await writeFile(join(hostOverlay, 'libSystem.IO.Compression.Native.so'), 'parallel-native-brotli');
     await writeFile(join(hostOverlay, 'benchmark-source.json'), '{}');
 
     const sdkOverlay = join(root, 'sdk-overlay', 'Sdks', 'Microsoft.NET.Sdk.StaticWebAssets', 'tools', 'net12.0');
@@ -331,8 +371,9 @@ test('host BCL and StaticWebAssets overlays patch isolated SDK and inject runtim
     await writeFile(join(sdkOverlay, 'Microsoft.NET.Sdk.StaticWebAssets.Tool.dll'), 'batched-tool');
 
     const copiedHost = await applyHostRuntimeOverlay(sdkDir, fxVersion, hostOverlay);
-    assert.deepEqual(copiedHost, ['System.IO.Compression.Brotli.dll']);
+    assert.deepEqual(copiedHost, ['System.IO.Compression.Brotli.dll', 'libSystem.IO.Compression.Native.so']);
     assert.equal(await readFile(join(sharedFx, 'System.IO.Compression.Brotli.dll'), 'utf8'), 'parallel-brotli');
+    assert.equal(await readFile(join(sharedFx, 'libSystem.IO.Compression.Native.so'), 'utf8'), 'parallel-native-brotli');
 
     const appliedSdk = await applySdkStaticWebAssetsOverlay(sdkDir, sdkVersion, join(root, 'sdk-overlay'), {
         'System.IO.Compression.Brotli.EnableParallelCompression': true,

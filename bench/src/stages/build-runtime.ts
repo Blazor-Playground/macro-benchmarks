@@ -276,7 +276,7 @@ export async function stageHostRuntimeNativeLibraries(
             .filter(entry => entry.isFile() && entry.name === fileName)
             .map(entry => join(entry.parentPath || entry.path, entry.name))
             .filter(path => !/(^|[/\\])(browser|wasi)[^/\\]*([/\\]|$)/i.test(path))
-            .filter(path => /(^|[/\\])[^/\\]*-Release([/\\]|$)/i.test(path))
+            .filter(path => /(^|[/\\])[^/\\]*-Release(?:-[^/\\]+)?([/\\]|$)/i.test(path))
             .sort();
         if (matches.length !== 1) {
             throw new Error(

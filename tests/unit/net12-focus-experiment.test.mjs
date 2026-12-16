@@ -134,6 +134,9 @@ function sampleExperimentBundle() {
 test('validateFocusExperimentBundle enforces schema, slug, safe URLs, and positive metrics', () => {
     const valid = validateFocusExperimentBundle(sampleExperimentBundle(), 'wasm-p1-parallel-brotli');
     assert.equal(valid.experimentId, 'wasm-p1-parallel-brotli');
+    const defaultPublish = structuredClone(sampleExperimentBundle());
+    defaultPublish.cells[0].preset = 'default-publish';
+    assert.equal(validateFocusExperimentBundle(defaultPublish).cells[0].preset, 'default-publish');
     assert.throws(() => validateFocusExperimentBundle({ ...sampleExperimentBundle(), experimental: false }), /non-experimental/);
     assert.throws(() => validateFocusExperimentBundle(sampleExperimentBundle(), 'different-id'), /does not match requested/);
     assert.throws(

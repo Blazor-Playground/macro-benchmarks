@@ -37,7 +37,8 @@ Default: `resolve-sdk,download-sdk,build,measure,transform-views`
 | Preset | Config | Native | Description |
 |--------|--------|:------:|-------------|
 | dev-loop | Debug | SDK default | Clean Debug; sets only Configuration=Debug |
-| no-workload | Release | — | Baseline release; trimmed, no native build |
+| default-publish | SDK default | SDK default | Clean publish with SDK/app defaults and no lane feature overrides |
+| no-workload | Release | — | Baseline release; trimmed, no native build or ReadyToRun |
 | native-relink | Release | ✓ | Native WASM via Emscripten, no AOT |
 | aot | Release | Mono | Full Mono AOT or full CoreCLR R2R (SDK-default composite mode) |
 | r2r-pgo | Release | App-dependent | CoreCLR profile-guided partial R2R |

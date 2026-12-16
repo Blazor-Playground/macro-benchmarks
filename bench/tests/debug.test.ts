@@ -24,8 +24,8 @@ test('live metrics reuse the existing dev-loop preset without adding a Debug fla
     assert.deepEqual(ctx.profiles, ['desktop']);
     assert.equal(ctx.debugRuns, 1);
     assert.deepEqual((await buildContext([])).presets, DEFAULT_PRESETS);
-    assert.deepEqual(DEFAULT_PRESETS, ['dev-loop', 'no-workload', 'aot', 'r2r-pgo', 'native-relink']);
-    assert.deepEqual(ALL_PRESETS, ['dev-loop', 'no-workload', 'aot', 'r2r-pgo', 'r2r-split', 'native-relink']);
+    assert.deepEqual(DEFAULT_PRESETS, ['dev-loop', 'default-publish', 'no-workload', 'aot', 'r2r-pgo', 'native-relink']);
+    assert.deepEqual(ALL_PRESETS, ['dev-loop', 'default-publish', 'no-workload', 'aot', 'r2r-pgo', 'r2r-split', 'native-relink']);
     await assert.rejects(() => buildContext(['--preset', 'debug']), /Invalid preset/);
     await assert.rejects(() => buildContext(['--stages', 'measure-dev-loop', '--preset', 'no-workload']), /requires dev-loop/);
     await assert.rejects(() => buildContext(['--stages', 'measure-dev-loop,build']), /only optional/);
@@ -88,6 +88,9 @@ test('publish and live measurement share the same DevLoop configuration/runtime 
     assert.deepEqual(buildSettings(Preset.DevLoop, Runtime.CoreCLR), {
         BenchmarkPreset: 'DevLoop', Configuration: 'Debug', RuntimeFlavor: 'CoreCLR',
     });
+    assert.deepEqual(buildSettings(Preset.DefaultPublish, Runtime.CoreCLR), {
+        BenchmarkPreset: 'DefaultPublish', RuntimeFlavor: 'CoreCLR',
+    });
 
     assert.deepEqual(msbuildArgs(buildSettings(Preset.Aot, Runtime.CoreCLR)), [
         '-p:BenchmarkPreset=Aot', '-p:Configuration=Release', '-p:RuntimeFlavor=CoreCLR',
@@ -97,9 +100,11 @@ test('publish and live measurement share the same DevLoop configuration/runtime 
     });
 });
 
-test('the legacy publish driver also leaves DevLoop task-host and parallelism settings at SDK defaults', () => {
+test('the legacy publish driver leaves clean SDK-default lanes without execution overrides', () => {
     assert.deepEqual(buildExecutionArgs(Preset.DevLoop), []);
     assert.deepEqual(buildExecutionArgs(Preset.DevLoop, true), []);
+    assert.deepEqual(buildExecutionArgs(Preset.DefaultPublish), []);
+    assert.deepEqual(buildExecutionArgs(Preset.DefaultPublish, true), []);
     assert.deepEqual(buildExecutionArgs(Preset.NoWorkload), ['-p:MSBuildDisableTaskHost=true', '-m:1']);
     assert.deepEqual(buildExecutionArgs(Preset.Aot, true), [
         '-p:MSBuildDisableTaskHost=true', '-p:DisableParallelEmccCompile=true', '-p:DisableParallelAot=true', '-m:1',

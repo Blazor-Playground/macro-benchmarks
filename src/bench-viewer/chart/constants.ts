@@ -8,6 +8,7 @@ export const RUNTIME_COLORS: Record<string, string> = {
 
 export const PRESET_DASH: Record<string, number[]> = {
     'dev-loop': [5, 5],
+    'default-publish': [2, 2],
     'no-workload': [],
     'aot': [10, 5],
     'r2r-pgo': [10, 2, 2, 2],

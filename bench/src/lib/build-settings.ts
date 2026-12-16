@@ -1,10 +1,11 @@
 import { PRESET_CONFIG, PRESET_MAP, Preset, Runtime } from '../enums.js';
 
-/** Select configuration and runtime; feature switches remain in presets.props. */
+/** Select lane identity, optional configuration override, and runtime; feature switches remain in presets.props. */
 export function buildSettings(preset: Preset, runtime: Runtime): Record<string, string> {
+    const configuration = PRESET_CONFIG[preset];
     return {
         BenchmarkPreset: PRESET_MAP[preset],
-        Configuration: PRESET_CONFIG[preset],
+        ...(configuration ? { Configuration: configuration } : {}),
         ...(runtime === Runtime.NativeAOTLLVM
             ? { UsingNativeAOT: 'true' }
             : { RuntimeFlavor: runtime === Runtime.CoreCLR ? 'CoreCLR' : 'Mono' }),
@@ -16,7 +17,7 @@ export function msbuildArgs(properties: Readonly<Record<string, string>>): strin
 }
 
 export function buildExecutionArgs(preset: Preset, publish = false): string[] {
-    if (preset === Preset.DevLoop) return [];
+    if (preset === Preset.DevLoop || preset === Preset.DefaultPublish) return [];
     return [
         '-p:MSBuildDisableTaskHost=true',
         ...(publish ? ['-p:DisableParallelEmccCompile=true', '-p:DisableParallelAot=true'] : []),

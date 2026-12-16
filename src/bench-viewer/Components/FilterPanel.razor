@@ -91,6 +91,7 @@
     // keep in sync with src\presets.props
     private static string FormatValue(string group, string value) => (group, value) switch
     {
+        ("presets", "default-publish") => "Default publish",
         ("presets", "aot") => "AOT/R2R",
         ("presets", "r2r-pgo") => "R2R PGO",
         ("presets", "r2r-split") => "R2R Split",
@@ -106,8 +107,11 @@
             "dev-loop" => "Configuration=Debug\n"
                 + "SDK-default features; no preset build-property overrides.\n"
                 + "Earlier dev-loop records used tuned settings; historical values retain their original configuration.",
+            "default-publish" => "SDK-default publish configuration and features.\n"
+                + "No lane-specific trimming, native compilation, ReadyToRun, fingerprinting, or parallelism overrides.",
             "no-workload" => "Configuration=Release\n"
                 + "WasmBuildNative=false\n"
+                + "PublishReadyToRun=false\n"
                 + "PublishTrimmed=true",
             "native-relink" => "Configuration=Release\n"
                 + "WasmBuildNative=true\n"

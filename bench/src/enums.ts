@@ -11,6 +11,7 @@ export enum Runtime {
 
 export enum Preset {
     DevLoop = 'dev-loop',
+    DefaultPublish = 'default-publish',
     NoWorkload = 'no-workload',
     Aot = 'aot',
     R2RPgo = 'r2r-pgo',
@@ -231,6 +232,7 @@ export const APP_CONFIG: Record<App, AppConfig> = {
 /** Presets that work without wasm-tools workload */
 export const NON_WORKLOAD_PRESETS = new Set<Preset>([
     Preset.DevLoop,
+    Preset.DefaultPublish,
     Preset.NoWorkload,
 ]);
 
@@ -242,7 +244,12 @@ export const CORECLR_R2R_PRESETS = new Set<Preset>([
 export const PGO_PRESETS = new Set<Preset>([Preset.R2RPgo]);
 export const PROFILE_R2R_PRESETS = new Set<Preset>([Preset.R2RPgo, Preset.R2RSplit]);
 export const OPT_IN_PRESETS = new Set<Preset>([Preset.R2RSplit]);
-export const BLAZOR_REDUCED_PRESETS = new Set<Preset>([Preset.DevLoop, Preset.NoWorkload, ...CORECLR_R2R_PRESETS]);
+export const BLAZOR_REDUCED_PRESETS = new Set<Preset>([
+    Preset.DevLoop,
+    Preset.DefaultPublish,
+    Preset.NoWorkload,
+    ...CORECLR_R2R_PRESETS,
+]);
 
 export const NON_BLAZOR_APPS = new Set<App>([App.UnoGallery, App.SemiAvalonia, App.AvaloniaBench]);
 
@@ -401,6 +408,7 @@ export function shouldSkipBuild(runtime: Runtime, app: App, preset: Preset, ctx:
 /** Maps CLI preset to MSBuild BenchmarkPreset property value */
 export const PRESET_MAP: Record<Preset, string> = {
     [Preset.DevLoop]: 'DevLoop',
+    [Preset.DefaultPublish]: 'DefaultPublish',
     [Preset.NoWorkload]: 'NoWorkload',
     [Preset.Aot]: 'Aot',
     [Preset.R2RPgo]: 'R2RPgo',
@@ -408,9 +416,10 @@ export const PRESET_MAP: Record<Preset, string> = {
     [Preset.NativeRelink]: 'NativeRelink',
 };
 
-/** Maps CLI preset to MSBuild Configuration value */
-export const PRESET_CONFIG: Record<Preset, string> = {
+/** Maps CLI presets that override the SDK-selected MSBuild Configuration. */
+export const PRESET_CONFIG: Record<Preset, string | undefined> = {
     [Preset.DevLoop]: 'Debug',
+    [Preset.DefaultPublish]: undefined,
     [Preset.NoWorkload]: 'Release',
     [Preset.Aot]: 'Release',
     [Preset.R2RPgo]: 'Release',

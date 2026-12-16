@@ -19,6 +19,10 @@ Mono AOT or CoreCLR R2R. **R2R PGO** (`r2r-pgo`) remains opt-in. If a selected
 preset has no measurements, the dashboard does not substitute results from
 another preset.
 
+The **Default publish** (`default-publish`) series is shown when present and
+starts unchecked. It records the SDK/app publish defaults separately from the
+configured `no-workload` baseline.
+
 The R2R presets are `aot` and `r2r-pgo`, which follow the selected SDK's
 composite default. Retired and unknown presets in historical data are ignored
 by filters and charts.

@@ -40,7 +40,7 @@ export interface FocusExperimentSourcePlan {
 export interface FocusExperimentCell {
     app: string;
     runtime: 'coreclr' | 'mono';
-    preset: 'no-workload' | 'native-relink' | 'aot' | 'r2r-pgo' | 'r2r-split';
+    preset: 'default-publish' | 'no-workload' | 'native-relink' | 'aot' | 'r2r-pgo' | 'r2r-split';
     profile: 'desktop' | 'mobile';
     engine: 'chrome' | 'firefox';
     metrics: Record<string, number>;
@@ -90,10 +90,10 @@ export interface FocusExperimentBundle {
 }
 
 const VALID_RUNTIMES = new Set(['coreclr', 'mono']);
-const VALID_PRESETS = new Set(['no-workload', 'native-relink', 'aot', 'r2r-pgo', 'r2r-split']);
+const VALID_PRESETS = new Set(['default-publish', 'no-workload', 'native-relink', 'aot', 'r2r-pgo', 'r2r-split']);
 const VALID_PROFILES = new Set(['desktop', 'mobile']);
 const VALID_ENGINES = new Set(['chrome', 'firefox']);
-const PRESET_ORDER = ['no-workload', 'native-relink', 'aot', 'r2r-split', 'r2r-pgo'];
+const PRESET_ORDER = ['default-publish', 'no-workload', 'native-relink', 'aot', 'r2r-split', 'r2r-pgo'];
 
 export function validateFocusExperimentId(id: string): string {
     const trimmed = id.trim();

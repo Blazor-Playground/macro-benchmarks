@@ -27,7 +27,7 @@ export interface ExperimentArtifactProvenance {
 export interface ExperimentCell {
     app: string;
     runtime: 'coreclr' | 'mono';
-    preset: 'no-workload' | 'native-relink' | 'aot' | 'r2r-pgo' | 'r2r-split';
+    preset: 'default-publish' | 'no-workload' | 'native-relink' | 'aot' | 'r2r-pgo' | 'r2r-split';
     profile: 'desktop' | 'mobile';
     engine: 'chrome' | 'firefox';
     metrics: Record<string, number>;
@@ -85,7 +85,7 @@ interface RawResultFile {
 }
 
 const VALID_RUNTIMES = new Set(['coreclr', 'mono']);
-const VALID_PRESETS = new Set(['no-workload', 'native-relink', 'aot', 'r2r-pgo', 'r2r-split']);
+const VALID_PRESETS = new Set(['default-publish', 'no-workload', 'native-relink', 'aot', 'r2r-pgo', 'r2r-split']);
 const VALID_PROFILES = new Set(['desktop', 'mobile']);
 const VALID_ENGINES = new Set(['chrome', 'firefox']);
 
@@ -251,7 +251,7 @@ export async function buildExperimentBundleFromResults(options: {
     const groups = new Map<string, {
         app: string;
         runtime: 'coreclr' | 'mono';
-        preset: 'no-workload' | 'native-relink' | 'aot' | 'r2r-pgo' | 'r2r-split';
+        preset: 'default-publish' | 'no-workload' | 'native-relink' | 'aot' | 'r2r-pgo' | 'r2r-split';
         profile: 'desktop' | 'mobile';
         engine: 'chrome' | 'firefox';
         measuredAt?: string;
@@ -286,7 +286,7 @@ export async function buildExperimentBundleFromResults(options: {
             group = {
                 app: m.app,
                 runtime: m.runtime as 'coreclr' | 'mono',
-                preset: m.preset as 'no-workload' | 'native-relink' | 'aot' | 'r2r-pgo' | 'r2r-split',
+                preset: m.preset as 'default-publish' | 'no-workload' | 'native-relink' | 'aot' | 'r2r-pgo' | 'r2r-split',
                 profile: m.profile as 'desktop' | 'mobile',
                 engine: m.engine as 'chrome' | 'firefox',
                 measuredAt: m.benchmarkDateTime,

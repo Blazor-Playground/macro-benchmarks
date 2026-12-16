@@ -7,7 +7,8 @@ Build presets are defined in `src/presets.props` and selected via the `--preset`
 | Preset | Config | Native | Trimmed | Description |
 |--------|--------|:------:|:-------:|-------------|
 | `dev-loop` | Debug | SDK default | SDK default | Clean Debug; sets only Configuration=Debug |
-| `no-workload` | Release | — | ✓ | Baseline release build without native WASM compilation |
+| `default-publish` | SDK default | SDK default | SDK default | Clean publish with no lane feature overrides |
+| `no-workload` | Release | — | ✓ | Baseline release build without native WASM compilation or ReadyToRun |
 | `native-relink` | Release | ✓ | ✓ | Native WASM via Emscripten, no AOT |
 | `aot` | Release | Mono only* | ✓ | Full Mono AOT or full CoreCLR R2R (SDK-default composite mode) |
 | `r2r-pgo` | Release | No* | ✓ | CoreCLR profile-guided partial R2R (SDK-default composite mode) |
@@ -16,10 +17,19 @@ Build presets are defined in `src/presets.props` and selected via the `--preset`
 ## Constraints
 
 - **CoreCLR-only**: `r2r-pgo`, `r2r-split`.
-- **No workload required**: `no-workload` explicitly avoids native WASM compilation; `dev-loop` follows SDK/app Debug defaults and is built before optional workload installation in the existing pipeline.
+- **No workload required**: `default-publish` follows SDK/app publish defaults, `no-workload` explicitly disables native WASM compilation and ReadyToRun, and `dev-loop` follows SDK/app Debug defaults. These lanes build before optional workload installation; native-component apps remain in their reduced matrix.
 
 *CoreCLR R2R does not require native relinking or wasm-tools except for apps with
 native components. Existing app compatibility exclusions still apply.
+
+## Default publish
+
+`default-publish` identifies a separate result and artifact lane without setting
+`Configuration`, trimming, native compilation, ReadyToRun, fingerprinting or
+build-parallelism properties. The harness still supplies runtime selection,
+build labels, output paths, source-pack overlays and diagnostics needed to build
+and attribute the result. This keeps the publish behavior selected by the SDK
+and app instead of inheriting `no-workload` or R2R preset customization.
 
 ## Profile-guided R2R
 

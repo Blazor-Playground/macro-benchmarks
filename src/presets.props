@@ -14,10 +14,13 @@
     <Configuration>Debug</Configuration>
   </PropertyGroup>
 
+  <!-- Preset DefaultPublish intentionally sets no properties. The SDK and app select publish defaults. -->
+
   <!-- Preset NoWorkload -->
   <PropertyGroup Condition="'$(BenchmarkPreset)' == 'NoWorkload'">
     <Configuration>Release</Configuration>
     <WasmBuildNative>false</WasmBuildNative>
+    <PublishReadyToRun>false</PublishReadyToRun>
 
     <EnableAggressiveTrimming>true</EnableAggressiveTrimming>
     <PublishTrimmed>true</PublishTrimmed>

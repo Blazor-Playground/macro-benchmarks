@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { PRESET_DASH } from '../../src/bench-viewer/wwwroot/chart/constants.js';
 import { isRowVisible } from '../../src/bench-viewer/wwwroot/chart/dataset-builder.js';
+
+test('default-publish is a supported dashboard result lane', () => {
+    assert.deepEqual(PRESET_DASH['default-publish'], [2, 2]);
+});
 
 test('Radzen walkthrough shows desktop Chrome timings under the default mobile profile', () => {
     const filters = {

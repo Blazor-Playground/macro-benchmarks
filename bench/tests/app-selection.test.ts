@@ -51,7 +51,7 @@ test('Radzen is selected by default and supports modern browser benchmark preset
     assert(ctx.apps.includes(App.RadzenBlazor));
     for (const major of [9, 10, 11, 12]) {
         ctx.sdkInfo = { major } as BenchContext['sdkInfo'];
-        for (const preset of [Preset.DevLoop, Preset.NoWorkload, Preset.Aot]) {
+        for (const preset of [Preset.DevLoop, Preset.DefaultPublish, Preset.NoWorkload, Preset.Aot]) {
             assert.equal(shouldSkipBuild(Runtime.Mono, App.RadzenBlazor, preset, ctx), null);
             assert.equal(shouldSkipMeasurement(Runtime.Mono, App.RadzenBlazor, preset, ctx), null);
         }

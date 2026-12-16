@@ -23,18 +23,18 @@
   </PropertyGroup>
 
   <!-- disable importmap + fingerprint -->
-  <PropertyGroup Condition="'$(BenchmarkPreset)' != 'DevLoop' and ('$(BenchmarkTargetFramework)' == 'net8.0' or '$(BenchmarkTargetFramework)' == 'net9.0' or '$(DashName)' == 'uno-gallery')">
+  <PropertyGroup Condition="'$(BenchmarkPreset)' != 'DevLoop' and '$(BenchmarkPreset)' != 'DefaultPublish' and ('$(BenchmarkTargetFramework)' == 'net8.0' or '$(BenchmarkTargetFramework)' == 'net9.0' or '$(DashName)' == 'uno-gallery')">
     <WasmFingerprintAssets>false</WasmFingerprintAssets>
     <BlazorFingerprintBlazorJs>false</BlazorFingerprintBlazorJs>
     <OverrideHtmlAssetPlaceholders>false</OverrideHtmlAssetPlaceholders>
   </PropertyGroup>
   <!-- enable importmap + fingerprint -->
-  <PropertyGroup Condition="'$(BenchmarkPreset)' != 'DevLoop' and '$(BenchmarkTargetFramework)' != 'net8.0' and '$(BenchmarkTargetFramework)' != 'net9.0' and '$(DashName)' != 'uno-gallery'">
+  <PropertyGroup Condition="'$(BenchmarkPreset)' != 'DevLoop' and '$(BenchmarkPreset)' != 'DefaultPublish' and '$(BenchmarkTargetFramework)' != 'net8.0' and '$(BenchmarkTargetFramework)' != 'net9.0' and '$(DashName)' != 'uno-gallery'">
     <WasmFingerprintAssets>true</WasmFingerprintAssets>
     <BlazorFingerprintBlazorJs>true</BlazorFingerprintBlazorJs>
     <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
   </PropertyGroup>
-  <ItemGroup Condition="'$(BenchmarkPreset)' != 'DevLoop' and '$(BenchmarkTargetFramework)' != 'net8.0' and '$(BenchmarkTargetFramework)' != 'net9.0' and '$(DashName)' != 'uno-gallery'">
+  <ItemGroup Condition="'$(BenchmarkPreset)' != 'DevLoop' and '$(BenchmarkPreset)' != 'DefaultPublish' and '$(BenchmarkTargetFramework)' != 'net8.0' and '$(BenchmarkTargetFramework)' != 'net9.0' and '$(DashName)' != 'uno-gallery'">
     <StaticWebAssetFingerprintPattern Include="JS" Pattern="*.js" Expression="#[.{fingerprint}]!" />
     <StaticWebAssetFingerprintPattern Include="MJS" Pattern="*.mjs" Expression="#[.{fingerprint}]!" />
   </ItemGroup>

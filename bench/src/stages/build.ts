@@ -83,6 +83,9 @@ function getCoreClrNativeArgs(ctx: BenchContext, effectiveRuntime: Runtime, pres
     if (r2r && ctx.r2rPackVersion) {
         args.push(`/p:WasmR2RPackVersion=${ctx.r2rPackVersion}`);
     }
+    if (effectiveRuntime === R.CoreCLR && preset === Preset.R2RSplit && ctx.splitR2RProfile) {
+        args.push(`/p:BenchmarkSplitR2RProfile=${ctx.splitR2RProfile}`);
+    }
     if ((NATIVE_COMPONENT_APPS.has(app))) {
         args.push('/p:WasmBuildNative=true');
     }
@@ -271,7 +274,8 @@ async function buildPhase(
                     let readyToRun: BuildManifestEntry['readyToRun'];
                     if (isCoreClrR2R(effectiveRuntime, preset)) {
                         if (!ctx.r2rSettings) throw new Error('Missing evaluated CoreCLR R2R settings');
-                        readyToRun = await readyToRunMetadata(preset, nugetPackagesDir, ctx.repoRoot, ctx.r2rSettings.composite);
+                        readyToRun = await readyToRunMetadata(preset, nugetPackagesDir, ctx.repoRoot,
+                            ctx.r2rSettings.composite, ctx.splitR2RProfile);
                     }
                     succeeded.push({ app: app as App, preset, runtime, compileTimeMs, integrity, publishDir,
                         environment: measurementEnvironment(),

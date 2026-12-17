@@ -82,7 +82,7 @@ export interface BuildManifestEntry {
     readyToRun?: {
         compilation: 'full' | 'partial-pgo' | 'split-pgo';
         composite: boolean;
-        profile?: { package: string; version: string; file: string; sha256: string };
+        profile?: { package?: string; version?: string; file: string; sha256: string };
     };
     integrity: { fileCount: number; totalBytes: number; treeSha256?: string };
     publishDir: string;
@@ -117,6 +117,7 @@ export interface BenchContext {
     experimentBundleDir?: string;
     experimentBundlePath?: string;
     expectedExperimentSha256?: string;
+    splitR2RProfile?: string;
 
     // ── SDK & Runtime ──
     sdkChannel: string;

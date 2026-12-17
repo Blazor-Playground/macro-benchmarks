@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtemp, mkdir, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { buildContext } from '../src/args.js';
@@ -95,7 +95,27 @@ test('R2R metadata records exact profile identity for partial and split R2R and 
     }
 });
 
-test('MSBuild full/partial presets inherit SDK composite defaults and retain the standard PGO item', {
+test('a local MIBC overrides only the experimental split profile and records its bytes', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'benchmark-custom-split-profile-'));
+    try {
+        const path = join(root, 'Havit Bootstrap.mibc');
+        const args = ['--runtime', 'coreclr', '--preset', 'r2r-split', '--split-r2r-profile', path];
+        await assert.rejects(buildContext(args), /requires an experimental CoreCLR r2r-split build/);
+        const ctx = await buildContext([...args, '--experimental']);
+        assert.equal(ctx.splitR2RProfile, resolve(path));
+        await assert.rejects(readyToRunMetadata(Preset.R2RSplit, root, root, true, path), /ENOENT/);
+        await writeFile(path, 'historical-profile');
+        assert.deepEqual(await readyToRunMetadata(Preset.R2RSplit, root, root, true, path), {
+            compilation: 'split-pgo', composite: true,
+            profile: { file: 'Havit Bootstrap.mibc', sha256: createHash('sha256').update('historical-profile').digest('hex') },
+        });
+        assert.deepEqual(await readyToRunMetadata(Preset.Aot, root, root, true, path), { compilation: 'full', composite: true });
+    } finally {
+        await rm(root, { recursive: true, force: true, maxRetries: 10 });
+    }
+});
+
+test('MSBuild R2R presets inherit composite defaults and only split accepts a local profile', {
     skip: !process.env.BENCH_TEST_DOTNET,
 }, async () => {
     const root = await realpath(await mkdtemp(join(tmpdir(), 'benchmark-r2r-msbuild-')));
@@ -141,6 +161,25 @@ test('MSBuild full/partial presets inherit SDK composite defaults and retain the
                 } else {
                     assert.equal(result.Properties.WasmEnableAuxiliaryR2RModules, '');
                 }
+            }
+        }
+        const override = join(root, 'Havit Bootstrap.mibc');
+        for (const preset of [Preset.R2RSplit, Preset.R2RPgo]) {
+            const result = JSON.parse(execFileSync(process.env.BENCH_TEST_DOTNET!, [
+                'msbuild', project, ...Object.entries(buildSettings(preset, Runtime.CoreCLR)).map(([key, value]) => `-p:${key}=${value}`),
+                `-p:BenchmarkSplitR2RProfile=${override}`,
+                '-getProperty:BrowserWasmMibcProfile,PublishReadyToRunCrossgen2ExtraArgs',
+                '-getItem:PackageDownload,PublishReadyToRunPgoFiles,_ReadyToRunCompilerInputs',
+            ], { encoding: 'utf8' }));
+            if (preset === Preset.R2RSplit) {
+                assert.equal(result.Properties.BrowserWasmMibcProfile, override);
+                assert.ok(result.Properties.PublishReadyToRunCrossgen2ExtraArgs.includes(`--mibc:${override}`));
+                assert.equal(result.Items._ReadyToRunCompilerInputs[0].Identity, override);
+                assert.deepEqual(result.Items.PackageDownload, []);
+            } else {
+                assert.match(result.Properties.BrowserWasmMibcProfile, /DotNet_Blazor_Wasm\.mibc$/);
+                assert.equal(result.Items.PublishReadyToRunPgoFiles[0].Identity, result.Properties.BrowserWasmMibcProfile);
+                assert.equal(result.Items.PackageDownload.length, 1);
             }
         }
         const server = JSON.parse(execFileSync(process.env.BENCH_TEST_DOTNET!, [

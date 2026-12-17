@@ -31,6 +31,7 @@ SDK & Runtime:
   --runtime-commit <hash>  Specific dotnet/runtime commit hash (builds from source if not in catalog)
   --runtime-repo <repo>    GitHub repo for runtime fork (default: dotnet/runtime)
   --runtime-pr <number>    dotnet/runtime PR number — auto-resolves fork repo and head commit
+  --split-r2r-profile <path>  Local .mibc override for experimental CoreCLR r2r-split builds
 
 ASP.NET Core:
   --aspnetcore-commit <hash>  Specific dotnet/aspnetcore commit hash (builds from source)
@@ -119,6 +120,7 @@ const ARG_OPTIONS = {
     'runtime-target': { type: 'string' as const, default: '' },
     'host-runtime-libs': { type: 'string' as const, default: '' },
     'host-runtime-switches': { type: 'string' as const, default: '' },
+    'split-r2r-profile': { type: 'string' as const, default: '' },
 
     // ASP.NET Core
     'aspnetcore-commit': { type: 'string' as const, default: '' },
@@ -297,6 +299,11 @@ export async function buildContext(argv?: string[]): Promise<BenchContext> {
     const rawExperimentId = values['experiment-id'] || loaded.experimentId || '';
     const experimentId = rawExperimentId ? validateExperimentId(rawExperimentId) : undefined;
     const experimental = Boolean(values.experimental || loaded.experimental || experimentId);
+    const rawSplitProfile = values['split-r2r-profile'] || (stages.includes(Stage.Build) ? loaded.splitR2RProfile : undefined);
+    if (rawSplitProfile && (!experimental || !effectivePresets.includes(Preset.R2RSplit)
+        || !effectiveRuntimes.includes(Runtime.CoreCLR) || !/\.mibc$/i.test(rawSplitProfile))) {
+        throw new Error('--split-r2r-profile requires an experimental CoreCLR r2r-split build and a .mibc path.');
+    }
     const parsedHostSwitches = values['host-runtime-switches']
         ? parseHostRuntimeSwitches(values['host-runtime-switches'])
         : loaded.hostRuntimeSwitches;
@@ -334,6 +341,7 @@ export async function buildContext(argv?: string[]): Promise<BenchContext> {
         experimentBundleDir: values['experiment-bundle-dir'] || loaded.experimentBundleDir || undefined,
         experimentBundlePath: values['experiment-bundle'] || loaded.experimentBundlePath || undefined,
         expectedExperimentSha256: values['expected-sha256'] || loaded.expectedExperimentSha256 || undefined,
+        splitR2RProfile: rawSplitProfile ? resolve(rawSplitProfile) : undefined,
 
         // SDK & Runtime
         sdkChannel,

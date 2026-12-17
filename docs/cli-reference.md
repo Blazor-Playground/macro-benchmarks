@@ -143,6 +143,12 @@ touches `tracking` or `gh-pages/data/views`. Defaults: latest `.NET 12` daily SD
 `presets=no-workload,aot`, `runtime_target=wasm`, `replicas=2` (`ubuntu-24.04-arm`,
 Chrome `desktop,mobile`).
 
+`split_r2r_profile` defaults to the stock Blazor MIBC. Set it to `havit-bootstrap`
+with `r2r-split` to reuse the SHA-256-pinned Havit training profile from the
+Dec 8 p1A experiment. Experimental CLI builds can also pass a local
+`--split-r2r-profile <file.mibc>`. The build records the selected file and
+SHA-256; other presets are unchanged.
+
 `runtime_prs`, `sdk_prs`, and `aspnetcore_prs` accept comma-separated `<pr>`,
 `owner/repo#<pr>`, or `owner/repo@<ref>` specs and merge them in order onto the
 selected SDK's base commit via `git merge --no-ff`.

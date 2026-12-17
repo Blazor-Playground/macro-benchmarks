@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import type { BuildManifestEntry } from '../context.js';
 import { PROFILE_R2R_PRESETS, Preset } from '../enums.js';
 
@@ -18,7 +18,9 @@ export function r2rSettings(project: string, compositeValue: string): { pgo: boo
     };
 }
 
-export async function readyToRunMetadata(preset: Preset, packagesDir: string, repoRoot: string, composite: boolean): Promise<NonNullable<BuildManifestEntry['readyToRun']>> {
+export async function readyToRunMetadata(
+    preset: Preset, packagesDir: string, repoRoot: string, composite: boolean, splitProfile?: string,
+): Promise<NonNullable<BuildManifestEntry['readyToRun']>> {
     const compilation = preset === Preset.R2RSplit
         ? 'split-pgo'
         : preset === Preset.R2RPgo
@@ -28,7 +30,12 @@ export async function readyToRunMetadata(preset: Preset, packagesDir: string, re
         compilation,
         composite,
     };
-    if (PROFILE_R2R_PRESETS.has(preset)) {
+    if (preset === Preset.R2RSplit && splitProfile) {
+        metadata.profile = {
+            file: basename(splitProfile),
+            sha256: createHash('sha256').update(await readFile(splitProfile)).digest('hex'),
+        };
+    } else if (PROFILE_R2R_PRESETS.has(preset)) {
         const versions = await readFile(join(repoRoot, 'src', 'versions.props'), 'utf8');
         const version = versions.match(/<BrowserWasmMibcProfileVersion>([^<]+)<\/BrowserWasmMibcProfileVersion>/)?.[1];
         if (!version) throw new Error('BrowserWasmMibcProfileVersion is missing from src/versions.props');

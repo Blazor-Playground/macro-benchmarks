@@ -84,6 +84,11 @@ on:
         required: false
         default: 'no-workload,aot'
         type: string
+      split_r2r_profile:
+        description: 'PGO data for r2r-split (havit-bootstrap uses the exact Dec 8 p1A profile)'
+        default: 'blazor'
+        type: choice
+        options: ['blazor', 'havit-bootstrap']
       include_mono_control:
         description: 'Also build & measure Mono release/11.0 source control in the same run'
         required: false
@@ -159,9 +164,14 @@ jobs:
           HOST_SWITCHES_IN: ${{ inputs.host_runtime_switches }}
           APPS_IN: ${{ inputs.apps }}
           PRESETS_IN: ${{ inputs.presets }}
+          SPLIT_PROFILE: ${{ inputs.split_r2r_profile }}
           INCLUDE_MONO: ${{ inputs.include_mono_control }}
         run: |
           set -euo pipefail
+          if [ "$SPLIT_PROFILE" = "havit-bootstrap" ] && ! [[ ",${PRESETS_IN//[[:space:]]/}," == *,r2r-split,* ]]; then
+            echo "::error::The Havit Bootstrap profile requires the r2r-split preset"
+            exit 1
+          fi
           RUNTIMES="coreclr"
           if [ "$INCLUDE_MONO" = "true" ]; then
             RUNTIMES="mono,coreclr"
@@ -342,12 +352,25 @@ jobs:
       - name: Build app shard
         env:
           MATRIX_APP: ${{ matrix.app }}
+          SPLIT_PROFILE: ${{ inputs.split_r2r_profile }}
         shell: bash
         run: |
+          set -euo pipefail
+          profile_args=()
+          if [ "$SPLIT_PROFILE" = "havit-bootstrap" ]; then
+            profile="${ARTIFACTS_DIR}/profiles/DotNet_Havit_Bootstrap.mibc"
+            mkdir -p "$(dirname "$profile")"
+            curl --fail --silent --show-error --location --retry 2 --max-time 60 \
+              'https://raw.githubusercontent.com/dotnet/runtime/bad8074648ae5f8f6292354802ef63271c3c0dd1/src/mono/nuget/Microsoft.NET.Sdk.WebAssembly.Pack/build/DotNet_Havit_Bootstrap.mibc' \
+              --output "$profile"
+            printf '244f56359d19683384b8d16adbf734402bcc6b024e5a457e99d752f64c8c97ab  %s\n' "$profile" | sha256sum --check
+            profile_args+=(--split-r2r-profile "$profile")
+          fi
+          printf 'Build CPU budget: %s processors\n' "$(nproc)"
           npx --prefix bench tsx bench/src/main.ts \
             --stages download-sdk,build-runtime,build-sdk,build-aspnetcore,build \
             --context "${ARTIFACTS_DIR}/bench-context.json" \
-            --app "$MATRIX_APP"
+            --app "$MATRIX_APP" "${profile_args[@]}"
           tar -C "${ARTIFACTS_DIR}/publish" -czf "build-${MATRIX_APP}.tgz" "$MATRIX_APP"
 
       - name: Upload build report (${{ matrix.app }})
@@ -529,6 +552,7 @@ jobs:
           MATRIX_REPLICA: ${{ matrix.replica }}
         shell: bash
         run: |
+          printf 'Measurement CPU budget: %s processors\n' "$(nproc)"
           npx --prefix bench tsx bench/src/main.ts \
             --stages measure \
             --experimental \

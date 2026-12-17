@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtemp, mkdir, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -53,6 +53,10 @@ test('R2R settings use imported PGO/auxiliary targets and evaluated SDK composit
         { pgo: true, auxiliary: false, composite: true });
     assert.deepEqual(r2rSettings('<Target Name="_WasmCoreClrConfigureReadyToRunPgo" /><_WasmAuxiliaryR2ROutputsFile>out</_WasmAuxiliaryR2ROutputsFile>', 'false'),
         { pgo: true, auxiliary: true, composite: false });
+    assert.deepEqual(r2rSettings('<_PublishReadyToRunAuxiliaryModules>true</_PublishReadyToRunAuxiliaryModules><Target Name="_WasmCoreClrConfigureReadyToRunPgo"><RunReadyToRunCompiler AuxiliaryModules="@(_WasmAuxiliaryModules)" Outputs="@(_ReadyToRunCompileList->\'%(OutputAuxiliaryR2RImage)\')" /></Target>', 'true'),
+        { pgo: true, auxiliary: true, composite: true });
+    assert.deepEqual(r2rSettings('<OutputAuxiliaryR2RImage>out</OutputAuxiliaryR2RImage>', 'true'),
+        { pgo: false, auxiliary: false, composite: true });
     assert.throws(() => r2rSettings('', 'unexpected output'), /Invalid evaluated PublishReadyToRunComposite/);
 });
 
@@ -148,6 +152,50 @@ test('MSBuild full/partial presets inherit SDK composite defaults and retain the
         assert.equal(server.Properties.PublishReadyToRunComposite, '');
         assert.deepEqual(server.Items.PublishReadyToRunPgoFiles, []);
         assert.deepEqual(server.Items.PackageDownload, []);
+    } finally {
+        await rm(root, { recursive: true, force: true, maxRetries: 10 });
+    }
+});
+
+test('MSBuild split validation accepts current auxiliary output metadata and fails closed without an output', {
+    skip: !process.env.BENCH_TEST_DOTNET,
+}, async () => {
+    const root = await realpath(await mkdtemp(join(tmpdir(), 'benchmark-r2r-split-msbuild-')));
+    try {
+        const targets = fileURLToPath(new URL('../../src/Directory.Build.targets', import.meta.url));
+        const profile = join(root, 'profile.mibc');
+        const auxiliary = join(root, 'app.1.wasm');
+        await writeFile(profile, 'profile');
+        await writeFile(auxiliary, 'auxiliary');
+        const project = join(root, 'test.proj');
+        await writeFile(project, `<Project>
+  <PropertyGroup>
+    <BenchmarkReadyToRunSplit>true</BenchmarkReadyToRunSplit>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <RuntimeFlavor>CoreCLR</RuntimeFlavor>
+    <WasmEnableAuxiliaryR2RModules>true</WasmEnableAuxiliaryR2RModules>
+    <_PublishReadyToRunAuxiliaryModules>true</_PublishReadyToRunAuxiliaryModules>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <PublishReadyToRunCrossgen2ExtraArgs>--auxiliary-modules</PublishReadyToRunCrossgen2ExtraArgs>
+    <_WasmPublishR2RDir>${root}</_WasmPublishR2RDir>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TestEmitAuxiliary)' == 'true'">
+    <_ReadyToRunCompileList Include="app.dll">
+      <OutputAuxiliaryR2RImage>${auxiliary}</OutputAuxiliaryR2RImage>
+    </_ReadyToRunCompileList>
+  </ItemGroup>
+  <Target Name="_WasmCoreClrSelectR2RDirectories" />
+  <Target Name="_WasmCoreClrConfigureReadyToRunPgo" />
+  <Import Project="${targets}" />
+  <PropertyGroup>
+    <BrowserWasmMibcProfile>${profile}</BrowserWasmMibcProfile>
+  </PropertyGroup>
+</Project>`);
+        const args = ['msbuild', project, '-target:ValidateBenchmarkReadyToRunSplit;ValidateBenchmarkReadyToRunSplitOutputs'];
+        execFileSync(process.env.BENCH_TEST_DOTNET!, [...args, '-p:TestEmitAuxiliary=true'], { encoding: 'utf8' });
+        const missing = spawnSync(process.env.BENCH_TEST_DOTNET!, [...args, '-p:TestEmitAuxiliary=false'], { encoding: 'utf8' });
+        assert.notEqual(missing.status, 0);
+        assert.match(`${missing.stdout}\n${missing.stderr}`, /Split R2R compilation did not emit any \.1\.wasm auxiliary module/);
     } finally {
         await rm(root, { recursive: true, force: true, maxRetries: 10 });
     }

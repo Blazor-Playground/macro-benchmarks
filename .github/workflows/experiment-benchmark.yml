@@ -420,6 +420,21 @@ jobs:
           if (!Array.isArray(manifest) || manifest.length === 0) {
             throw new Error('Experiment produced zero build manifest cells.');
           }
+          const contextPath = `${process.env.ARTIFACTS_DIR}/bench-context.json`;
+          const context = JSON.parse(fs.readFileSync(contextPath, 'utf8'));
+          const cellKey = ({ app, runtime, preset }) => `${app}/${runtime}/${preset}`;
+          const expectedCells = new Set(context.apps.flatMap(app =>
+            context.runtimes.flatMap(runtime =>
+              context.presets.map(preset => cellKey({ app, runtime, preset })),
+            ),
+          ));
+          const actualCells = new Set(manifest.map(cellKey));
+          const duplicateCells = manifest.map(cellKey).filter((cell, index, cells) => cells.indexOf(cell) !== index);
+          const missingCells = [...expectedCells].filter(cell => !actualCells.has(cell));
+          const unexpectedCells = [...actualCells].filter(cell => !expectedCells.has(cell));
+          if (missingCells.length || unexpectedCells.length || duplicateCells.length) {
+            throw new Error(`Experiment build matrix does not match the requested cells. Missing: ${missingCells.join(', ') || 'none'}. Unexpected: ${unexpectedCells.join(', ') || 'none'}. Duplicates: ${[...new Set(duplicateCells)].join(', ') || 'none'}.`);
+          }
           const replicas = Math.max(1, Math.min(3, parseInt(process.env.REPLICAS_IN || '2', 10)));
           if (manifest.length * replicas > 64) {
             throw new Error(`Experiment matrix (${manifest.length * replicas} jobs) exceeds 64-job cap.`);

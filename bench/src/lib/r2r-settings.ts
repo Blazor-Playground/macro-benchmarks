@@ -9,9 +9,11 @@ export function r2rSettings(project: string, compositeValue: string): { pgo: boo
     if (composite !== '' && composite !== 'true' && composite !== 'false') {
         throw new Error(`Invalid evaluated PublishReadyToRunComposite value: ${compositeValue}`);
     }
+    const auxiliary = /<_WasmAuxiliaryR2ROutputsFile>/.test(project)
+        || (/<_PublishReadyToRunAuxiliaryModules\b/.test(project) && /OutputAuxiliaryR2RImage/.test(project));
     return {
         pgo: /<Target\s+Name="_WasmCoreClrConfigureReadyToRunPgo"/.test(project),
-        auxiliary: /<_WasmAuxiliaryR2ROutputsFile>/.test(project),
+        auxiliary,
         composite: composite === 'true',
     };
 }

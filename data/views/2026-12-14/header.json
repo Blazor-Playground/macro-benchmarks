@@ -1,7 +1,7 @@
 {
   "columns": [
     {
-      "sdkVersion": "12.0.100-alpha.1.26614.131",
+      "sdkVersion": "12.0.100-alpha.1.26615.101",
       "runtimeGitHash": "92cd5e94c63604759f362bda225ea97bb89d02bd",
       "aspnetCoreGitHash": "a97abb2b2366e70de1f3d824b0cf15580ee2fe81",
       "sdkGitHash": "59240a88cf076da3397dc6e448e96ac174fb9449",
@@ -14,20 +14,24 @@
       "aspnetCoreCommitDateTime": "2026-12-13T16:28:05Z",
       "aspnetCoreCommitAuthor": "Mariam Abdullah",
       "aspnetCoreCommitMessage": "Merge pull request #70915 from dotnet/update-cswin32-0.3.371-a6c83dc8075952bc",
-      "aspnetCoreVersion": "12.0.0-alpha.1.26614.131",
-      "runtimePackVersion": "12.0.0-alpha.1.26614.131",
-      "workloadVersion": "12.0.0-alpha.1.26614.131",
+      "aspnetCoreVersion": "12.0.0-alpha.1.26615.101",
+      "runtimePackVersion": "12.0.0-alpha.1.26615.101",
+      "workloadVersion": "12.0.0-alpha.1.26615.101",
       "bootstrapSdkVersion": "12.0.100-alpha.1.26609.104",
-      "releaseDate": "2026-12-14",
+      "releaseDate": "2026-12-15",
       "major": 12,
       "minor": 0,
       "patch": 100,
       "channel": "12.0",
       "isPrerelease": true,
       "monoRuntimePackAvailable": false,
-      "benchmarkDateTime": "2026-12-16T13:48:01.017Z",
-      "ciRunId": "49810208249",
-      "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/49810208249"
+      "readyToRun": {
+        "compilation": "full",
+        "composite": true
+      },
+      "benchmarkDateTime": "2026-12-17T00:29:07.913Z",
+      "ciRunId": "49934909421",
+      "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/49934909421"
     },
     {
       "sdkVersion": "12.0.100-alpha.1.26615.106",

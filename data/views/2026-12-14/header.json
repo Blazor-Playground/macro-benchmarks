@@ -164,6 +164,39 @@
       "benchmarkDateTime": "2026-12-17T02:02:50.963Z",
       "ciRunId": "49948253216",
       "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/49948253216"
+    },
+    {
+      "sdkVersion": "12.0.100-alpha.1.26616.117",
+      "runtimeGitHash": "92cd5e94c63604759f362bda225ea97bb89d02bd",
+      "aspnetCoreGitHash": "0c4e021759958a76df6badf67929582e079b2959",
+      "sdkGitHash": "0cdb4cd52c2479b12fd05eefb864fe37f5f28740",
+      "vmrGitHash": "ca7b43d5b624fe038ab701c4801b830261cd1ad4",
+      "sdkCommitDateTime": "2026-12-15T21:40:03Z",
+      "vmrCommitDateTime": "2026-12-16T20:40:30Z",
+      "runtimeCommitDateTime": "2026-12-15T00:32:09Z",
+      "runtimeCommitAuthor": "dependabot[bot]",
+      "runtimeCommitMessage": "Bump ws from 8.21.0 to 8.23.0 in /src/libraries/System.Net.WebSockets.Client/tests (#138892)",
+      "aspnetCoreCommitDateTime": "2026-12-15T18:07:16Z",
+      "aspnetCoreCommitAuthor": "Brennan",
+      "aspnetCoreCommitMessage": "Fix QPACK decoder reuse and reject truncated HTTP/3 frames (#70942)",
+      "aspnetCoreVersion": "12.0.0-alpha.1.26616.117",
+      "runtimePackVersion": "12.0.0-alpha.1.26616.117",
+      "workloadVersion": "12.0.0-alpha.1.26616.117",
+      "bootstrapSdkVersion": "12.0.100-alpha.1.26615.101",
+      "releaseDate": "2026-12-16",
+      "major": 12,
+      "minor": 0,
+      "patch": 100,
+      "channel": "12.0",
+      "isPrerelease": true,
+      "monoRuntimePackAvailable": false,
+      "readyToRun": {
+        "compilation": "full",
+        "composite": true
+      },
+      "benchmarkDateTime": "2026-12-17T08:34:04.329Z",
+      "ciRunId": "50004558487",
+      "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/50004558487"
     }
   ],
   "apps": {

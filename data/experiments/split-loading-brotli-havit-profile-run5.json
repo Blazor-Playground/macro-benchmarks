@@ -1,0 +1,1135 @@
+{
+  "schemaVersion": 1,
+  "kind": "macro-benchmarks-experiment",
+  "experimental": true,
+  "experimentId": "split-loading-brotli-havit-profile-run5",
+  "title": "Split R2R + auxiliary loading + parallel Brotli (Dec 8 Havit profile)",
+  "note": "Run 4 runtime, SDK overlay, and Brotli policy unchanged; the split preset uses Dec 8 p1A's DotNet_Havit_Bootstrap.mibc (SHA-256 244f56359d19683384b8d16adbf734402bcc6b024e5a457e99d752f64c8c97ab). Per-replica runner CPUs are retained. DevExpress reported render errors in run 4.",
+  "createdAt": "2026-12-17T15:29:42.943Z",
+  "sdkVersion": "12.0.100-alpha.1.26616.122",
+  "sdkGitHash": "6342211a12500103f6f236ff5d56efe48d685277",
+  "runtimeGitHash": "386ee4c42f35130d606a6f4761e67a9e51069439",
+  "aspnetCoreGitHash": "0c4e021759958a76df6badf67929582e079b2959",
+  "vmrGitHash": "13a1f5eb8e226cd1175897bf8f2dcdc395f98e18",
+  "bundledFrameworkTfm": null,
+  "workflow": {
+    "repository": "Blazor-Playground/macro-benchmarks",
+    "runId": 50072644158,
+    "runUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/50072644158",
+    "harnessSha": "29c6f9eadaa22f97aeae3e0eb61675f927548fcc"
+  },
+  "sources": {
+    "coreclr": {
+      "component": "runtime",
+      "base": {
+        "repo": "radekdoulik/runtime",
+        "ref": "386ee4c42f35130d606a6f4761e67a9e51069439",
+        "commit": "386ee4c42f35130d606a6f4761e67a9e51069439",
+        "committedAt": "2026-12-16T19:05:22Z",
+        "commitAuthor": "Radek Doulik",
+        "commitMessage": "Exclude auxiliary callees from eager R2R closure",
+        "url": "https://github.com/radekdoulik/runtime/commit/386ee4c42f35130d606a6f4761e67a9e51069439"
+      },
+      "overlays": [],
+      "mergedCommit": "386ee4c42f35130d606a6f4761e67a9e51069439"
+    },
+    "mono": {
+      "component": "runtime",
+      "base": {
+        "repo": "dotnet/runtime",
+        "ref": "release/11.0",
+        "commit": "78bb1d25ec28b74703bc76d1f131508724321372",
+        "committedAt": "2026-12-17T03:25:52Z",
+        "commitAuthor": "Larry Ewing",
+        "commitMessage": "[release/11.0] [HTTP] More fixes for HTTP/3 tests exercising retry (#139366)",
+        "url": "https://github.com/dotnet/runtime/commit/78bb1d25ec28b74703bc76d1f131508724321372"
+      },
+      "overlays": [],
+      "mergedCommit": "78bb1d25ec28b74703bc76d1f131508724321372"
+    },
+    "sdk": {
+      "component": "sdk",
+      "base": {
+        "repo": "radekdoulik/sdk",
+        "ref": "06c5367f7607b3b26c7d399c7521deb05c01e0e6",
+        "commit": "06c5367f7607b3b26c7d399c7521deb05c01e0e6",
+        "committedAt": "2026-12-16T15:11:20Z",
+        "commitAuthor": "Radek Doulik",
+        "commitMessage": "Fix parallel Brotli options helper scope",
+        "url": "https://github.com/radekdoulik/sdk/commit/06c5367f7607b3b26c7d399c7521deb05c01e0e6"
+      },
+      "overlays": [],
+      "mergedCommit": "06c5367f7607b3b26c7d399c7521deb05c01e0e6"
+    }
+  },
+  "includeHostRuntime": true,
+  "hostRuntimeSwitches": {
+    "System.IO.Compression.Brotli.EnableParallelCompression": true
+  },
+  "artifacts": [
+    {
+      "logicalName": "publish:devexpress-blazor/coreclr/no-workload",
+      "treeSha256": "33279a5e30ace16ff569c7cec143daed76278b53f44feb61d61157613f447329",
+      "fileCount": 2204,
+      "totalBytes": 200246887
+    },
+    {
+      "logicalName": "publish:devexpress-blazor/coreclr/r2r-split",
+      "treeSha256": "4138a4bb364f7397e39d7a8f11a6426bfa812c609b844519ae41e7c51979a15a",
+      "fileCount": 1802,
+      "totalBytes": 461985956
+    },
+    {
+      "logicalName": "publish:havit-bootstrap/coreclr/no-workload",
+      "treeSha256": "7eb658ce298f05f7409126dc82edb8fb1a18f554cccb959b998dd44ceea59da3",
+      "fileCount": 340,
+      "totalBytes": 44298686
+    },
+    {
+      "logicalName": "publish:havit-bootstrap/coreclr/r2r-split",
+      "treeSha256": "43a9a91b5d1e6dd37b3709ba55c60d1a4db6c0451e6dbc63f548c5c13facbb6f",
+      "fileCount": 158,
+      "totalBytes": 77030018
+    },
+    {
+      "logicalName": "publish:radzen-blazor/coreclr/no-workload",
+      "treeSha256": "ed2ae21def1d8346610b47b0c8fe5dbee14222abbb01a3c3dc3bc01a16f83169",
+      "fileCount": 598,
+      "totalBytes": 79128084
+    },
+    {
+      "logicalName": "publish:radzen-blazor/coreclr/r2r-split",
+      "treeSha256": "1d98c17c35b5d9bcb569f5914faa4b4608447d4005f533c8a5ced1d576e29e9a",
+      "fileCount": 389,
+      "totalBytes": 192297213
+    },
+    {
+      "logicalName": "publish:telerik-blazor/coreclr/no-workload",
+      "treeSha256": "17ed6432ad41bb6447e8849809d06a21bb8ec09516adccb429bb337bc9a646eb",
+      "fileCount": 557,
+      "totalBytes": 119518178
+    },
+    {
+      "logicalName": "publish:telerik-blazor/coreclr/r2r-split",
+      "treeSha256": "4e4776289e75cdea5bbe101f0610bdb2915947f4a97a3eafc31ee65d19bef14a",
+      "fileCount": 267,
+      "totalBytes": 233811521
+    }
+  ],
+  "cells": [
+    {
+      "app": "devexpress-blazor",
+      "runtime": "coreclr",
+      "preset": "no-workload",
+      "profile": "desktop",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 3901,
+        "time-to-first-render-warm": 2767,
+        "time-to-content-ready-cold": 3758,
+        "time-to-content-ready-warm": 2703,
+        "time-to-runtime-initialized-cold": 430,
+        "time-to-runtime-initialized-warm": 364,
+        "time-to-runtime-ready-cold": 1080,
+        "time-to-runtime-ready-warm": 646,
+        "first-interaction-cold": 2086,
+        "first-interaction-warm": 2041,
+        "compile-time": 190683,
+        "disk-size-native": 1309200,
+        "disk-size-assemblies": 17071338,
+        "download-size-cold": 18498747,
+        "download-size-warm": 244,
+        "download-size-eager-cold": 18498747,
+        "download-size-eager-warm": 244,
+        "server-requests-cold": 195,
+        "server-requests-warm": 3,
+        "time-to-reach-managed-warm": 1330,
+        "time-to-reach-managed-cold": 1919,
+        "time-to-create-dotnet-warm": 625,
+        "time-to-create-dotnet-cold": 928,
+        "wasm-memory-size": 146669568,
+        "memory-peak": 37337092
+      },
+      "replicas": 3,
+      "measuredAt": "2026-12-17T15:00:46.741Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64",
+        "cpu": "Arm Neoverse-V3 (0x41:0xd84 r0p1)"
+      },
+      "environments": [
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-V3 (0x41:0xd84 r0p1)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        }
+      ],
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64",
+        "cpu": "INTEL(R) XEON(R) PLATINUM 8573C"
+      }
+    },
+    {
+      "app": "devexpress-blazor",
+      "runtime": "coreclr",
+      "preset": "no-workload",
+      "profile": "mobile",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 16282,
+        "time-to-first-render-warm": 9934,
+        "time-to-content-ready-cold": 15860,
+        "time-to-content-ready-warm": 9706,
+        "time-to-runtime-initialized-cold": 3758,
+        "time-to-runtime-initialized-warm": 1150,
+        "time-to-runtime-ready-cold": 8244,
+        "time-to-runtime-ready-warm": 2255,
+        "first-interaction-cold": 7549,
+        "first-interaction-warm": 8089,
+        "compile-time": 190683,
+        "disk-size-native": 1309200,
+        "disk-size-assemblies": 17071338,
+        "download-size-cold": 18498129,
+        "download-size-warm": 244,
+        "download-size-eager-cold": 18498129,
+        "download-size-eager-warm": 244,
+        "server-requests-cold": 194,
+        "server-requests-warm": 3,
+        "time-to-reach-managed-warm": 4476,
+        "time-to-reach-managed-cold": 10793,
+        "time-to-create-dotnet-warm": 1805,
+        "time-to-create-dotnet-cold": 7822,
+        "wasm-memory-size": 139395072,
+        "memory-peak": 33752084
+      },
+      "replicas": 3,
+      "measuredAt": "2026-12-17T15:06:29.524Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64",
+        "cpu": "Arm Neoverse-V3 (0x41:0xd84 r0p1)"
+      },
+      "environments": [
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-V3 (0x41:0xd84 r0p1)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        }
+      ],
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64",
+        "cpu": "INTEL(R) XEON(R) PLATINUM 8573C"
+      }
+    },
+    {
+      "app": "devexpress-blazor",
+      "runtime": "coreclr",
+      "preset": "r2r-split",
+      "profile": "desktop",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 2116,
+        "time-to-first-render-warm": 1567,
+        "time-to-content-ready-cold": 1905,
+        "time-to-content-ready-warm": 1454,
+        "time-to-runtime-initialized-cold": 266,
+        "time-to-runtime-initialized-warm": 285,
+        "time-to-runtime-ready-cold": 753,
+        "time-to-runtime-ready-warm": 726,
+        "first-interaction-cold": 1640,
+        "first-interaction-warm": 1506,
+        "compile-time": 656536,
+        "disk-size-native": 1309200,
+        "disk-size-assemblies": 39705939,
+        "download-size-cold": 42931888,
+        "download-size-warm": 35791610,
+        "download-size-eager-cold": 20970263,
+        "download-size-eager-warm": 15680042,
+        "server-requests-cold": 63,
+        "server-requests-warm": 5,
+        "time-to-reach-managed-warm": 823,
+        "time-to-reach-managed-cold": 1198,
+        "time-to-create-dotnet-warm": 539,
+        "time-to-create-dotnet-cold": 635,
+        "wasm-memory-size": 173539328,
+        "memory-peak": 266330216
+      },
+      "replicas": 3,
+      "measuredAt": "2026-12-17T15:00:31.258Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64",
+        "cpu": "Arm Neoverse-V3 (0x41:0xd84 r0p1)"
+      },
+      "environments": [
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-V3 (0x41:0xd84 r0p1)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        }
+      ],
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64",
+        "cpu": "INTEL(R) XEON(R) PLATINUM 8573C"
+      }
+    },
+    {
+      "app": "devexpress-blazor",
+      "runtime": "coreclr",
+      "preset": "r2r-split",
+      "profile": "mobile",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 13687,
+        "time-to-first-render-warm": 10485,
+        "time-to-content-ready-cold": 13237,
+        "time-to-content-ready-warm": 10238,
+        "time-to-runtime-initialized-cold": 2277,
+        "time-to-runtime-initialized-warm": 839,
+        "time-to-runtime-ready-cold": 9538,
+        "time-to-runtime-ready-warm": 7561,
+        "first-interaction-cold": 4440,
+        "first-interaction-warm": 4224,
+        "compile-time": 656536,
+        "disk-size-native": 1309200,
+        "disk-size-assemblies": 39705939,
+        "download-size-cold": 42931888,
+        "download-size-warm": 35791610,
+        "download-size-eager-cold": 20969645,
+        "download-size-eager-warm": 15680042,
+        "server-requests-cold": 63,
+        "server-requests-warm": 5,
+        "time-to-reach-managed-warm": 8019,
+        "time-to-reach-managed-cold": 10786,
+        "time-to-create-dotnet-warm": 7125,
+        "time-to-create-dotnet-cold": 9122,
+        "wasm-memory-size": 173539328,
+        "memory-peak": 167764852
+      },
+      "replicas": 3,
+      "measuredAt": "2026-12-17T15:05:56.639Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64",
+        "cpu": "Arm Neoverse-V3 (0x41:0xd84 r0p1)"
+      },
+      "environments": [
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-V3 (0x41:0xd84 r0p1)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        }
+      ],
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64",
+        "cpu": "INTEL(R) XEON(R) PLATINUM 8573C"
+      }
+    },
+    {
+      "app": "havit-bootstrap",
+      "runtime": "coreclr",
+      "preset": "no-workload",
+      "profile": "desktop",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 2935,
+        "time-to-first-render-warm": 1714,
+        "time-to-content-ready-cold": 2881,
+        "time-to-content-ready-warm": 1622,
+        "time-to-runtime-initialized-cold": 396,
+        "time-to-runtime-initialized-warm": 196,
+        "time-to-runtime-ready-cold": 655,
+        "time-to-runtime-ready-warm": 244,
+        "first-interaction-cold": 595,
+        "first-interaction-warm": 591,
+        "compile-time": 49531,
+        "disk-size-native": 1309200,
+        "disk-size-assemblies": 2289078,
+        "download-size-cold": 4928720,
+        "download-size-warm": 244,
+        "download-size-eager-cold": 4928720,
+        "download-size-eager-warm": 244,
+        "server-requests-cold": 95,
+        "server-requests-warm": 1,
+        "time-to-reach-managed-warm": 439,
+        "time-to-reach-managed-cold": 854,
+        "time-to-create-dotnet-warm": 207,
+        "time-to-create-dotnet-cold": 445,
+        "wasm-memory-size": 132120576,
+        "memory-peak": 7795756,
+        "havit-walkthrough": 16175
+      },
+      "replicas": 3,
+      "measuredAt": "2026-12-17T14:58:19.802Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64",
+        "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+      },
+      "environments": [
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        }
+      ],
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64",
+        "cpu": "AMD EPYC 7763 64-Core Processor"
+      }
+    },
+    {
+      "app": "havit-bootstrap",
+      "runtime": "coreclr",
+      "preset": "no-workload",
+      "profile": "mobile",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 9188,
+        "time-to-first-render-warm": 6138,
+        "time-to-content-ready-cold": 9018,
+        "time-to-content-ready-warm": 5950,
+        "time-to-runtime-initialized-cold": 2670,
+        "time-to-runtime-initialized-warm": 497,
+        "time-to-runtime-ready-cold": 3230,
+        "time-to-runtime-ready-warm": 873,
+        "first-interaction-cold": 2191,
+        "first-interaction-warm": 2180,
+        "compile-time": 49531,
+        "disk-size-native": 1309200,
+        "disk-size-assemblies": 2289078,
+        "download-size-cold": 4928720,
+        "download-size-warm": 244,
+        "download-size-eager-cold": 4928720,
+        "download-size-eager-warm": 244,
+        "server-requests-cold": 95,
+        "server-requests-warm": 1,
+        "time-to-reach-managed-warm": 1523,
+        "time-to-reach-managed-cold": 3684,
+        "time-to-create-dotnet-warm": 675,
+        "time-to-create-dotnet-cold": 2375,
+        "wasm-memory-size": 88735744,
+        "memory-peak": 16750440
+      },
+      "replicas": 3,
+      "measuredAt": "2026-12-17T15:01:16.055Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64",
+        "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+      },
+      "environments": [
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        }
+      ],
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64",
+        "cpu": "AMD EPYC 7763 64-Core Processor"
+      }
+    },
+    {
+      "app": "havit-bootstrap",
+      "runtime": "coreclr",
+      "preset": "r2r-split",
+      "profile": "desktop",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 1021,
+        "time-to-first-render-warm": 567,
+        "time-to-content-ready-cold": 974,
+        "time-to-content-ready-warm": 530,
+        "time-to-runtime-initialized-cold": 285,
+        "time-to-runtime-initialized-warm": 139,
+        "time-to-runtime-ready-cold": 419,
+        "time-to-runtime-ready-warm": 282,
+        "first-interaction-cold": 182,
+        "first-interaction-warm": 156,
+        "compile-time": 98091,
+        "disk-size-native": 1309200,
+        "disk-size-assemblies": 5665220,
+        "download-size-cold": 8281606,
+        "download-size-warm": 244,
+        "download-size-eager-cold": 5786892,
+        "download-size-eager-warm": 244,
+        "server-requests-cold": 35,
+        "server-requests-warm": 1,
+        "time-to-reach-managed-warm": 306,
+        "time-to-reach-managed-cold": 450,
+        "time-to-create-dotnet-warm": 254,
+        "time-to-create-dotnet-cold": 264,
+        "wasm-memory-size": 97386496,
+        "memory-peak": 40787960,
+        "havit-walkthrough": 4845
+      },
+      "replicas": 3,
+      "measuredAt": "2026-12-17T14:53:36.448Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64",
+        "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+      },
+      "environments": [
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-V3 (0x41:0xd84 r0p1)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-V3 (0x41:0xd84 r0p1)"
+        }
+      ],
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64",
+        "cpu": "AMD EPYC 7763 64-Core Processor"
+      }
+    },
+    {
+      "app": "havit-bootstrap",
+      "runtime": "coreclr",
+      "preset": "r2r-split",
+      "profile": "mobile",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 5151,
+        "time-to-first-render-warm": 1784,
+        "time-to-content-ready-cold": 5025,
+        "time-to-content-ready-warm": 1664,
+        "time-to-runtime-initialized-cold": 2739,
+        "time-to-runtime-initialized-warm": 720,
+        "time-to-runtime-ready-cold": 3358,
+        "time-to-runtime-ready-warm": 865,
+        "first-interaction-cold": 575,
+        "first-interaction-warm": 522,
+        "compile-time": 98091,
+        "disk-size-native": 1309200,
+        "disk-size-assemblies": 5665220,
+        "download-size-cold": 8281606,
+        "download-size-warm": 244,
+        "download-size-eager-cold": 5652526,
+        "download-size-eager-warm": 244,
+        "server-requests-cold": 35,
+        "server-requests-warm": 1,
+        "time-to-reach-managed-warm": 864,
+        "time-to-reach-managed-cold": 3124,
+        "time-to-create-dotnet-warm": 700,
+        "time-to-create-dotnet-cold": 2607,
+        "wasm-memory-size": 81133568,
+        "memory-peak": 36863928
+      },
+      "replicas": 3,
+      "measuredAt": "2026-12-17T14:55:38.601Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64",
+        "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+      },
+      "environments": [
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-V3 (0x41:0xd84 r0p1)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-V3 (0x41:0xd84 r0p1)"
+        }
+      ],
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64",
+        "cpu": "AMD EPYC 7763 64-Core Processor"
+      }
+    },
+    {
+      "app": "radzen-blazor",
+      "runtime": "coreclr",
+      "preset": "no-workload",
+      "profile": "desktop",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 2392,
+        "time-to-first-render-warm": 1801,
+        "time-to-content-ready-cold": 1801,
+        "time-to-content-ready-warm": 1222,
+        "time-to-runtime-initialized-cold": 299,
+        "time-to-runtime-initialized-warm": 229,
+        "time-to-runtime-ready-cold": 609,
+        "time-to-runtime-ready-warm": 336,
+        "first-interaction-cold": 823,
+        "first-interaction-warm": 807,
+        "compile-time": 74649,
+        "disk-size-native": 1309200,
+        "disk-size-assemblies": 5951745,
+        "download-size-cold": 7735669,
+        "download-size-warm": 244,
+        "download-size-eager-cold": 7735669,
+        "download-size-eager-warm": 244,
+        "server-requests-cold": 87,
+        "server-requests-warm": 1,
+        "time-to-reach-managed-warm": 538,
+        "time-to-reach-managed-cold": 868,
+        "time-to-create-dotnet-warm": 318,
+        "time-to-create-dotnet-cold": 514,
+        "wasm-memory-size": 291110912,
+        "memory-peak": 3321116,
+        "radzen-walkthrough": 192571
+      },
+      "replicas": 3,
+      "measuredAt": "2026-12-17T15:17:32.884Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64",
+        "cpu": "Arm Neoverse-V3 (0x41:0xd84 r0p1)"
+      },
+      "environments": [
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-V3 (0x41:0xd84 r0p1)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        }
+      ],
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64",
+        "cpu": "AMD EPYC 9V45 96-Core Processor"
+      }
+    },
+    {
+      "app": "radzen-blazor",
+      "runtime": "coreclr",
+      "preset": "no-workload",
+      "profile": "mobile",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 9689,
+        "time-to-first-render-warm": 6501,
+        "time-to-content-ready-cold": 7611,
+        "time-to-content-ready-warm": 4451,
+        "time-to-runtime-initialized-cold": 2730,
+        "time-to-runtime-initialized-warm": 454,
+        "time-to-runtime-ready-cold": 3967,
+        "time-to-runtime-ready-warm": 1157,
+        "first-interaction-cold": 2931,
+        "first-interaction-warm": 3036,
+        "compile-time": 74649,
+        "disk-size-native": 1309200,
+        "disk-size-assemblies": 5951745,
+        "download-size-cold": 7735669,
+        "download-size-warm": 244,
+        "download-size-eager-cold": 7735669,
+        "download-size-eager-warm": 244,
+        "server-requests-cold": 87,
+        "server-requests-warm": 1,
+        "time-to-reach-managed-warm": 1905,
+        "time-to-reach-managed-cold": 4764,
+        "time-to-create-dotnet-warm": 1040,
+        "time-to-create-dotnet-cold": 3568,
+        "wasm-memory-size": 108462080,
+        "memory-peak": 6483584
+      },
+      "replicas": 3,
+      "measuredAt": "2026-12-17T15:20:49.941Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64",
+        "cpu": "Arm Neoverse-V3 (0x41:0xd84 r0p1)"
+      },
+      "environments": [
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-V3 (0x41:0xd84 r0p1)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        }
+      ],
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64",
+        "cpu": "AMD EPYC 9V45 96-Core Processor"
+      }
+    },
+    {
+      "app": "radzen-blazor",
+      "runtime": "coreclr",
+      "preset": "r2r-split",
+      "profile": "desktop",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 1347,
+        "time-to-first-render-warm": 759,
+        "time-to-content-ready-cold": 1164,
+        "time-to-content-ready-warm": 623,
+        "time-to-runtime-initialized-cold": 257,
+        "time-to-runtime-initialized-warm": 169,
+        "time-to-runtime-ready-cold": 526,
+        "time-to-runtime-ready-warm": 336,
+        "first-interaction-cold": 326,
+        "first-interaction-warm": 292,
+        "compile-time": 186136,
+        "disk-size-native": 1309200,
+        "disk-size-assemblies": 15968097,
+        "download-size-cold": 19541952,
+        "download-size-warm": 8479667,
+        "download-size-eager-cold": 11062529,
+        "download-size-eager-warm": 244,
+        "server-requests-cold": 18,
+        "server-requests-warm": 2,
+        "time-to-reach-managed-warm": 372,
+        "time-to-reach-managed-cold": 722,
+        "time-to-create-dotnet-warm": 280,
+        "time-to-create-dotnet-cold": 425,
+        "wasm-memory-size": 187957248,
+        "memory-peak": 41190564,
+        "radzen-walkthrough": 45542
+      },
+      "replicas": 3,
+      "measuredAt": "2026-12-17T14:56:49.577Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64",
+        "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+      },
+      "environments": [
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        }
+      ],
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64",
+        "cpu": "AMD EPYC 9V45 96-Core Processor"
+      }
+    },
+    {
+      "app": "radzen-blazor",
+      "runtime": "coreclr",
+      "preset": "r2r-split",
+      "profile": "mobile",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 7495,
+        "time-to-first-render-warm": 2616,
+        "time-to-content-ready-cold": 6852,
+        "time-to-content-ready-warm": 2178,
+        "time-to-runtime-initialized-cold": 2340,
+        "time-to-runtime-initialized-warm": 874,
+        "time-to-runtime-ready-cold": 4749,
+        "time-to-runtime-ready-warm": 1087,
+        "first-interaction-cold": 1216,
+        "first-interaction-warm": 1178,
+        "compile-time": 186136,
+        "disk-size-native": 1309200,
+        "disk-size-assemblies": 15968097,
+        "download-size-cold": 19541952,
+        "download-size-warm": 8479667,
+        "download-size-eager-cold": 9245648,
+        "download-size-eager-warm": 244,
+        "server-requests-cold": 18,
+        "server-requests-warm": 2,
+        "time-to-reach-managed-warm": 1180,
+        "time-to-reach-managed-cold": 5286,
+        "time-to-create-dotnet-warm": 848,
+        "time-to-create-dotnet-cold": 4350,
+        "wasm-memory-size": 108724224,
+        "memory-peak": 89453000
+      },
+      "replicas": 3,
+      "measuredAt": "2026-12-17T14:59:10.111Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64",
+        "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+      },
+      "environments": [
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        }
+      ],
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64",
+        "cpu": "AMD EPYC 9V45 96-Core Processor"
+      }
+    },
+    {
+      "app": "telerik-blazor",
+      "runtime": "coreclr",
+      "preset": "no-workload",
+      "profile": "desktop",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 2064,
+        "time-to-first-render-warm": 854,
+        "time-to-content-ready-cold": 2048,
+        "time-to-content-ready-warm": 834,
+        "time-to-runtime-initialized-cold": 1039,
+        "time-to-runtime-initialized-warm": 360,
+        "time-to-runtime-ready-cold": 1480,
+        "time-to-runtime-ready-warm": 472,
+        "first-interaction-cold": 2633,
+        "first-interaction-warm": 2618,
+        "compile-time": 76674,
+        "disk-size-native": 1309200,
+        "disk-size-assemblies": 7746955,
+        "download-size-cold": 10713373,
+        "download-size-warm": 244,
+        "download-size-eager-cold": 10713373,
+        "download-size-eager-warm": 244,
+        "server-requests-cold": 115,
+        "server-requests-warm": 1,
+        "time-to-reach-managed-warm": 663,
+        "time-to-reach-managed-cold": 1083,
+        "time-to-create-dotnet-warm": 422,
+        "time-to-create-dotnet-cold": 667,
+        "wasm-memory-size": 130875392,
+        "memory-peak": 10703491,
+        "telerik-walkthrough": 12383
+      },
+      "replicas": 3,
+      "measuredAt": "2026-12-17T15:01:24.332Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64",
+        "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+      },
+      "environments": [
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        }
+      ],
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64",
+        "cpu": "AMD EPYC 9V45 96-Core Processor"
+      }
+    },
+    {
+      "app": "telerik-blazor",
+      "runtime": "coreclr",
+      "preset": "no-workload",
+      "profile": "mobile",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 9226,
+        "time-to-first-render-warm": 3065,
+        "time-to-content-ready-cold": 9161,
+        "time-to-content-ready-warm": 3012,
+        "time-to-runtime-initialized-cold": 5631,
+        "time-to-runtime-initialized-warm": 518,
+        "time-to-runtime-ready-cold": 7198,
+        "time-to-runtime-ready-warm": 1555,
+        "first-interaction-cold": 9495,
+        "first-interaction-warm": 9601,
+        "compile-time": 76674,
+        "disk-size-native": 1309200,
+        "disk-size-assemblies": 7746955,
+        "download-size-cold": 10713373,
+        "download-size-warm": 244,
+        "download-size-eager-cold": 10713373,
+        "download-size-eager-warm": 244,
+        "server-requests-cold": 115,
+        "server-requests-warm": 1,
+        "time-to-reach-managed-warm": 2283,
+        "time-to-reach-managed-cold": 5561,
+        "time-to-create-dotnet-warm": 1309,
+        "time-to-create-dotnet-cold": 4137,
+        "wasm-memory-size": 101384192,
+        "memory-peak": 15914372
+      },
+      "replicas": 3,
+      "measuredAt": "2026-12-17T15:04:53.871Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64",
+        "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+      },
+      "environments": [
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        }
+      ],
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64",
+        "cpu": "AMD EPYC 9V45 96-Core Processor"
+      }
+    },
+    {
+      "app": "telerik-blazor",
+      "runtime": "coreclr",
+      "preset": "r2r-split",
+      "profile": "desktop",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 1749,
+        "time-to-first-render-warm": 671,
+        "time-to-content-ready-cold": 1699,
+        "time-to-content-ready-warm": 640,
+        "time-to-runtime-initialized-cold": 943,
+        "time-to-runtime-initialized-warm": 230,
+        "time-to-runtime-ready-cold": 1254,
+        "time-to-runtime-ready-warm": 475,
+        "first-interaction-cold": 1115,
+        "first-interaction-warm": 1091,
+        "compile-time": 237450,
+        "disk-size-native": 1309200,
+        "disk-size-assemblies": 18570470,
+        "download-size-cold": 21499326,
+        "download-size-warm": 16693209,
+        "download-size-eager-cold": 12236554,
+        "download-size-eager-warm": 7430437,
+        "server-requests-cold": 19,
+        "server-requests-warm": 3,
+        "time-to-reach-managed-warm": 498,
+        "time-to-reach-managed-cold": 755,
+        "time-to-create-dotnet-warm": 378,
+        "time-to-create-dotnet-cold": 439,
+        "wasm-memory-size": 141754368,
+        "memory-peak": 87000277,
+        "telerik-walkthrough": 5289
+      },
+      "replicas": 3,
+      "measuredAt": "2026-12-17T14:57:43.730Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64",
+        "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+      },
+      "environments": [
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        }
+      ],
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64",
+        "cpu": "AMD EPYC 9V45 96-Core Processor"
+      }
+    },
+    {
+      "app": "telerik-blazor",
+      "runtime": "coreclr",
+      "preset": "r2r-split",
+      "profile": "mobile",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 9614,
+        "time-to-first-render-warm": 5204,
+        "time-to-content-ready-cold": 9488,
+        "time-to-content-ready-warm": 5121,
+        "time-to-runtime-initialized-cold": 4864,
+        "time-to-runtime-initialized-warm": 1407,
+        "time-to-runtime-ready-cold": 8124,
+        "time-to-runtime-ready-warm": 4526,
+        "first-interaction-cold": 4213,
+        "first-interaction-warm": 4192,
+        "compile-time": 237450,
+        "disk-size-native": 1309200,
+        "disk-size-assemblies": 18570470,
+        "download-size-cold": 21499326,
+        "download-size-warm": 16693209,
+        "download-size-eager-cold": 12236554,
+        "download-size-eager-warm": 7430437,
+        "server-requests-cold": 19,
+        "server-requests-warm": 3,
+        "time-to-reach-managed-warm": 3959,
+        "time-to-reach-managed-cold": 6106,
+        "time-to-create-dotnet-warm": 3591,
+        "time-to-create-dotnet-cold": 5136,
+        "wasm-memory-size": 118095872,
+        "memory-peak": 114807628
+      },
+      "replicas": 3,
+      "measuredAt": "2026-12-17T15:01:25.508Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64",
+        "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+      },
+      "environments": [
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        }
+      ],
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64",
+        "cpu": "AMD EPYC 9V45 96-Core Processor"
+      }
+    }
+  ]
+}

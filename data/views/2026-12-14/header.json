@@ -230,6 +230,39 @@
       "benchmarkDateTime": "2026-12-17T15:42:34.300Z",
       "ciRunId": "50078904519",
       "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/50078904519"
+    },
+    {
+      "sdkVersion": "12.0.100-alpha.1.26617.101",
+      "runtimeGitHash": "92cd5e94c63604759f362bda225ea97bb89d02bd",
+      "aspnetCoreGitHash": "5b086faee321195612410395408208f3751866cb",
+      "sdkGitHash": "6342211a12500103f6f236ff5d56efe48d685277",
+      "vmrGitHash": "05267866b3004bc1cb098da9db5afc3f76199902",
+      "sdkCommitDateTime": "2026-12-16T22:24:48Z",
+      "vmrCommitDateTime": "2026-12-17T11:01:40Z",
+      "runtimeCommitDateTime": "2026-12-15T00:32:09Z",
+      "runtimeCommitAuthor": "dependabot[bot]",
+      "runtimeCommitMessage": "Bump ws from 8.21.0 to 8.23.0 in /src/libraries/System.Net.WebSockets.Client/tests (#138892)",
+      "aspnetCoreCommitDateTime": "2026-12-16T23:19:46Z",
+      "aspnetCoreCommitAuthor": "Prajapati Bharat U.",
+      "aspnetCoreCommitMessage": "Release upgraded connection slot when UpgradeAsync fails (#70988)",
+      "aspnetCoreVersion": "12.0.0-alpha.1.26617.101",
+      "runtimePackVersion": "12.0.0-alpha.1.26617.101",
+      "workloadVersion": "12.0.0-alpha.1.26617.101",
+      "bootstrapSdkVersion": "12.0.100-alpha.1.26615.101",
+      "releaseDate": "2026-12-17",
+      "major": 12,
+      "minor": 0,
+      "patch": 100,
+      "channel": "12.0",
+      "isPrerelease": true,
+      "monoRuntimePackAvailable": false,
+      "readyToRun": {
+        "compilation": "full",
+        "composite": true
+      },
+      "benchmarkDateTime": "2026-12-17T21:13:54.774Z",
+      "ciRunId": "50145831664",
+      "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/50145831664"
     }
   ],
   "apps": {

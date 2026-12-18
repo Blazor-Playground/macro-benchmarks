@@ -1,0 +1,313 @@
+{
+  "schemaVersion": 1,
+  "kind": "macro-benchmarks-experiment",
+  "experimental": true,
+  "experimentId": "runtime-pr-139551-21385ba-run1",
+  "title": "dotnet/runtime#139551: CoreCLR interpreter dispatch",
+  "note": "Interpreter-only browser benchmark dispatched via GitHub Copilot.",
+  "createdAt": "2026-12-18T19:31:24.298Z",
+  "sdkVersion": "12.0.100-alpha.1.26617.111",
+  "sdkGitHash": "6342211a12500103f6f236ff5d56efe48d685277",
+  "runtimeGitHash": "21385babe215440bcccc636cb3d7933c28f2b8aa",
+  "aspnetCoreGitHash": "5b086faee321195612410395408208f3751866cb",
+  "vmrGitHash": "e63b259ff16fd5a40f1c5612e215bd1d90142f80",
+  "bundledFrameworkTfm": null,
+  "workflow": {
+    "repository": "Blazor-Playground/macro-benchmarks",
+    "runId": 50363706905,
+    "runUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/50363706905",
+    "harnessSha": "46dc750a6f3752f50b0602e8ca97c3d1298d9852"
+  },
+  "sources": {
+    "coreclr": {
+      "component": "runtime",
+      "base": {
+        "repo": "dotnet/runtime",
+        "ref": "0dec7ea9a5bf4a72217234cac7f82e21e4700787",
+        "commit": "0dec7ea9a5bf4a72217234cac7f82e21e4700787",
+        "committedAt": "2026-12-17T16:15:24Z",
+        "commitAuthor": "Larry Ewing",
+        "commitMessage": "[tests] Use port 8080 for Apple revocation responder to satisfy trustd SSRF enforcement (#139456)",
+        "url": "https://github.com/dotnet/runtime/commit/0dec7ea9a5bf4a72217234cac7f82e21e4700787"
+      },
+      "overlays": [
+        {
+          "kind": "pr",
+          "repo": "dotnet/runtime",
+          "ref": "pavelsavara/wasm-interpreter-hot-path",
+          "commit": "21385babe215440bcccc636cb3d7933c28f2b8aa",
+          "prNumber": 139551,
+          "title": "[clr-interp] Single dispatch loop and in-loop returns in InterpExecMethod",
+          "author": "pavelsavara",
+          "committedAt": "2026-12-18T15:39:49Z",
+          "url": "https://github.com/dotnet/runtime/pull/139551"
+        }
+      ],
+      "mergedCommit": "2081926dcb84244e70b4a82cc20fab8297e69d4a"
+    },
+    "mono": {
+      "component": "runtime",
+      "base": {
+        "repo": "dotnet/runtime",
+        "ref": "release/11.0",
+        "commit": "4b425c0665c4c37cb2adf6faa045469b494796f9",
+        "committedAt": "2026-12-18T17:32:35Z",
+        "commitAuthor": "Larry Ewing",
+        "commitMessage": "[release/11.0] [tests] Use port 8080 for Apple revocation responder to satisfy trustd SSRF enforcement (#139509)",
+        "url": "https://github.com/dotnet/runtime/commit/4b425c0665c4c37cb2adf6faa045469b494796f9"
+      },
+      "overlays": [],
+      "mergedCommit": "4b425c0665c4c37cb2adf6faa045469b494796f9"
+    }
+  },
+  "artifacts": [
+    {
+      "logicalName": "publish:havit-bootstrap/coreclr/no-workload",
+      "treeSha256": "29c737007a76f94b254665563975ac620c4b9f6d90b4bb5bcb013f5b4114e769",
+      "fileCount": 338,
+      "totalBytes": 44049411
+    },
+    {
+      "logicalName": "publish:radzen-blazor/coreclr/no-workload",
+      "treeSha256": "c64c88dc36f25f3bd1a4dd7414ee5ce121c16549485bf48dc618fca7bcb66ecd",
+      "fileCount": 596,
+      "totalBytes": 78889198
+    }
+  ],
+  "cells": [
+    {
+      "app": "havit-bootstrap",
+      "runtime": "coreclr",
+      "preset": "no-workload",
+      "profile": "desktop",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 2115,
+        "time-to-first-render-warm": 1550,
+        "time-to-content-ready-cold": 2065,
+        "time-to-content-ready-warm": 1460,
+        "time-to-runtime-initialized-cold": 371,
+        "time-to-runtime-initialized-warm": 216,
+        "time-to-runtime-ready-cold": 615,
+        "time-to-runtime-ready-warm": 266,
+        "first-interaction-cold": 523,
+        "first-interaction-warm": 522,
+        "compile-time": 39758,
+        "disk-size-native": 1270964,
+        "disk-size-assemblies": 2289472,
+        "download-size-cold": 4889633,
+        "download-size-warm": 244,
+        "download-size-eager-cold": 4889633,
+        "download-size-eager-warm": 244,
+        "server-requests-cold": 95,
+        "server-requests-warm": 1,
+        "time-to-reach-managed-warm": 438,
+        "time-to-reach-managed-cold": 795,
+        "time-to-create-dotnet-warm": 226,
+        "time-to-create-dotnet-cold": 422,
+        "wasm-memory-size": 131923968,
+        "memory-peak": 7817526,
+        "havit-walkthrough": 14904
+      },
+      "replicas": 2,
+      "measuredAt": "2026-12-18T19:12:16.318Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64",
+        "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+      },
+      "environments": [
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        }
+      ],
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64",
+        "cpu": "AMD EPYC 9V74 80-Core Processor"
+      }
+    },
+    {
+      "app": "havit-bootstrap",
+      "runtime": "coreclr",
+      "preset": "no-workload",
+      "profile": "mobile",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 8477,
+        "time-to-first-render-warm": 5662,
+        "time-to-content-ready-cold": 8310,
+        "time-to-content-ready-warm": 5479,
+        "time-to-runtime-initialized-cold": 2619,
+        "time-to-runtime-initialized-warm": 475,
+        "time-to-runtime-ready-cold": 3129,
+        "time-to-runtime-ready-warm": 872,
+        "first-interaction-cold": 1922,
+        "first-interaction-warm": 1878,
+        "compile-time": 39758,
+        "disk-size-native": 1270964,
+        "disk-size-assemblies": 2289472,
+        "download-size-cold": 4889633,
+        "download-size-warm": 244,
+        "download-size-eager-cold": 4889633,
+        "download-size-eager-warm": 244,
+        "server-requests-cold": 95,
+        "server-requests-warm": 1,
+        "time-to-reach-managed-warm": 1508,
+        "time-to-reach-managed-cold": 3508,
+        "time-to-create-dotnet-warm": 662,
+        "time-to-create-dotnet-cold": 2298,
+        "wasm-memory-size": 88604672,
+        "memory-peak": 14654968
+      },
+      "replicas": 2,
+      "measuredAt": "2026-12-18T19:15:05.201Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64",
+        "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+      },
+      "environments": [
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        }
+      ],
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64",
+        "cpu": "AMD EPYC 9V74 80-Core Processor"
+      }
+    },
+    {
+      "app": "radzen-blazor",
+      "runtime": "coreclr",
+      "preset": "no-workload",
+      "profile": "desktop",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 2504,
+        "time-to-first-render-warm": 1736,
+        "time-to-content-ready-cold": 1954,
+        "time-to-content-ready-warm": 1213,
+        "time-to-runtime-initialized-cold": 327,
+        "time-to-runtime-initialized-warm": 281,
+        "time-to-runtime-ready-cold": 670,
+        "time-to-runtime-ready-warm": 368,
+        "first-interaction-cold": 779,
+        "first-interaction-warm": 741,
+        "compile-time": 99370,
+        "disk-size-native": 1270964,
+        "disk-size-assemblies": 5950640,
+        "download-size-cold": 8069082,
+        "download-size-warm": 244,
+        "download-size-eager-cold": 8069082,
+        "download-size-eager-warm": 244,
+        "server-requests-cold": 87,
+        "server-requests-warm": 1,
+        "time-to-reach-managed-warm": 570,
+        "time-to-reach-managed-cold": 977,
+        "time-to-create-dotnet-warm": 349,
+        "time-to-create-dotnet-cold": 574,
+        "wasm-memory-size": 290717696,
+        "memory-peak": 3333408,
+        "radzen-walkthrough": 198212
+      },
+      "replicas": 2,
+      "measuredAt": "2026-12-18T19:27:35.523Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64",
+        "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+      },
+      "environments": [
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        }
+      ],
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64",
+        "cpu": "INTEL(R) XEON(R) PLATINUM 8573C"
+      }
+    },
+    {
+      "app": "radzen-blazor",
+      "runtime": "coreclr",
+      "preset": "no-workload",
+      "profile": "mobile",
+      "engine": "chrome",
+      "metrics": {
+        "time-to-first-render-cold": 9784,
+        "time-to-first-render-warm": 6362,
+        "time-to-content-ready-cold": 7776,
+        "time-to-content-ready-warm": 4475,
+        "time-to-runtime-initialized-cold": 2673,
+        "time-to-runtime-initialized-warm": 474,
+        "time-to-runtime-ready-cold": 4024,
+        "time-to-runtime-ready-warm": 1216,
+        "first-interaction-cold": 2920,
+        "first-interaction-warm": 2889,
+        "compile-time": 99370,
+        "disk-size-native": 1270964,
+        "disk-size-assemblies": 5950640,
+        "download-size-cold": 7695263,
+        "download-size-warm": 244,
+        "download-size-eager-cold": 7695263,
+        "download-size-eager-warm": 244,
+        "server-requests-cold": 87,
+        "server-requests-warm": 1,
+        "time-to-reach-managed-warm": 2012,
+        "time-to-reach-managed-cold": 4908,
+        "time-to-create-dotnet-warm": 1092,
+        "time-to-create-dotnet-cold": 3624,
+        "wasm-memory-size": 105742336,
+        "memory-peak": 5637572
+      },
+      "replicas": 2,
+      "measuredAt": "2026-12-18T19:30:41.789Z",
+      "environment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "arm64",
+        "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+      },
+      "environments": [
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        },
+        {
+          "os": "Ubuntu 24.04.5 LTS",
+          "arch": "arm64",
+          "cpu": "Arm Neoverse-N2 (0x41:0xd49 r0p0)"
+        }
+      ],
+      "buildEnvironment": {
+        "os": "Ubuntu 24.04.5 LTS",
+        "arch": "x64",
+        "cpu": "INTEL(R) XEON(R) PLATINUM 8573C"
+      }
+    }
+  ]
+}

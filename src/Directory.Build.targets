@@ -11,7 +11,7 @@
         <PublishReadyToRunPgoFiles Include="$(BrowserWasmMibcProfile)" />
     </ItemGroup>
     <PropertyGroup Condition="'$(BenchmarkReadyToRunSplit)' == 'true' and '$(RuntimeIdentifier)' == 'browser-wasm' and '$(RuntimeFlavor)' == 'CoreCLR'">
-        <PublishReadyToRunCrossgen2ExtraArgs>$(PublishReadyToRunCrossgen2ExtraArgs);--auxiliary-modules;--mibc:$(BrowserWasmMibcProfile)</PublishReadyToRunCrossgen2ExtraArgs>
+        <PublishReadyToRunCrossgen2ExtraArgs>$(PublishReadyToRunCrossgen2ExtraArgs);--mibc:$(BrowserWasmMibcProfile)</PublishReadyToRunCrossgen2ExtraArgs>
     </PropertyGroup>
     <ItemGroup Condition="'$(BenchmarkReadyToRunSplit)' == 'true' and '$(RuntimeIdentifier)' == 'browser-wasm' and '$(RuntimeFlavor)' == 'CoreCLR'">
         <_ReadyToRunCompilerInputs Include="$(BrowserWasmMibcProfile)" />
@@ -24,11 +24,20 @@
         <Error Condition="!Exists('$(BrowserWasmMibcProfile)')" Text="Benchmark PGO profile does not exist: $(BrowserWasmMibcProfile)" />
         <Message Importance="High" Text="Benchmark partial R2R: @(PublishReadyToRunPgoFiles); composite=$(PublishReadyToRunComposite); crossgen2=$(PublishReadyToRunCrossgen2ExtraArgs)" />
     </Target>
+    <!-- Packs with an explicit output filename supply their own auxiliary-module argument. -->
+    <Target Name="ConfigureBenchmarkReadyToRunSplit" BeforeTargets="_WasmCoreClrConfigureReadyToRunPgo"
+            Condition="'$(BenchmarkReadyToRunSplit)' == 'true' and '$(RuntimeIdentifier)' == 'browser-wasm' and '$(RuntimeFlavor)' == 'CoreCLR' and '$(_WasmAuxiliaryR2RFileName)' == ''">
+        <PropertyGroup>
+            <PublishReadyToRunCrossgen2ExtraArgs>$(PublishReadyToRunCrossgen2ExtraArgs);--auxiliary-modules</PublishReadyToRunCrossgen2ExtraArgs>
+        </PropertyGroup>
+    </Target>
     <Target Name="ValidateBenchmarkReadyToRunSplit" BeforeTargets="_CreateR2RImages"
             DependsOnTargets="_WasmCoreClrSelectR2RDirectories;_WasmCoreClrConfigureReadyToRunPgo"
             Condition="'$(BenchmarkReadyToRunSplit)' == 'true' and '$(RuntimeIdentifier)' == 'browser-wasm' and '$(RuntimeFlavor)' == 'CoreCLR'">
-        <Error Condition="'$(WasmEnableAuxiliaryR2RModules)' != 'true' or ('$(_PublishReadyToRunAuxiliaryModules)' != 'true' and '$(_WasmAuxiliaryR2ROutputsFile)' == '') or '$(PublishReadyToRun)' != 'true' or !$([System.String]::Copy('$(PublishReadyToRunCrossgen2ExtraArgs)').Contains('--auxiliary-modules'))"
+        <Error Condition="'$(WasmEnableAuxiliaryR2RModules)' != 'true' or ('$(_PublishReadyToRunAuxiliaryModules)' != 'true' and '$(_WasmAuxiliaryR2ROutputsFile)' == '' and '$(_WasmAuxiliaryR2RFileName)' == '') or '$(PublishReadyToRun)' != 'true' or !$([System.String]::Copy('$(PublishReadyToRunCrossgen2ExtraArgs)').Contains('--auxiliary-modules'))"
                Text="Split R2R benchmarks require ReadyToRun auxiliary-module support (dotnet/runtime#138163)." />
+        <Error Condition="'$(_WasmAuxiliaryR2RFileName)' != '' and !$([System.String]::Copy('$(PublishReadyToRunCrossgen2ExtraArgs)').Contains('--auxiliary-modules:$(_WasmAuxiliaryR2RFileName)'))"
+               Text="The WebAssembly pack did not configure crossgen2 to emit $(_WasmAuxiliaryR2RFileName)." />
         <Error Condition="$([System.String]::Copy('$(PublishReadyToRunCrossgen2ExtraArgs)').Contains('--partial'))"
                Text="Split R2R benchmarks must not pass --partial; cold methods belong in the .1.wasm auxiliary module." />
         <Error Condition="!Exists('$(BrowserWasmMibcProfile)')" Text="Benchmark PGO profile does not exist: $(BrowserWasmMibcProfile)" />
@@ -39,6 +48,8 @@
         <ItemGroup>
             <_BenchmarkAuxiliaryR2ROutput Include="@(_WasmAuxiliaryR2R)" />
             <_BenchmarkAuxiliaryR2ROutput Include="@(_ReadyToRunCompileList->'%(OutputAuxiliaryR2RImage)')" />
+            <_BenchmarkAuxiliaryR2ROutput Include="$([MSBuild]::NormalizePath('$(_WasmPublishR2RDir)', '$(_WasmAuxiliaryR2RFileName)'))"
+                                         Condition="'$(_WasmPublishR2RDir)' != '' and '$(_WasmAuxiliaryR2RFileName)' != ''" />
             <_BenchmarkMissingAuxiliaryR2ROutput Include="@(_BenchmarkAuxiliaryR2ROutput)" Condition="!Exists('%(FullPath)')" />
             <_BenchmarkAuxiliaryR2ROutput Remove="@(_BenchmarkMissingAuxiliaryR2ROutput)" />
         </ItemGroup>

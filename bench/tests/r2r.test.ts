@@ -55,6 +55,14 @@ test('R2R settings use imported PGO/auxiliary targets and evaluated SDK composit
         { pgo: true, auxiliary: true, composite: false });
     assert.deepEqual(r2rSettings('<_PublishReadyToRunAuxiliaryModules>true</_PublishReadyToRunAuxiliaryModules><Target Name="_WasmCoreClrConfigureReadyToRunPgo"><RunReadyToRunCompiler AuxiliaryModules="@(_WasmAuxiliaryModules)" Outputs="@(_ReadyToRunCompileList->\'%(OutputAuxiliaryR2RImage)\')" /></Target>', 'true'),
         { pgo: true, auxiliary: true, composite: true });
+    assert.deepEqual(r2rSettings(`<PropertyGroup>
+        <_WasmAuxiliaryR2RFileName>$(AssemblyName).r2r.1.wasm</_WasmAuxiliaryR2RFileName>
+    </PropertyGroup>
+    <Target Name="_WasmCoreClrConfigureReadyToRunPgo">
+        <PropertyGroup>
+            <PublishReadyToRunCrossgen2ExtraArgs>$(PublishReadyToRunCrossgen2ExtraArgs);--auxiliary-modules:$(_WasmAuxiliaryR2RFileName)</PublishReadyToRunCrossgen2ExtraArgs>
+        </PropertyGroup>
+    </Target>`, 'true'), { pgo: true, auxiliary: true, composite: true });
     assert.deepEqual(r2rSettings('<OutputAuxiliaryR2RImage>out</OutputAuxiliaryR2RImage>', 'true'),
         { pgo: false, auxiliary: false, composite: true });
     assert.throws(() => r2rSettings('', 'unexpected output'), /Invalid evaluated PublishReadyToRunComposite/);
@@ -140,7 +148,7 @@ test('MSBuild R2R presets inherit composite defaults and only split accepts a lo
                 const result = JSON.parse(execFileSync(process.env.BENCH_TEST_DOTNET!, [
                     'msbuild', project, ...Object.entries(buildSettings(preset, Runtime.CoreCLR)).map(([key, value]) => `-p:${key}=${value}`),
                     `-p:TestSdkCompositeDefault=${composite}`,
-                    '-getProperty:PublishReadyToRun,PublishReadyToRunComposite,Configuration,PublishReadyToRunCrossgen2ExtraArgs,WasmEnableAuxiliaryR2RModules',
+                    '-getProperty:PublishReadyToRun,PublishReadyToRunComposite,Configuration,PublishReadyToRunCrossgen2ExtraArgs,WasmEnableAuxiliaryR2RModules,WasmDefaultReadyToRunPgo',
                     '-getItem:PackageDownload,PublishReadyToRunPgoFiles',
                 ], { encoding: 'utf8' }));
                 assert.equal(result.Properties.PublishReadyToRun, 'true');
@@ -155,11 +163,11 @@ test('MSBuild R2R presets inherit composite defaults and only split accepts a lo
                 }
                 if (preset === Preset.R2RSplit) {
                     assert.equal(result.Properties.WasmEnableAuxiliaryR2RModules, 'true');
-                    assert.match(result.Properties.PublishReadyToRunCrossgen2ExtraArgs, /--auxiliary-modules/);
+                    assert.equal(result.Properties.WasmDefaultReadyToRunPgo, 'false');
                     assert.match(result.Properties.PublishReadyToRunCrossgen2ExtraArgs, /--mibc:/);
                     assert.doesNotMatch(result.Properties.PublishReadyToRunCrossgen2ExtraArgs, /--partial/);
                 } else {
-                    assert.equal(result.Properties.WasmEnableAuxiliaryR2RModules, '');
+                    assert.equal(result.Properties.WasmEnableAuxiliaryR2RModules, 'false');
                 }
             }
         }
@@ -196,16 +204,15 @@ test('MSBuild R2R presets inherit composite defaults and only split accepts a lo
     }
 });
 
-test('MSBuild split validation accepts current auxiliary output metadata and fails closed without an output', {
+test('MSBuild split validation uses the pack compiler switch and requires the actual auxiliary output', {
     skip: !process.env.BENCH_TEST_DOTNET,
 }, async () => {
     const root = await realpath(await mkdtemp(join(tmpdir(), 'benchmark-r2r-split-msbuild-')));
     try {
         const targets = fileURLToPath(new URL('../../src/Directory.Build.targets', import.meta.url));
         const profile = join(root, 'profile.mibc');
-        const auxiliary = join(root, 'app.1.wasm');
+        const auxiliary = join(root, 'app.r2r.1.wasm');
         await writeFile(profile, 'profile');
-        await writeFile(auxiliary, 'auxiliary');
         const project = join(root, 'test.proj');
         await writeFile(project, `<Project>
   <PropertyGroup>
@@ -213,28 +220,38 @@ test('MSBuild split validation accepts current auxiliary output metadata and fai
     <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
     <RuntimeFlavor>CoreCLR</RuntimeFlavor>
     <WasmEnableAuxiliaryR2RModules>true</WasmEnableAuxiliaryR2RModules>
-    <_PublishReadyToRunAuxiliaryModules>true</_PublishReadyToRunAuxiliaryModules>
+    <_PublishReadyToRunAuxiliaryModules Condition="'$(TestNamedAuxiliary)' != 'true'">true</_PublishReadyToRunAuxiliaryModules>
+    <_WasmAuxiliaryR2RFileName Condition="'$(TestNamedAuxiliary)' == 'true'">app.r2r.1.wasm</_WasmAuxiliaryR2RFileName>
     <PublishReadyToRun>true</PublishReadyToRun>
-    <PublishReadyToRunCrossgen2ExtraArgs>--auxiliary-modules</PublishReadyToRunCrossgen2ExtraArgs>
     <_WasmPublishR2RDir>${root}</_WasmPublishR2RDir>
   </PropertyGroup>
-  <ItemGroup Condition="'$(TestEmitAuxiliary)' == 'true'">
+  <ItemGroup Condition="'$(TestNamedAuxiliary)' != 'true'">
     <_ReadyToRunCompileList Include="app.dll">
       <OutputAuxiliaryR2RImage>${auxiliary}</OutputAuxiliaryR2RImage>
     </_ReadyToRunCompileList>
   </ItemGroup>
   <Target Name="_WasmCoreClrSelectR2RDirectories" />
-  <Target Name="_WasmCoreClrConfigureReadyToRunPgo" />
+  <Target Name="_WasmCoreClrConfigureReadyToRunPgo">
+    <PropertyGroup Condition="'$(TestNamedAuxiliary)' == 'true'">
+      <PublishReadyToRunCrossgen2ExtraArgs>$(PublishReadyToRunCrossgen2ExtraArgs);--auxiliary-modules:$(_WasmAuxiliaryR2RFileName)</PublishReadyToRunCrossgen2ExtraArgs>
+    </PropertyGroup>
+  </Target>
   <Import Project="${targets}" />
   <PropertyGroup>
     <BrowserWasmMibcProfile>${profile}</BrowserWasmMibcProfile>
   </PropertyGroup>
 </Project>`);
-        const args = ['msbuild', project, '-target:ValidateBenchmarkReadyToRunSplit;ValidateBenchmarkReadyToRunSplitOutputs'];
-        execFileSync(process.env.BENCH_TEST_DOTNET!, [...args, '-p:TestEmitAuxiliary=true'], { encoding: 'utf8' });
-        const missing = spawnSync(process.env.BENCH_TEST_DOTNET!, [...args, '-p:TestEmitAuxiliary=false'], { encoding: 'utf8' });
-        assert.notEqual(missing.status, 0);
-        assert.match(`${missing.stdout}\n${missing.stderr}`, /Split R2R compilation did not emit any \.1\.wasm auxiliary module/);
+        for (const named of [false, true]) {
+            const args = ['msbuild', project, '-target:ValidateBenchmarkReadyToRunSplit;ValidateBenchmarkReadyToRunSplitOutputs', `-p:TestNamedAuxiliary=${named}`];
+            const missing = spawnSync(process.env.BENCH_TEST_DOTNET!, args, { encoding: 'utf8' });
+            assert.notEqual(missing.status, 0);
+            assert.match(`${missing.stdout}\n${missing.stderr}`, /Split R2R compilation did not emit any \.1\.wasm auxiliary module/);
+            await writeFile(auxiliary, 'auxiliary');
+            const result = execFileSync(process.env.BENCH_TEST_DOTNET!, [...args, '-getProperty:PublishReadyToRunCrossgen2ExtraArgs'], { encoding: 'utf8' });
+            const auxiliaryArgs = result.trim().split(';').filter(arg => arg.startsWith('--auxiliary-modules'));
+            assert.deepEqual(auxiliaryArgs, [named ? '--auxiliary-modules:app.r2r.1.wasm' : '--auxiliary-modules']);
+            await rm(auxiliary);
+        }
     } finally {
         await rm(root, { recursive: true, force: true, maxRetries: 10 });
     }

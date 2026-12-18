@@ -147,7 +147,9 @@ Chrome `desktop,mobile`).
 with `r2r-split` to reuse the SHA-256-pinned Havit training profile from the
 Dec 8 p1A experiment. Experimental CLI builds can also pass a local
 `--split-r2r-profile <file.mibc>`. The build records the selected file and
-SHA-256; other presets are unchanged.
+SHA-256. Split R2R accepts WebAssembly packs that configure an explicit
+auxiliary filename as well as packs that report the output after compilation.
+CoreCLR `aot` and `r2r-pgo` remain unsplit even if the runtime pack defaults to split.
 
 `runtime_prs`, `sdk_prs`, and `aspnetcore_prs` accept comma-separated `<pr>`,
 `owner/repo#<pr>`, or `owner/repo@<ref>` specs and merge them in order onto the

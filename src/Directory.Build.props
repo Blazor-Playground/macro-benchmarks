@@ -5,6 +5,10 @@
 
   <PropertyGroup Condition="'$(BenchmarkReadyToRunSplit)' == 'true' and '$(RuntimeIdentifier)' == 'browser-wasm' and '$(RuntimeFlavor)' == 'CoreCLR'">
     <WasmEnableAuxiliaryR2RModules>true</WasmEnableAuxiliaryR2RModules>
+    <WasmDefaultReadyToRunPgo>false</WasmDefaultReadyToRunPgo>
+  </PropertyGroup>
+  <PropertyGroup Condition="('$(BenchmarkPreset)' == 'Aot' or '$(BenchmarkReadyToRunPgo)' == 'true') and '$(RuntimeIdentifier)' == 'browser-wasm' and '$(RuntimeFlavor)' == 'CoreCLR'">
+    <WasmEnableAuxiliaryR2RModules>false</WasmEnableAuxiliaryR2RModules>
   </PropertyGroup>
 
   <!-- GitHub repository (owner/name) — override via -p:GitHubRepo=org/repo or GITHUB_REPOSITORY env var -->

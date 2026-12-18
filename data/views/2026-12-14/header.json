@@ -263,6 +263,39 @@
       "benchmarkDateTime": "2026-12-17T21:13:54.774Z",
       "ciRunId": "50145831664",
       "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/50145831664"
+    },
+    {
+      "sdkVersion": "12.0.100-alpha.1.26617.108",
+      "runtimeGitHash": "593957e1a7398bb1186d952d1f8a50b935c6b9a0",
+      "aspnetCoreGitHash": "5b086faee321195612410395408208f3751866cb",
+      "sdkGitHash": "6342211a12500103f6f236ff5d56efe48d685277",
+      "vmrGitHash": "e63b259ff16fd5a40f1c5612e215bd1d90142f80",
+      "sdkCommitDateTime": "2026-12-16T22:24:48Z",
+      "vmrCommitDateTime": "2026-12-17T16:12:45Z",
+      "runtimeCommitDateTime": "2026-12-17T00:25:25Z",
+      "runtimeCommitAuthor": "Egor Bogatov",
+      "runtimeCommitMessage": "Enroll 57 more libraries in unsafe-v2 (#139444)",
+      "aspnetCoreCommitDateTime": "2026-12-16T23:19:46Z",
+      "aspnetCoreCommitAuthor": "Prajapati Bharat U.",
+      "aspnetCoreCommitMessage": "Release upgraded connection slot when UpgradeAsync fails (#70988)",
+      "aspnetCoreVersion": "12.0.0-alpha.1.26617.108",
+      "runtimePackVersion": "12.0.0-alpha.1.26617.108",
+      "workloadVersion": "12.0.0-alpha.1.26617.108",
+      "bootstrapSdkVersion": "12.0.100-alpha.1.26615.101",
+      "releaseDate": "2026-12-17",
+      "major": 12,
+      "minor": 0,
+      "patch": 100,
+      "channel": "12.0",
+      "isPrerelease": true,
+      "monoRuntimePackAvailable": false,
+      "readyToRun": {
+        "compilation": "full",
+        "composite": true
+      },
+      "benchmarkDateTime": "2026-12-18T01:56:52.459Z",
+      "ciRunId": "50197818960",
+      "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/50197818960"
     }
   ],
   "apps": {

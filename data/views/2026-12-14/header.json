@@ -296,6 +296,39 @@
       "benchmarkDateTime": "2026-12-18T08:11:57.545Z",
       "ciRunId": "50248115112",
       "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/50248115112"
+    },
+    {
+      "sdkVersion": "12.0.100-alpha.1.26618.118",
+      "runtimeGitHash": "4c68a6547eab52e6ee086e0ea519ca099872449b",
+      "aspnetCoreGitHash": "921ffa474904fa779b23245b9d281cde70d46e78",
+      "sdkGitHash": "6342211a12500103f6f236ff5d56efe48d685277",
+      "vmrGitHash": "3a82b491c58a94aa5d40387b47f3256d24f0f79d",
+      "sdkCommitDateTime": "2026-12-16T22:24:48Z",
+      "vmrCommitDateTime": "2026-12-18T15:40:38Z",
+      "runtimeCommitDateTime": "2026-12-17T22:22:33Z",
+      "runtimeCommitAuthor": "Jeremy Koritzinsky",
+      "runtimeCommitMessage": "Generate WASM call helpers as relocatable objects instead of C++ (#139070)",
+      "aspnetCoreCommitDateTime": "2026-12-18T00:21:50Z",
+      "aspnetCoreCommitAuthor": "William Godbe",
+      "aspnetCoreCommitMessage": "Mark QuickGrid Paginator.AdditionalAttributes as shipped (#71235)",
+      "aspnetCoreVersion": "12.0.0-alpha.1.26618.118",
+      "runtimePackVersion": "12.0.0-alpha.1.26618.118",
+      "workloadVersion": "12.0.0-alpha.1.26618.118",
+      "bootstrapSdkVersion": "12.0.100-alpha.1.26617.111",
+      "releaseDate": "2026-12-18",
+      "major": 12,
+      "minor": 0,
+      "patch": 100,
+      "channel": "12.0",
+      "isPrerelease": true,
+      "monoRuntimePackAvailable": false,
+      "readyToRun": {
+        "compilation": "full",
+        "composite": true
+      },
+      "benchmarkDateTime": "2026-12-19T01:50:37.506Z",
+      "ciRunId": "50421757843",
+      "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/50421757843"
     }
   ],
   "apps": {

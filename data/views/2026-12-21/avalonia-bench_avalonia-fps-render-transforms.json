@@ -1,1 +1,1 @@
-{"coreclr/aot/desktop/chrome":[38],"coreclr/native-relink/desktop/chrome":[46],"coreclr/r2r-pgo/desktop/chrome":[3]}
+{"coreclr/aot/desktop/chrome":[38,46],"coreclr/native-relink/desktop/chrome":[46,37],"coreclr/r2r-pgo/desktop/chrome":[3,4]}

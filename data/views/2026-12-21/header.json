@@ -128,9 +128,9 @@
         "compilation": "full",
         "composite": true
       },
-      "benchmarkDateTime": "2026-12-27T13:28:56.971Z",
-      "ciRunId": "52110936518",
-      "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/52110936518"
+      "benchmarkDateTime": "2026-12-27T20:49:38.578Z",
+      "ciRunId": "52165254223",
+      "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/52165254223"
     },
     {
       "sdkVersion": "12.0.100-alpha.1.26626.113",

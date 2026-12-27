@@ -34,7 +34,7 @@
       "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/51639360734"
     },
     {
-      "sdkVersion": "12.0.100-alpha.1.26626.105",
+      "sdkVersion": "12.0.100-alpha.1.26626.103",
       "runtimeGitHash": "09091c65dd8c7b879706b4136f539ca4269a5658",
       "aspnetCoreGitHash": "09ea8f65fd8448fb02fa479a50306441509b3540",
       "sdkGitHash": "6342211a12500103f6f236ff5d56efe48d685277",
@@ -47,9 +47,9 @@
       "aspnetCoreCommitDateTime": "2026-12-22T18:04:58Z",
       "aspnetCoreCommitAuthor": "Pavel Savara",
       "aspnetCoreCommitMessage": "Assign JS interop byte-array IDs atomically (#71257)",
-      "aspnetCoreVersion": "12.0.0-alpha.1.26626.105",
-      "runtimePackVersion": "12.0.0-alpha.1.26626.105",
-      "workloadVersion": "12.0.0-alpha.1.26626.105",
+      "aspnetCoreVersion": "12.0.0-alpha.1.26626.103",
+      "runtimePackVersion": "12.0.0-alpha.1.26626.103",
+      "workloadVersion": "12.0.0-alpha.1.26626.103",
       "bootstrapSdkVersion": "12.0.100-alpha.1.26617.111",
       "releaseDate": "2026-12-26",
       "major": 12,
@@ -62,9 +62,9 @@
         "compilation": "full",
         "composite": true
       },
-      "benchmarkDateTime": "2026-12-26T22:05:28.910Z",
-      "ciRunId": "52009032007",
-      "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/52009032007"
+      "benchmarkDateTime": "2026-12-27T18:11:52.762Z",
+      "ciRunId": "52145987061",
+      "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/52145987061"
     },
     {
       "sdkVersion": "12.0.100-alpha.1.26626.108",

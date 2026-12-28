@@ -197,6 +197,39 @@
       "benchmarkDateTime": "2026-12-28T02:39:51.218Z",
       "ciRunId": "52204611368",
       "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/52204611368"
+    },
+    {
+      "sdkVersion": "12.0.100-alpha.1.26627.113",
+      "runtimeGitHash": "09091c65dd8c7b879706b4136f539ca4269a5658",
+      "aspnetCoreGitHash": "09ea8f65fd8448fb02fa479a50306441509b3540",
+      "sdkGitHash": "6342211a12500103f6f236ff5d56efe48d685277",
+      "vmrGitHash": "654ea6016836ef418d4bd106e6e836c15be2d8b3",
+      "sdkCommitDateTime": "2026-12-16T22:24:48Z",
+      "vmrCommitDateTime": "2026-12-28T03:42:44Z",
+      "runtimeCommitDateTime": "2026-12-22T22:54:57Z",
+      "runtimeCommitAuthor": "Adam Perlin",
+      "runtimeCommitMessage": "wasm: Reuse Locals via Graph Coloring (#138986)",
+      "aspnetCoreCommitDateTime": "2026-12-22T18:04:58Z",
+      "aspnetCoreCommitAuthor": "Pavel Savara",
+      "aspnetCoreCommitMessage": "Assign JS interop byte-array IDs atomically (#71257)",
+      "aspnetCoreVersion": "12.0.0-alpha.1.26627.113",
+      "runtimePackVersion": "12.0.0-alpha.1.26627.113",
+      "workloadVersion": "12.0.0-alpha.1.26627.113",
+      "bootstrapSdkVersion": "12.0.100-alpha.1.26617.111",
+      "releaseDate": "2026-12-27",
+      "major": 12,
+      "minor": 0,
+      "patch": 100,
+      "channel": "12.0",
+      "isPrerelease": true,
+      "monoRuntimePackAvailable": false,
+      "readyToRun": {
+        "compilation": "full",
+        "composite": true
+      },
+      "benchmarkDateTime": "2026-12-28T09:51:02.987Z",
+      "ciRunId": "52261185967",
+      "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/52261185967"
     }
   ],
   "apps": {

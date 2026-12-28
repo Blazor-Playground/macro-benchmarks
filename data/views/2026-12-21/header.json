@@ -296,6 +296,39 @@
       "benchmarkDateTime": "2026-12-28T09:51:02.987Z",
       "ciRunId": "52261185967",
       "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/52261185967"
+    },
+    {
+      "sdkVersion": "12.0.100-alpha.1.26628.107",
+      "runtimeGitHash": "83d6db9706cf44e29cf650e0c08e571d9fe7a773",
+      "aspnetCoreGitHash": "62f6ef6d113884f6d3362c15f1270e97d99f4667",
+      "sdkGitHash": "6342211a12500103f6f236ff5d56efe48d685277",
+      "vmrGitHash": "ff75550cf07dd2d90a87c968c35df56466ff7651",
+      "sdkCommitDateTime": "2026-12-16T22:24:48Z",
+      "vmrCommitDateTime": "2026-12-28T15:17:23Z",
+      "runtimeCommitDateTime": "2026-12-26T18:44:14Z",
+      "runtimeCommitAuthor": "Matt Mitchell",
+      "runtimeCommitMessage": "Use the Helix job monitor for JIT outerloop and related test pipelines (#139837)",
+      "aspnetCoreCommitDateTime": "2026-12-25T13:02:49Z",
+      "aspnetCoreCommitAuthor": "dependabot[bot]",
+      "aspnetCoreCommitMessage": "[main] (deps): Bump dotnet/arcade/.github/workflows/inter-branch-merge-base.yml (#71351)",
+      "aspnetCoreVersion": "12.0.0-alpha.1.26628.107",
+      "runtimePackVersion": "12.0.0-alpha.1.26628.107",
+      "workloadVersion": "12.0.0-alpha.1.26628.107",
+      "bootstrapSdkVersion": "12.0.100-alpha.1.26617.111",
+      "releaseDate": "2026-12-28",
+      "major": 12,
+      "minor": 0,
+      "patch": 100,
+      "channel": "12.0",
+      "isPrerelease": true,
+      "monoRuntimePackAvailable": false,
+      "readyToRun": {
+        "compilation": "full",
+        "composite": true
+      },
+      "benchmarkDateTime": "2026-12-28T21:02:25.879Z",
+      "ciRunId": "52378813298",
+      "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/52378813298"
     }
   ],
   "apps": {

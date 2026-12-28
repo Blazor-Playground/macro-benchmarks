@@ -1,5 +1,6 @@
 {
   "dispatchedAt": "2026-12-28T08:56:52.173Z",
-  "ciRunId": "52261126089",
-  "attempt": 1
+  "ciRunId": "52261185967",
+  "attempt": 1,
+  "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/52261185967"
 }

@@ -430,7 +430,7 @@
       "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/52446949086"
     },
     {
-      "sdkVersion": "12.0.100-alpha.1.26628.118",
+      "sdkVersion": "12.0.100-alpha.1.26628.113",
       "runtimeGitHash": "83d6db9706cf44e29cf650e0c08e571d9fe7a773",
       "aspnetCoreGitHash": "62f6ef6d113884f6d3362c15f1270e97d99f4667",
       "sdkGitHash": "6342211a12500103f6f236ff5d56efe48d685277",
@@ -443,9 +443,9 @@
       "aspnetCoreCommitDateTime": "2026-12-25T13:02:49Z",
       "aspnetCoreCommitAuthor": "dependabot[bot]",
       "aspnetCoreCommitMessage": "[main] (deps): Bump dotnet/arcade/.github/workflows/inter-branch-merge-base.yml (#71351)",
-      "aspnetCoreVersion": "12.0.0-alpha.1.26628.118",
-      "runtimePackVersion": "12.0.0-alpha.1.26628.118",
-      "workloadVersion": "12.0.0-alpha.1.26628.118",
+      "aspnetCoreVersion": "12.0.0-alpha.1.26628.113",
+      "runtimePackVersion": "12.0.0-alpha.1.26628.113",
+      "workloadVersion": "12.0.0-alpha.1.26628.113",
       "bootstrapSdkVersion": "12.0.100-alpha.1.26617.111",
       "releaseDate": "2026-12-28",
       "major": 12,
@@ -458,9 +458,9 @@
         "compilation": "full",
         "composite": true
       },
-      "benchmarkDateTime": "2026-12-29T04:45:42.506Z",
-      "ciRunId": "52445701746",
-      "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/52445701746"
+      "benchmarkDateTime": "2026-12-29T17:12:14.463Z",
+      "ciRunId": "52562088294",
+      "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/52562088294"
     }
   ],
   "apps": {

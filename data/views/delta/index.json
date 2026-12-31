@@ -1,6 +1,13 @@
 {
   "deltas": [
     {
+      "file": "delta-12.0.100-alpha.1.26630.108-134344b-cfa15ad.json",
+      "sdkVersion": "12.0.100-alpha.1.26630.108",
+      "runtimeGitHash": "134344b0f82c36cfa5267c3baf6e1b74d2bd5b0f",
+      "benchmarkDateTime": "2026-12-31T01:39:23.949Z",
+      "hasSignificant": true
+    },
+    {
       "file": "delta-12.0.100-alpha.1.26630.101-134344b-cfa15ad.json",
       "sdkVersion": "12.0.100-alpha.1.26630.101",
       "runtimeGitHash": "134344b0f82c36cfa5267c3baf6e1b74d2bd5b0f",

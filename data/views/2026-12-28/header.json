@@ -298,7 +298,7 @@
       "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/52816697245"
     },
     {
-      "sdkVersion": "12.0.100-alpha.1.26630.108",
+      "sdkVersion": "12.0.100-alpha.1.26630.107",
       "runtimeGitHash": "134344b0f82c36cfa5267c3baf6e1b74d2bd5b0f",
       "aspnetCoreGitHash": "cfa15ad4f7d9ce2d4c8c58b387c36ea5e10ba7a6",
       "sdkGitHash": "6342211a12500103f6f236ff5d56efe48d685277",
@@ -311,9 +311,9 @@
       "aspnetCoreCommitDateTime": "2026-12-29T02:23:40Z",
       "aspnetCoreCommitAuthor": "Matt Mitchell",
       "aspnetCoreCommitMessage": "Use the Helix job monitor for quarantined tests (main) (#71114)",
-      "aspnetCoreVersion": "12.0.0-alpha.1.26630.108",
-      "runtimePackVersion": "12.0.0-alpha.1.26630.108",
-      "workloadVersion": "12.0.0-alpha.1.26630.108",
+      "aspnetCoreVersion": "12.0.0-alpha.1.26630.107",
+      "runtimePackVersion": "12.0.0-alpha.1.26630.107",
+      "workloadVersion": "12.0.0-alpha.1.26630.107",
       "bootstrapSdkVersion": "12.0.100-alpha.1.26617.111",
       "releaseDate": "2026-12-30",
       "major": 12,
@@ -326,9 +326,9 @@
         "compilation": "full",
         "composite": true
       },
-      "benchmarkDateTime": "2026-12-31T01:39:23.949Z",
-      "ciRunId": "52872681009",
-      "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/52872681009"
+      "benchmarkDateTime": "2026-12-31T04:20:40.025Z",
+      "ciRunId": "52895214133",
+      "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/52895214133"
     }
   ],
   "apps": {

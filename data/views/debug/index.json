@@ -1,19 +1,19 @@
 {
   "schemaVersion": 1,
-  "generation": "a26aaa2be22fcb10635cee30801a37338572bbd033b59fe5cf15a0d388d8eae5",
-  "lastUpdated": "2026-12-31T03:36:41.330Z",
+  "generation": "1d9bcafb1fabfbf9c87e928cb715b4a509bbac6446865e503a20d512465f44aa",
+  "lastUpdated": "2026-12-31T05:55:23.712Z",
   "apps": [
     {
       "id": "empty-blazor",
-      "file": "generations/a26aaa2be22fcb10635cee30801a37338572bbd033b59fe5cf15a0d388d8eae5/empty-blazor.json"
+      "file": "generations/1d9bcafb1fabfbf9c87e928cb715b4a509bbac6446865e503a20d512465f44aa/empty-blazor.json"
     },
     {
       "id": "havit-bootstrap",
-      "file": "generations/a26aaa2be22fcb10635cee30801a37338572bbd033b59fe5cf15a0d388d8eae5/havit-bootstrap.json"
+      "file": "generations/1d9bcafb1fabfbf9c87e928cb715b4a509bbac6446865e503a20d512465f44aa/havit-bootstrap.json"
     },
     {
       "id": "radzen-blazor",
-      "file": "generations/a26aaa2be22fcb10635cee30801a37338572bbd033b59fe5cf15a0d388d8eae5/radzen-blazor.json"
+      "file": "generations/1d9bcafb1fabfbf9c87e928cb715b4a509bbac6446865e503a20d512465f44aa/radzen-blazor.json"
     }
   ]
 }

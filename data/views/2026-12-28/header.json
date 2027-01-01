@@ -395,6 +395,39 @@
       "benchmarkDateTime": "2026-12-31T18:25:00.233Z",
       "ciRunId": "53009465914",
       "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/53009465914"
+    },
+    {
+      "sdkVersion": "12.0.100-alpha.1.26631.108",
+      "runtimeGitHash": "49534a399bb279ffaf296859f7594e669f1c66ec",
+      "aspnetCoreGitHash": "efcff2816b5bada31139f4e94b6663f94d3231f0",
+      "sdkGitHash": "6342211a12500103f6f236ff5d56efe48d685277",
+      "vmrGitHash": "f598b6c161d17af372ad35c31f64690456ab01e7",
+      "sdkCommitDateTime": "2026-12-16T22:24:48Z",
+      "vmrCommitDateTime": "2027-01-01T03:41:22Z",
+      "runtimeCommitDateTime": "2026-12-31T23:49:16Z",
+      "runtimeCommitAuthor": "Adeel Mujahid",
+      "runtimeCommitMessage": "Ship the managed ILDisassembler as a library package (#139548)",
+      "aspnetCoreCommitDateTime": "2026-12-31T16:43:36Z",
+      "aspnetCoreCommitAuthor": "Pavel Savara",
+      "aspnetCoreCommitMessage": "[Blazor] Fix WebAssembly startup readiness and Auto fallback (#71311)",
+      "aspnetCoreVersion": "12.0.0-alpha.1.26631.108",
+      "runtimePackVersion": "12.0.0-alpha.1.26631.108",
+      "workloadVersion": "12.0.0-alpha.1.26631.108",
+      "bootstrapSdkVersion": "12.0.100-alpha.1.26617.111",
+      "releaseDate": "2026-12-31",
+      "major": 12,
+      "minor": 0,
+      "patch": 100,
+      "channel": "12.0",
+      "isPrerelease": true,
+      "monoRuntimePackAvailable": false,
+      "readyToRun": {
+        "compilation": "full",
+        "composite": true
+      },
+      "benchmarkDateTime": "2027-01-01T14:39:53.375Z",
+      "ciRunId": "53148968865",
+      "ciRunUrl": "https://github.com/Blazor-Playground/macro-benchmarks/actions/runs/53148968865"
     }
   ],
   "apps": {
